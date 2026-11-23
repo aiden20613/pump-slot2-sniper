@@ -9,6 +9,10 @@
 //!                              (sigVerify on). NEVER sends. Prints the simulation and the timings.
 //!     [--amount RAW]           sell this many raw units instead of the wallet's balance
 //!     [--as HOLDER]            also the same for another wallet holding MINT (unsigned, sigVerify off): the full swap
+//!   aiden-live rugmem-replay --out FILE [--min N] FRAMES...
+//!                              the rug memory alone over recorded relay-*.ndjson.gz files (no .env, no wallet, no RPC):
+//!                              writes every exit-rule trigger ("exit", with "rug") and every in-scope launch's rug
+//!                              memory check at its decision ("dec") as JSON lines (the check against the backtest)
 //!
 //! ALL configuration comes from /root/aiden-bot/.env (root-owned, mode 600; see .env.example): `--env FILE` names
 //! another file (tests); `--no-catchup` skips the catch-up from the recordings.
@@ -37,9 +41,11 @@ mod textnorm;
 
 mod cfg;
 mod ev;
+mod fold_table;
 mod jup;
 mod pump;
 mod rpc;
+mod rugmem;
 mod sol;
 mod trader;
 
@@ -62,10 +68,14 @@ struct Args {
     mint: Option<String>,
     amount: Option<u64>,
     shadow: Option<String>,
+    out: Option<String>,
+    rug_min: u64,
+    files: Vec<String>,
 }
 
 fn args() -> Args {
-    let mut a = Args { cmd: "run".into(), env: PathBuf::from(cfg::ENV_FILE), catchup: true, mint: None, amount: None, shadow: None };
+    let mut a = Args { cmd: "run".into(), env: PathBuf::from(cfg::ENV_FILE), catchup: true, mint: None, amount: None, shadow: None,
+                      out: None, rug_min: 10, files: Vec::new() };
     let v: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
     while i < v.len() {
@@ -79,6 +89,9 @@ fn args() -> Args {
             "--no-catchup" => a.catchup = false,
             "--amount" => a.amount = Some(val().parse().expect("--amount: raw token units")),
             "--as" => a.shadow = Some(val()),
+            "--out" => a.out = Some(val()),
+            "--min" => a.rug_min = val().parse().expect("--min: whole minutes"),
+            "rugmem-replay" => a.cmd = s.to_string(),
             "keygen" | "pubkey" | "fingerprint" | "config" | "run" => a.cmd = s.to_string(),
             "jup-sim" => {
                 a.cmd = s.to_string();
@@ -88,6 +101,7 @@ fn args() -> Args {
                 eprintln!("see src/live/main.rs header / LIVE_README.md");
                 std::process::exit(0);
             }
+            other if a.cmd == "rugmem-replay" => a.files.push(other.to_string()),
             other => panic!("unknown argument {other}"),
         }
         i += 1;
@@ -342,6 +356,7 @@ fn run(a: &Args) -> anyhow::Result<()> {
         let mut prev_last = String::new();
         let mut last_recv = 0u64;
         let mut tail: std::collections::VecDeque<(u64, u64, bool)> = std::collections::VecDeque::new();
+        let rug_from_us = (tr.settings.rug_memory_min.max(10) * 60 + 180) * 1_000_000;
         loop {
             let files = relay_files(&frames, end_ts);
             let Some(last) = files.last().cloned() else { break };
@@ -370,10 +385,17 @@ fn run(a: &Args) -> anyhow::Result<()> {
                         while tail.front().is_some_and(|x| x.0 + 60_000_000 < last_recv) {
                             tail.pop_front();
                         }
-                        // the trader's own view of the launches still in flight (the last 15 minutes)
-                        if h.recv_us + 900_000_000 >= wall_us {
+                        // the trader's own view of the launches still in flight (the last 15 minutes); the rug
+                        // memory's from its window + 3 min (results of launches up to 130 s old)
+                        let in_tr = h.recv_us + 900_000_000 >= wall_us;
+                        if in_tr || h.recv_us + rug_from_us >= wall_us {
                             evs.clear();
-                            if let Some(slot) = ev::read(l, &wallet, &mut evs) {
+                            let slot = ev::read(l, &wallet, &mut evs);
+                            tr.rug_line(&evs, slot, false);
+                            if !in_tr {
+                                evs.clear();
+                            }
+                            if let Some(slot) = slot.filter(|_| in_tr) {
                                 tr.max_slot = tr.max_slot.max(slot);
                             }
                             for x in evs.drain(..) {
@@ -439,6 +461,8 @@ fn run(a: &Args) -> anyhow::Result<()> {
                     tr.on_decision(&d, read_at, &out);
                 }
             }
+            // the rug memory: after this line's decisions (its trades can't count for them: visible 2 s after the exit)
+            tr.rug_line(&evs, Some(h.slot), true);
             for x in evs.drain(..) {
                 if !matches!(x, ev::Ev::Create(_)) {
                     tr.on_ev(x, &out);
@@ -540,6 +564,61 @@ fn jup_sim(a: &Args) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// `aiden-live rugmem-replay`: the rug memory over recorded frames, as aiden-live runs it (same reader, same order:
+/// a launch's check happens on the first line of slot >= its create slot + 2, before that line's events).
+fn rug_replay(a: &Args) -> anyhow::Result<()> {
+    use serde_json::json;
+    let path = a.out.clone().ok_or_else(|| anyhow::anyhow!("--out FILE"))?;
+    let mut o = std::io::BufWriter::new(std::fs::File::create(&path)?);
+    let window = a.rug_min as i64 * 60;
+    let mut m = rugmem::RugMem::default();
+    m.record_exits = true;
+    let mut due: std::collections::BinaryHeap<std::cmp::Reverse<(u64, u64, events::Key)>> = Default::default();
+    let mut pend: rustc_hash::FxHashMap<events::Key, (i64, String, String, String, String)> = Default::default();
+    let mut evs: Vec<ev::Ev> = Vec::with_capacity(16);
+    let (mut n, mut seq, mut lines) = (0u64, 0u64, 0u64);
+    let wallet = [0u8; 32];
+    for f in &a.files {
+        each_line(f, |l| {
+            let Some(h) = line::parse(l) else { return true };
+            lines += 1;
+            while due.peek().is_some_and(|x| x.0.0 <= h.slot) {
+                let std::cmp::Reverse((_, _, mint)) = due.pop().unwrap();
+                let Some((t0, name, symbol, k_nm, k_sy)) = pend.remove(&mint) else { continue };
+                let hit = m.check_keys(&k_nm, &k_sy, t0 + 1, window);
+                let _ = writeln!(o, "{}", json!({"type": "dec", "mint": events::b58(&mint), "t0": t0, "name": name, "symbol": symbol,
+                    "k_nm": k_nm, "k_sy": k_sy, "dec_slot": h.slot, "blocked": hit.is_some(),
+                    "by": hit.map(|r| events::b58(&r.mint)), "by_name": hit.map(|r| r.name.clone()),
+                    "ago_s": hit.map(|r| (t0 + 1) as f64 - (r.vis - 2.0))}));
+            }
+            evs.clear();
+            let _ = ev::read(l, &wallet, &mut evs);
+            for x in &evs {
+                if let ev::Ev::Create(c) = x {
+                    if c.in_scope && !pend.contains_key(&c.mint) {
+                        seq += 1;
+                        due.push(std::cmp::Reverse((c.slot + 2, seq, c.mint)));
+                        pend.insert(c.mint, (c.ts, c.name.clone(), c.symbol.clone(), rugmem::fold(&c.name), rugmem::fold(&c.symbol)));
+                    }
+                }
+                m.on_ev(x);
+            }
+            m.advance(h.slot, window);
+            m.new.clear();
+            for x in m.exits.drain(..) {
+                n += 1;
+                let _ = writeln!(o, "{}", json!({"type": "exit", "mint": events::b58(&x.mint), "t0": x.t0, "secs": x.secs, "ret": x.ret,
+                    "why": x.why, "hole": x.hole, "rug": x.ret < rugmem::RUG_RET, "vis": x.t0 as f64 + 2.0 + x.secs,
+                    "found_slot": m.max_slot, "found_clock": m.clock}));
+            }
+            true
+        })?;
+        eprintln!("{f}: {lines} lines so far, {n} exits, {} rugs, {} late trades", m.rugs_total, m.late_trades);
+    }
+    o.flush()?;
+    Ok(())
+}
+
 fn main() {
     let a = args();
     let r: anyhow::Result<()> = match a.cmd.as_str() {
@@ -553,6 +632,7 @@ fn main() {
         }),
         "config" => cfg::load(&a.env).map(|c| println!("{}", cfg::describe(&c))),
         "jup-sim" => jup_sim(&a),
+        "rugmem-replay" => rug_replay(&a),
         _ => run(&a),
     };
     if let Err(err) = r {

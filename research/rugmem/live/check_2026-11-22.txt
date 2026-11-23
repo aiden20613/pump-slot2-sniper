@@ -1,0 +1,23 @@
+== 2026-11-22: parquet launches 12576, replay in-scope decisions on the day 12576
+   launches in parquet missing from the replay: 0; replay launches of the day not in parquet: 0
+
+1) rugs: backtest 360, live tracker 360, both 360 (= 100.0% of backtest rugs found; 100.0% of live rugs are backtest rugs)
+   visible-time difference live - backtest (s): exact 360, |d|<=1 360, max |d| 0.0
+   ret difference max |d| 0.00e+00
+
+2) trigger exits (TP/SL) in the backtest 4176: found by the tracker 4176 (100.00%), same ret+secs 4176 (100.00%); tracker triggers that the backtest calls a time exit: 0
+
+3) folded keys on 12576 launches: name equal 100.000%, symbol equal 100.000%
+
+4a) C10 on all 12576 launches of the day: agreement 100.000%
+live rug memory skip  False  True 
+backtest C10 skip                 
+False                 12110      0
+True                      0    466
+
+4b) fp picks (picks_all.parquet, base vs base+C10) on the day:
+ seed  base_picks  c10_skips  live_skips  both  only_backtest  only_live agreement
+    1         141          6           6     6              0          0   100.00%
+    2         147          6           6     6              0          0   100.00%
+    3         137          5           5     5              0          0   100.00%
+    4         143          5           5     5              0          0   100.00%

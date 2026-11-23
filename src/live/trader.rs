@@ -292,6 +292,8 @@ pub struct Trader {
     weather: (f64, u32, bool, bool),
     pub meta_theta: f64,
     seen_q: VecDeque<u64>,
+    /// rug memory (RUG_MEMORY_MIN): every launch's exit-rule result from the feed, rugs by folded name / symbol
+    pub rug: crate::rugmem::RugMem,
 }
 
 fn pct(v: &[f32], q: f64) -> Option<f64> {
@@ -371,6 +373,7 @@ impl Trader {
             weather: (f64::NAN, 0, false, false),
             meta_theta: f64::NAN,
             seen_q: VecDeque::new(),
+            rug: Default::default(),
         }
     }
 
@@ -546,6 +549,29 @@ impl Trader {
         }
     }
 
+    /// Rug memory: a feed line's events and slot (every line, after its decisions). `log`: one stdout line per rug.
+    pub fn rug_line(&mut self, evs: &[Ev], slot: Option<u64>, log: bool) {
+        for x in evs {
+            self.rug.on_ev(x);
+        }
+        let w = self.settings.rug_memory_min;
+        if let Some(s) = slot {
+            self.rug.advance(s, w as i64 * 60);
+        }
+        if self.rug.new.is_empty() {
+            return;
+        }
+        let new = std::mem::take(&mut self.rug.new);
+        if log {
+            let t = now() as i64;
+            for r in new {
+                println!("{:02}:{:02}:{:02} RUG {} / {} ({}…) {:+.1}% at +{:.0} s: same name/symbol {}", t / 3600 % 24, t / 60 % 60, t % 60,
+                         r.name, r.symbol, &b58(&r.mint)[..8], r.ret * 100.0, r.secs,
+                         if w > 0 { format!("blocked {w} min") } else { "not blocked (RUG_MEMORY_MIN=0)".to_string() });
+            }
+        }
+    }
+
     /// Dry run: a buy decided earlier "fills" at the end of slot 2, at the curve of the last trade of slots <= 2
     /// (the backtest's entry), the moment a line of a later slot arrives.
     pub fn on_slot(&mut self, slot: u64, out: &Out) {
@@ -591,6 +617,15 @@ impl Trader {
         if !live {
             if let Some(r) = &self.dry_paused {
                 return Some(format!("dry buys paused: {r}"));
+            }
+        }
+        if self.settings.rug_memory_min > 0 {
+            if let Some(c) = self.coins.get(mint) {
+                // as the backtest (research/rugmem eval.py C): rugs visible before t0 + 1, within the window
+                let td = c.t0 + 1;
+                if let Some(r) = self.rug.check(&c.name, &c.symbol, td, self.settings.rug_memory_min as i64 * 60) {
+                    return Some(format!("rug memory: {} rugged {:.0} s ago ({}…)", r.name, td as f64 - (r.vis - 2.0), &b58(&r.mint)[..8]));
+                }
             }
         }
         if self.holding(mint_s) {
@@ -1899,6 +1934,15 @@ impl Trader {
             let v: Vec<f64> = self.closed.iter().filter(|c| c.2 == dry).map(|c| c.1).collect();
             json!({"trades": v.len(), "wins": v.iter().filter(|x| **x > 0.0).count(), "net_sol": v.iter().sum::<f64>()})
         };
+        let rug = {
+            let w = self.settings.rug_memory_min as i64 * 60;
+            let (rugs, keys) = self.rug.blocked_now(self.clock, w.max(1));
+            json!({"min": self.settings.rug_memory_min, "rugs_in_window": rugs, "names_blocked_now": keys,
+                   "rugs_seen": self.rug.rugs_total, "launches_followed": self.rug.tracked(), "late_trades": self.rug.late_trades,
+                   "skipped": self.stats.skipped.get("rug memory").copied().unwrap_or(0),
+                   "recent": self.rug.recent(5).map(|r| json!({"name": r.name, "symbol": r.symbol, "mint": b58(&r.mint), "ret": r.ret,
+                                                                "ago_s": self.clock as f64 - (r.vis - 2.0)})).collect::<Vec<_>>()})
+        };
         json!({
             "updated": now(), "mode": if armed.is_ok() { "LIVE" } else { "DRY RUN" }, "not_armed_because": armed.err(),
             "wallet": self.wallet_b58, "balance_sol": self.balance.map(|b| b as f64 / 1e9),
@@ -1916,6 +1960,7 @@ impl Trader {
             "today_live": day(false), "today_dry": day(true), "errors": self.errors,
             "live": sum(false), "dry": sum(true), "session_net_live": self.session_net(false), "session_net_dry": self.session_net(true),
             "chain_pending": self.chain_wait.len(),
+            "rug_memory": rug,
             "stats": self.stats,
             "latency_us": {"decision_line_to_signed": {"p50": pct(&self.lat_build, 0.5), "p90": pct(&self.lat_build, 0.9), "p99": pct(&self.lat_build, 0.99), "max": pct(&self.lat_build, 1.0), "n": self.lat_build.len()},
                            "on_decision_to_signed": {"p50": pct(&self.lat_sign, 0.5), "p99": pct(&self.lat_sign, 0.99), "max": pct(&self.lat_sign, 1.0)}},

@@ -52,6 +52,9 @@ pub struct Settings {
     pub weather_pause: bool,
     /// empty: models/meta.json weather_theta (hot-reloaded with the models); else this threshold
     pub weather_theta: String,
+    /// rug memory (backtest option C10, research/rugmem): skip a buy when another launch with the same folded name or
+    /// symbol visibly rugged (< -40% under the exit rule) in the last N minutes before the decision; 0 = off
+    pub rug_memory_min: u64,
 }
 
 impl Default for Settings {
@@ -83,6 +86,7 @@ impl Default for Settings {
             vault_switch_give_up: 3,
             weather_pause: true,
             weather_theta: String::new(),
+            rug_memory_min: 10,
         }
     }
 }
@@ -162,7 +166,7 @@ impl Default for Options {
 }
 
 /// .env key -> (section, field). `s`: Settings, `o`: Options.
-const KEYS: [(&str, char, &str); 44] = [
+const KEYS: [(&str, char, &str); 45] = [
     ("LIVE_MODEL", 's', "model"),
     ("LIVE_RULE", 's', "rule"),
     ("SIZE_SOL", 's', "size_sol"),
@@ -189,6 +193,7 @@ const KEYS: [(&str, char, &str); 44] = [
     ("VAULT_SWITCH_GIVE_UP", 's', "vault_switch_give_up"),
     ("WEATHER_PAUSE", 's', "weather_pause"),
     ("WEATHER_THETA", 's', "weather_theta"),
+    ("RUG_MEMORY_MIN", 's', "rug_memory_min"),
     ("LIVE_SEND", 'o', "live_send"),
     ("RPC_URL", 'o', "rpc_url"),
     ("SENDER_URL", 'o', "sender_url"),
@@ -345,6 +350,9 @@ pub fn load(env: &Path) -> anyhow::Result<Config> {
     }
     if !settings.weather_theta.trim().is_empty() && settings.weather_theta.trim().parse::<f64>().is_err() {
         anyhow::bail!("WEATHER_THETA={}: a number, or empty for models/meta.json's weather_theta", settings.weather_theta);
+    }
+    if settings.rug_memory_min > 24 * 60 {
+        anyhow::bail!("RUG_MEMORY_MIN={}: minutes, 0 (off) .. 1440", settings.rug_memory_min);
     }
     if settings.size_sol <= 0.0 || settings.buy_slippage_bps > 5000 || settings.sell_slippage_bps > 5000 {
         anyhow::bail!("SIZE_SOL must be > 0 and slippages <= 5000 bps");

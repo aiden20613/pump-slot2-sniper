@@ -90,6 +90,14 @@ w = s.get("weather") or {}
 c30 = w.get("crash30")
 print(f"weather pause: {'ON' if w.get('pause_on') else 'OFF (WEATHER_PAUSE=0: deviation from the backtest)'}, theta {w.get('theta')} ({w.get('theta_from')}), "
       f"crash30 now {'n/a' if c30 is None else f'{c30:.4f}'} over {w.get('n', 0)} launches -> {'PAUSED (no buys)' if w.get('paused_now') else 'not paused'}")
+rm = s.get("rug_memory")
+if rm is not None:
+    if rm.get("min"):
+        last = (rm.get("recent") or [None])[0]
+        print(f"rug memory: {rm['min']} min, {rm.get('names_blocked_now', 0)} names/symbols blocked now ({rm.get('rugs_in_window', 0)} rugs in the window; "
+              f"{rm.get('skipped', 0)} buys skipped since start)" + (f"; last rug {last['name'][:20]} {last['ago_s']:.0f} s ago" if last else ""))
+    else:
+        print(f"rug memory: OFF (RUG_MEMORY_MIN=0; {rm.get('rugs_seen', 0)} rugs seen since start, none blocks a buy)")
 for k, lab in (("today_live", "today live"), ("today_dry", "today dry run"), ("live", "all live"), ("dry", "all dry run")):
     v = s.get(k) or {}
     print(f"{lab:14} {v.get('trades', 0):4} trades, {v.get('wins', 0):3} wins, net {v.get('net_sol', 0):+.4f} SOL")
