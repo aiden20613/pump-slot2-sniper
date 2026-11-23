@@ -24,7 +24,7 @@ use crate::events::Key;
 use crate::jup::{FromJup, JupJob};
 use crate::out::DecisionRec;
 use crate::pump::{self, Addresses, Curve, P};
-use crate::rpc::{FromRpc, FromSend, Holding, SimResult, ToRpc, ToSend};
+use crate::rpc::{ChainNet, FromRpc, FromSend, Holding, SimResult, ToRpc, ToSend};
 use crate::sol::{self, Ix, Pubkey, b58};
 
 /// Rent of a token account (165 bytes; Token-2022 accounts with the immutable-owner extension are ~170): 0.0021 SOL.
@@ -143,8 +143,18 @@ pub struct Position {
     pub sims: Vec<Value>,
     pub closed_at: Option<f64>,
     pub why: Option<String>,
+    /// live: our wallet's SOL change over every transaction of the position once the chain has them all
+    /// (`chain_complete`); until then (or if they never all come back) the estimate below
     pub net_sol: Option<f64>,
     pub ret: Option<f64>,
+    /// the estimate from the TradeEvents and our own fee count (misses e.g. the creator-vault rent pump.fun charges)
+    pub net_sol_est: Option<f64>,
+    /// the sum of our wallet's SOL change (postBalances - preBalances) over the position's transactions: buy, hedge,
+    /// failed tries, sale(s), resends; fees, tips and rent paid / refunded included
+    pub chain_net_sol: Option<f64>,
+    pub chain_sigs: Option<u32>,
+    pub chain_sigs_found: Option<u32>,
+    pub chain_complete: Option<bool>,
     pub leftover: Option<String>,
     pub sell_request: Option<String>,
     /// a manual sale (livectl.sh sell --any-price): min_sol_output 0
@@ -249,7 +259,10 @@ pub struct Trader {
     session_err: String,
     foreign: Option<Value>,
     dry_paused: Option<String>,
-    closed: Vec<(f64, f64, bool)>,
+    /// (closed at, net SOL, dry, id) of every closed position (not probes): the session breaker and the totals
+    closed: Vec<(f64, f64, bool, String)>,
+    /// closed live positions waiting for the chain's P&L (the RPC thread reads their transactions back)
+    chain_wait: FxHashMap<String, Position>,
     retries: Vec<(Instant, String)>,
     rng: u64,
     sims: FxHashMap<String, SimCtx>,
@@ -329,6 +342,7 @@ impl Trader {
             foreign: None,
             dry_paused: None,
             closed: Vec::new(),
+            chain_wait: FxHashMap::default(),
             retries: Vec::new(),
             rng: 0x2545_f491_4f6c_dd1d ^ now().to_bits(),
             sims: FxHashMap::default(),
@@ -1076,7 +1090,7 @@ impl Trader {
     pub fn on_jup(&mut self, m: FromJup, out: &Out) {
         match m {
             FromJup::Note(msg) => self.log(msg),
-            FromJup::Sold { pid, signature, slot, delta_lamports, fee, tokens, route, quoted_out, min_out, slippage_bps, tries, timing, failed_fees } => {
+            FromJup::Sold { pid, signature, slot, delta_lamports, fee, tokens, route, quoted_out, min_out, slippage_bps, tries, timing, failed_fees, sent } => {
                 self.signed.insert(signature.clone(), ("sell", pid.clone()));
                 let Some(p) = self.pos(&pid) else {
                     self.log(format!("JUPITER sale {} landed for a position already closed", &signature[..8]));
@@ -1085,7 +1099,8 @@ impl Trader {
                 let was = p.sale.as_ref().and_then(|s| s.reason.clone()).unwrap_or_default();
                 p.tx_costs += fee + failed_fees;
                 p.sending = false;
-                p.sigs.push((signature.clone(), "sell".into()));
+                add_sigs(p, &sent);
+                add_sigs(p, std::slice::from_ref(&signature));
                 let sale = p.sale.get_or_insert_with(Sale::default);
                 sale.reason = Some("migrated: Jupiter".into());
                 sale.signature = Some(signature);
@@ -1115,10 +1130,11 @@ impl Trader {
                     "payer": self.wallet_b58, "class": detail, "verdict": if ok { "pass" } else { "info" }, "units": units, "ms": timing.simulated_ms})));
                 self.close(&pid, "closed", Some(why), out);
             }
-            FromJup::NoTokens { pid } => {
+            FromJup::NoTokens { pid, sent } => {
                 let in_flight = self.sent.values().any(|s| s.pid == pid);
                 let Some(p) = self.pos(&pid) else { return };
                 p.sending = false;
+                add_sigs(p, &sent);
                 if in_flight {
                     // a curve sale sent before the completion landed: its fill closes the position
                     p.state = "selling".into();
@@ -1127,9 +1143,10 @@ impl Trader {
                     self.close(&pid, "closed", Some("no tokens left in the wallet at the Jupiter sale".into()), out);
                 }
             }
-            FromJup::Failed { pid, error, tries, failed_fees } => {
+            FromJup::Failed { pid, error, tries, failed_fees, sent } => {
                 let Some(p) = self.pos(&pid) else { return };
                 p.tx_costs += failed_fees;
+                add_sigs(p, &sent);
                 p.sending = false;
                 let (mint, name, dry) = (p.mint.clone(), p.name.clone().unwrap_or_default(), p.dry);
                 let msg = format!("{mint} ({name}): curve complete; the Jupiter sale failed after {tries} tries (last: {error}): sell it by hand");
@@ -1257,7 +1274,12 @@ impl Trader {
         p.net_sol = net;
         p.ret = net.filter(|_| p.size_sol > 0.0).map(|n| n / p.size_sol);
         if let Some(n) = net.filter(|_| !p.probe) {
-            self.closed.push((now(), n, p.dry));
+            self.closed.push((now(), n, p.dry, p.id.clone()));
+        }
+        // live: the chain's P&L replaces the estimate once the RPC thread has read every transaction back
+        if !p.dry && !p.probe {
+            p.net_sol_est = net;
+            self.queue_chain(&p, out);
         }
         let label = p.name.clone().unwrap_or_else(|| p.mint[..8].to_string());
         let reason = p.sale.as_ref().and_then(|s| s.reason.clone()).unwrap_or_default();
@@ -1269,7 +1291,11 @@ impl Trader {
             ("closed", Some(n)) => self.log(format!("{tag}SOLD {label} ({reason}): {n:+.4} SOL ({:+.1}%)", n / p.size_sol * 100.0)),
             _ => self.log(format!("{tag}{} {label}: {}", state.to_uppercase(), why.unwrap_or_default())),
         }
-        // the loss breaker
+        self.breaker(dry, probe, out);
+    }
+
+    /// The session-loss breaker (live: the PAUSED file; dry run: in memory).
+    fn breaker(&mut self, dry: bool, probe: bool, out: &Out) {
         if !dry {
             let net = self.session_net(false);
             if net <= -self.settings.max_session_loss_sol && self.paused.is_none() {
@@ -1286,6 +1312,61 @@ impl Trader {
                 self.log("DRY: the loss breaker would pause buys now (dry run: in memory only)");
             }
         }
+    }
+
+    /// Every signature of a position: buy (+ hedge), failed tries, sale(s), resends, Jupiter sends.
+    pub fn position_sigs(p: &Position) -> Vec<String> {
+        let mut all: Vec<&str> = p.sigs.iter().map(|s| s.0.as_str()).collect();
+        if let Some(b) = &p.buy {
+            all.push(&b.signature);
+            all.extend(b.signatures.iter().map(|s| s.as_str()));
+        }
+        all.extend(p.fill.as_ref().and_then(|f| f.signature.as_deref()));
+        all.extend(p.sale.as_ref().and_then(|s| s.signature.as_deref()));
+        let mut out: Vec<String> = Vec::new();
+        for s in all {
+            if !s.is_empty() && !s.starts_with('(') && !out.iter().any(|x| x == s) {
+                out.push(s.to_string());
+            }
+        }
+        out
+    }
+
+    /// Hands a closed live position to the RPC thread (low priority) for its chain P&L. Leftovers (no buy of this
+    /// position) keep no P&L.
+    fn queue_chain(&mut self, p: &Position, out: &Out) {
+        if p.dry || p.probe || p.leftover.is_some() {
+            return;
+        }
+        let sigs = Self::position_sigs(p);
+        if sigs.is_empty() {
+            return;
+        }
+        let _ = out.rpc.send(ToRpc::ChainNet { pid: p.id.clone(), sigs, closed_at: p.closed_at.unwrap_or_else(now) });
+        self.chain_wait.insert(p.id.clone(), p.clone());
+    }
+
+    /// The chain's P&L of a closed live position: net_sol / ret from the chain when complete, the record appended
+    /// again (same id: readers keep the last record per id), the totals and the breaker updated.
+    fn on_chain(&mut self, c: ChainNet, out: &Out) {
+        let Some(mut p) = self.chain_wait.remove(&c.pid) else { return };
+        apply_chain(&mut p, c.net_lamports, c.total, c.found, c.complete);
+        let complete = p.chain_complete == Some(true);
+        let label = p.name.clone().unwrap_or_else(|| p.mint[..8].to_string());
+        let est = p.net_sol_est;
+        if complete {
+            if let Some(e) = self.closed.iter_mut().find(|e| e.3 == p.id) {
+                e.1 = p.net_sol.unwrap_or(e.1);
+            } else if let (Some(at), Some(n)) = (p.closed_at, p.net_sol) {
+                self.closed.push((at, n, p.dry, p.id.clone()));
+            }
+            self.log(format!("CHAIN P&L {label}: {:+.6} SOL (estimate {}; {})", c.net_lamports as f64 / 1e9,
+                             est.map_or("none".into(), |e| format!("{e:+.6}, diff {:+.6}", c.net_lamports as f64 / 1e9 - e)), c.detail));
+        } else {
+            self.log(format!("CHAIN P&L {label}: incomplete ({}); keeping the estimate {}", c.detail, est.map_or("none".into(), |e| format!("{e:+.6}"))));
+        }
+        let _ = out.writer.send(ToWriter::Trade(serde_json::to_value(&p).unwrap_or(Value::Null)));
+        self.breaker(p.dry, p.probe, out);
     }
 
     // ---- what the other threads answer ------------------------------------------------------------------------
@@ -1434,6 +1515,7 @@ impl Trader {
                     _ => self.retry_sale(&id, out),
                 }
             }
+            FromRpc::ChainNet(c) => self.on_chain(c, out),
             FromRpc::Exists(tag, e) => {
                 if tag == "fresh-volume" {
                     self.log(format!("fresh stand-in payer {}: its pump volume accumulator {}", self.opts.fresh_shadow_payer,
@@ -1509,12 +1591,33 @@ impl Trader {
             }
         }
         if let Ok(text) = std::fs::read_to_string(&self.paths.trades) {
+            // a position's record may come twice (the estimate at the close, then the chain's P&L): the last one counts
+            let mut last: FxHashMap<String, Value> = FxHashMap::default();
+            let mut order: Vec<String> = Vec::new();
             for l in text.lines() {
                 if let Ok(v) = serde_json::from_str::<Value>(l) {
-                    if let (Some(at), Some(n)) = (v["closed_at"].as_f64(), v["net_sol"].as_f64()) {
-                        if !v["probe"].as_bool().unwrap_or(false) {
-                            self.closed.push((at, n, v["dry"].as_bool().unwrap_or(true)));
-                        }
+                    let id = v["id"].as_str().unwrap_or_default().to_string();
+                    if !last.contains_key(&id) {
+                        order.push(id.clone());
+                    }
+                    last.insert(id, v);
+                }
+            }
+            let t = now();
+            for id in order {
+                let v = &last[&id];
+                if let (Some(at), Some(n)) = (v["closed_at"].as_f64(), v["net_sol"].as_f64()) {
+                    if !v["probe"].as_bool().unwrap_or(false) {
+                        self.closed.push((at, n, v["dry"].as_bool().unwrap_or(true), id.clone()));
+                    }
+                }
+                // closed shortly before a restart: its chain P&L was still being read
+                let recent = v["closed_at"].as_f64().is_some_and(|at| t - at < 6.0 * 3600.0);
+                if recent && !v["dry"].as_bool().unwrap_or(true) && v.get("chain_complete").is_none_or(|c| c.is_null()) {
+                    if let Ok(p) = serde_json::from_value::<Position>(v.clone()) {
+                        let mut p = p;
+                        p.net_sol_est = p.net_sol_est.or(p.net_sol);
+                        self.queue_chain(&p, out);
                     }
                 }
             }
@@ -1812,6 +1915,7 @@ impl Trader {
                         "paused_now": self.weather.2, "paused_by_models_theta": self.weather.3},
             "today_live": day(false), "today_dry": day(true), "errors": self.errors,
             "live": sum(false), "dry": sum(true), "session_net_live": self.session_net(false), "session_net_dry": self.session_net(true),
+            "chain_pending": self.chain_wait.len(),
             "stats": self.stats,
             "latency_us": {"decision_line_to_signed": {"p50": pct(&self.lat_build, 0.5), "p90": pct(&self.lat_build, 0.9), "p99": pct(&self.lat_build, 0.99), "max": pct(&self.lat_build, 1.0), "n": self.lat_build.len()},
                            "on_decision_to_signed": {"p50": pct(&self.lat_sign, 0.5), "p99": pct(&self.lat_sign, 0.99), "max": pct(&self.lat_sign, 1.0)}},
@@ -1819,6 +1923,32 @@ impl Trader {
             "blockhash_known": self.chain.is_some(),
             "log": self.lines.iter().rev().take(60).rev().collect::<Vec<_>>(),
         })
+    }
+}
+
+fn add_sigs(p: &mut Position, sigs: &[String]) {
+    for s in sigs {
+        if !p.sigs.iter().any(|x| &x.0 == s) {
+            p.sigs.push((s.clone(), "sell".into()));
+        }
+    }
+}
+
+/// The chain's P&L on a closed position. Complete: every signature resolved, and at least one found when the
+/// position was filled (a filled position can't have moved no SOL). Then net_sol / ret come from the chain.
+pub fn apply_chain(p: &mut Position, net_lamports: i64, total: u32, found: u32, complete: bool) {
+    let net = net_lamports as f64 / 1e9;
+    let complete = complete && (found > 0 || p.fill.is_none());
+    if p.net_sol_est.is_none() {
+        p.net_sol_est = p.net_sol;
+    }
+    p.chain_net_sol = Some(net);
+    p.chain_sigs = Some(total);
+    p.chain_sigs_found = Some(found);
+    p.chain_complete = Some(complete);
+    if complete {
+        p.net_sol = Some(net);
+        p.ret = (p.size_sol > 0.0).then(|| net / p.size_sol);
     }
 }
 
@@ -1911,4 +2041,53 @@ pub fn classify(kind: &str, role: &str, r: &SimResult) -> (String, &'static str)
         return (format!("CloseAccount failed ({what})"), if has("Non-native account can only be closed if its balance is zero") { "info" } else { "fail" });
     }
     (format!("{what} at instruction {i}"), "fail")
+}
+
+#[cfg(test)]
+mod chain_tests {
+    use super::*;
+
+    fn filled() -> Position {
+        Position {
+            id: "x".into(), size_sol: 0.05, net_sol: Some(-0.0004), ret: Some(-0.008),
+            buy: Some(Buy { signature: "B1".into(), signatures: vec!["B1".into(), "B2".into()], ..Default::default() }),
+            fill: Some(Fill { signature: Some("B1".into()), ..Default::default() }),
+            sale: Some(Sale { signature: Some("S2".into()), ..Default::default() }),
+            sigs: vec![("B1".into(), "buy".into()), ("B2".into(), "buy".into()), ("S1".into(), "sell".into()), ("S2".into(), "sell".into())],
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn every_signature_once() {
+        let mut p = filled();
+        add_sigs(&mut p, &["J1".to_string(), "S2".to_string()]);
+        assert_eq!(Trader::position_sigs(&p), vec!["B1", "B2", "S1", "S2", "J1"]);
+    }
+
+    #[test]
+    fn chain_replaces_the_estimate_when_complete() {
+        let mut p = filled();
+        apply_chain(&mut p, -1_050_000, 4, 3, true);
+        assert_eq!(p.net_sol_est, Some(-0.0004));
+        assert_eq!(p.chain_net_sol, Some(-0.00105));
+        assert_eq!(p.net_sol, Some(-0.00105));
+        assert!((p.ret.unwrap() - -0.021).abs() < 1e-12);
+        assert_eq!((p.chain_sigs, p.chain_sigs_found, p.chain_complete), (Some(4), Some(3), Some(true)));
+    }
+
+    #[test]
+    fn incomplete_keeps_the_estimate() {
+        let mut p = filled();
+        apply_chain(&mut p, -50_000_000, 4, 1, false);
+        assert_eq!((p.net_sol, p.chain_complete), (Some(-0.0004), Some(false)));
+        // a filled position with no transaction found can't be right
+        let mut q = filled();
+        apply_chain(&mut q, 0, 4, 0, true);
+        assert_eq!((q.net_sol, q.chain_complete), (Some(-0.0004), Some(false)));
+        // a failed buy that never landed: 0 is the truth
+        let mut f = Position { id: "f".into(), size_sol: 0.05, net_sol: Some(-0.0), ..Default::default() };
+        apply_chain(&mut f, 0, 2, 0, true);
+        assert_eq!((f.net_sol, f.chain_complete), (Some(0.0), Some(true)));
+    }
 }

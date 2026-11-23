@@ -62,6 +62,19 @@
    - `positions.json` (atomic);
    - `trades.jsonl`: one row per position, in skadoosh's fields: signatures, quote, min tokens, fill slot vs
      c_slot, cost incl. fees, proceeds, `tx_costs`, `sell_attempts`, `last_error`;
+   - **P&L from the chain** (live positions): at the close a row is written with the estimate (TradeEvent amounts +
+     our own fee count). The RPC thread then reads every transaction of the position back at low priority
+     (getTransaction, finalized; buy, hedge, failed tries, sale(s), resends, Jupiter sends: `sigs`,
+     `buy.signatures`, `sale.signature`), sums our wallet's `postBalances - preBalances` (fees, tips, rent paid and
+     refunded included), and appends the row again with the same `id`: `chain_net_sol`, `chain_sigs`,
+     `chain_sigs_found`, `chain_complete`; when complete `net_sol` = `chain_net_sol`, `ret` = net_sol / size_sol,
+     the estimate kept as `net_sol_est`. Readers keep the **last row per id** (the viewer, live_report.py, the
+     engine's restart totals). First read 15 s after the close, retries every 10 s, a signature still unknown to the
+     cluster 90 s after the close never landed (0); after ~130 s it gives up and the estimate stays
+     (`chain_complete: false`). It runs only while no trader request came for 1.5 s. A restart re-queues rows of
+     the last 6 h without chain numbers. The session-loss breaker and `livectl.sh status` use the chain numbers.
+     Why: pump.fun charges ~650,240 lamports of rent into a new creator fee vault on ~12% of buys, which the
+     TradeEvent misses (the backfill of 23 Nov: -0.8777 SOL on the chain vs -0.8417 estimated over 451 trades).
    - `state.json`, `decisions.jsonl`, `sims.jsonl`, `alerts.jsonl`, `control.jsonl`.
 
    On a restart, live positions are reconciled with the wallet's token accounts (both token programs) and sold, and

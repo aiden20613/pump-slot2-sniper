@@ -68,12 +68,14 @@ impl Timing {
 pub enum FromJup {
     Note(String),
     Sold { pid: String, signature: String, slot: u64, delta_lamports: i64, fee: u64, tokens: u64, route: String, quoted_out: u64,
-           min_out: u64, slippage_bps: u64, tries: u32, timing: Timing, failed_fees: u64 },
+           min_out: u64, slippage_bps: u64, tries: u32, timing: Timing, failed_fees: u64,
+           /// every signature this job sent (the chain P&L reads them all back)
+           sent: Vec<String> },
     /// dry: built, signed and simulated, never sent
     Simulated { pid: String, ok: bool, detail: String, quoted_out: u64, route: String, units: Option<u64>, timing: Timing },
     /// the wallet holds none of the coin (an earlier sale landed)
-    NoTokens { pid: String },
-    Failed { pid: String, error: String, tries: u32, failed_fees: u64 },
+    NoTokens { pid: String, sent: Vec<String> },
+    Failed { pid: String, error: String, tries: u32, failed_fees: u64, sent: Vec<String> },
 }
 
 // ---- the transaction: parse, check, sign -------------------------------------------------------------------------
@@ -436,12 +438,13 @@ impl Jup {
                                 if !v["value"][0].is_null() && v["value"][0]["err"].is_null() {
                                     if let Some((d, fee, slot)) = self.proceeds(s) {
                                         return FromJup::Sold { pid: job.pid.clone(), signature: s.clone(), slot, delta_lamports: d, fee, tokens: job.tokens,
-                                                               route: String::new(), quoted_out: 0, min_out: 0, slippage_bps: slip, tries, timing: Timing::default(), failed_fees };
+                                                               route: String::new(), quoted_out: 0, min_out: 0, slippage_bps: slip, tries, timing: Timing::default(), failed_fees,
+                                                               sent: sent.clone() };
                                     }
                                 }
                             }
                         }
-                        return FromJup::NoTokens { pid: job.pid.clone() };
+                        return FromJup::NoTokens { pid: job.pid.clone(), sent };
                     }
                     Ok(n) => n,
                     Err(e) => {
@@ -505,7 +508,7 @@ impl Jup {
                     t.confirmed_ms = ms(trigger);
                     let (d, fee, slot) = self.proceeds(&p.signature).unwrap_or((p.sim_delta.unwrap_or(0), 5_000 + p.priority, 0));
                     return FromJup::Sold { pid: job.pid.clone(), signature: p.signature, slot, delta_lamports: d, fee, tokens: amount, route: p.route,
-                                           quoted_out: p.quoted_out, min_out: p.min_out, slippage_bps: slip, tries, timing: t, failed_fees };
+                                           quoted_out: p.quoted_out, min_out: p.min_out, slippage_bps: slip, tries, timing: t, failed_fees, sent };
                 }
                 Ok(false) => last_err = "not confirmed (blockhash expired)".into(),
                 Err(e) => {
@@ -515,7 +518,7 @@ impl Jup {
             }
             note(format!("JUPITER {short}… try {tries}: {last_err}"));
         }
-        FromJup::Failed { pid: job.pid.clone(), error: last_err, tries, failed_fees }
+        FromJup::Failed { pid: job.pid.clone(), error: last_err, tries, failed_fees, sent }
     }
 }
 

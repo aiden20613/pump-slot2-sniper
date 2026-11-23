@@ -2,6 +2,8 @@
 //! * `rpc`: one thread, rate-limited (Options::rpc_max_rps, exponential backoff on 429): the blockhash with its
 //!   lastValidBlockHeight, the wallet's balance, and the trader's requests (statuses, a landed transaction, token
 //!   accounts, a curve's account, simulateTransaction).
+//!   At low priority (only when nothing else is queued) it also reads every transaction of each closed live position
+//!   back (getTransaction, finalized) and sums our wallet's SOL change: the position's P&L as the chain booked it.
 //! * `sender` (spawned ONLY when LIVE_SEND=1): each signed transaction to Helius Sender (skipPreflight, maxRetries 0)
 //!   over a kept-alive connection, pinged while idle.
 //! Every URL may carry a key: every error string is redacted before it leaves these threads.
@@ -47,6 +49,22 @@ pub enum ToRpc {
     /// (tag, wire bytes, sigVerify): tag routes the answer back
     Simulate(String, Vec<u8>, bool),
     Exists(String, Pubkey),
+    /// low priority: our wallet's SOL change over these signatures (a closed live position), from `closed_at` (unix s)
+    ChainNet { pid: String, sigs: Vec<String>, closed_at: f64 },
+}
+
+/// A closed position's P&L as the chain booked it: the sum of our wallet's SOL change over its transactions.
+#[derive(Clone, Debug)]
+pub struct ChainNet {
+    pub pid: String,
+    pub net_lamports: i64,
+    /// signatures asked
+    pub total: u32,
+    /// of them, found on chain (landed, failed or not)
+    pub found: u32,
+    /// every signature resolved: found, or provably never landed (unknown to the cluster once its blockhash expired)
+    pub complete: bool,
+    pub detail: String,
 }
 
 pub enum FromRpc {
@@ -59,6 +77,7 @@ pub enum FromRpc {
     TokenBalance(String, Option<u64>),
     Simulated(String, Result<SimResult, String>, f64),
     Exists(String, Option<bool>),
+    ChainNet(ChainNet),
     Failed(String),
 }
 
@@ -176,6 +195,18 @@ impl Rpc {
         Ok(Some((v["meta"].get("err").filter(|e| !e.is_null()).cloned(), logs.unwrap_or_default(), v["slot"].as_u64().unwrap_or(0))))
     }
 
+    /// A finalized transaction, whole (encoding json); None: not (yet) known at finalized.
+    pub fn transaction_json(&mut self, sig: &str) -> anyhow::Result<Option<Value>> {
+        let v = self.call("getTransaction", json!([sig, {"encoding": "json", "commitment": "finalized", "maxSupportedTransactionVersion": 0}]))?;
+        Ok((!v.is_null()).then_some(v))
+    }
+
+    /// Whether the cluster knows the signature at all (searchTransactionHistory: landed at any commitment, ok or failed).
+    pub fn known(&mut self, sig: &str) -> anyhow::Result<bool> {
+        let v = self.call("getSignatureStatuses", json!([[sig], {"searchTransactionHistory": true}]))?;
+        Ok(!v["value"][0].is_null())
+    }
+
     /// simulateTransaction: replaceRecentBlockhash (a dry run's blockhash may be old), sigVerify as asked.
     pub fn simulate(&mut self, tx: &[u8], sig_verify: bool) -> anyhow::Result<SimResult> {
         let mut cfg = json!({"encoding": "base64", "commitment": "processed", "sigVerify": sig_verify});
@@ -189,6 +220,93 @@ impl Rpc {
     }
 }
 
+/// Our wallet's SOL change in one transaction (getTransaction, encoding json): postBalances - preBalances at the
+/// wallet's account index (the static keys, then the loaded writable and readonly addresses, as the runtime orders
+/// them). It includes everything the wallet paid or got: fees, tips, rent paid and refunded, the trade itself.
+/// None: the wallet isn't in the transaction or the balances are missing.
+pub fn wallet_delta(tx: &Value, wallet: &str) -> Option<i64> {
+    let key_list = |v: &Value| v.as_array().map(|a| a.iter().map(|k| k.as_str().or_else(|| k["pubkey"].as_str()).unwrap_or("").to_string()).collect::<Vec<_>>()).unwrap_or_default();
+    let mut keys = key_list(&tx["transaction"]["message"]["accountKeys"]);
+    keys.extend(key_list(&tx["meta"]["loadedAddresses"]["writable"]));
+    keys.extend(key_list(&tx["meta"]["loadedAddresses"]["readonly"]));
+    let i = keys.iter().position(|k| k == wallet)?;
+    let pre = tx["meta"]["preBalances"].get(i)?.as_i64()?;
+    let post = tx["meta"]["postBalances"].get(i)?.as_i64()?;
+    Some(post - pre)
+}
+
+/// first read of a closed position's transactions (finalized lags landing by ~15 s), then the retry gap
+const CHAIN_FIRST_S: f64 = 15.0;
+const CHAIN_RETRY_S: f64 = 10.0;
+/// a signature still unknown this long after the close never landed (its blockhash, fetched before it was signed and
+/// so before the close, expired after ~60-80 s): it counts as 0
+const CHAIN_NOT_LANDED_S: f64 = 90.0;
+/// give up: the position keeps the estimate (chain_complete false)
+const CHAIN_GIVE_UP_S: f64 = 130.0;
+
+struct ChainJob {
+    pid: String,
+    closed_at: f64,
+    /// CHAIN_GIVE_UP_S after the close, or a minute after it was queued (a position re-queued at a restart)
+    give_up_at: f64,
+    /// (signature, None: unresolved | Some(None): never landed | Some(Some(delta)), next try (unix s))
+    sigs: Vec<(String, Option<Option<i64>>, f64)>,
+    errors: u32,
+}
+
+impl ChainJob {
+    fn new(pid: String, sigs: Vec<String>, closed_at: f64, now: f64) -> ChainJob {
+        ChainJob { pid, closed_at, give_up_at: (closed_at + CHAIN_GIVE_UP_S).max(now + 60.0),
+                   sigs: sigs.into_iter().map(|s| (s, None, closed_at + CHAIN_FIRST_S)).collect(), errors: 0 }
+    }
+
+    fn due(&self, now: f64) -> bool {
+        now >= self.give_up_at || self.sigs.iter().all(|s| s.1.is_some()) || self.sigs.iter().any(|s| s.1.is_none() && s.2 <= now)
+    }
+
+    fn result(&self, complete: bool) -> ChainNet {
+        let found: Vec<i64> = self.sigs.iter().filter_map(|s| s.1.flatten()).collect();
+        let open = self.sigs.iter().filter(|s| s.1.is_none()).count();
+        let never = self.sigs.iter().filter(|s| s.1 == Some(None)).count();
+        ChainNet { pid: self.pid.clone(), net_lamports: found.iter().sum(), total: self.sigs.len() as u32, found: found.len() as u32, complete,
+                   detail: format!("{} found, {never} never landed, {open} unresolved, {} rpc errors", found.len(), self.errors) }
+    }
+
+    /// One RPC call for the first due signature. Some: the job is done.
+    fn step(&mut self, rpc: &mut Rpc, wallet: &str, now: f64) -> Option<ChainNet> {
+        if self.sigs.iter().all(|s| s.1.is_some()) {
+            return Some(self.result(true));
+        }
+        if now >= self.give_up_at {
+            return Some(self.result(false));
+        }
+        let age = now - self.closed_at;
+        let i = self.sigs.iter().position(|s| s.1.is_none() && s.2 <= now)?;
+        let sig = self.sigs[i].0.clone();
+        match rpc.transaction_json(&sig) {
+            Ok(Some(tx)) => match wallet_delta(&tx, wallet) {
+                Some(d) => self.sigs[i].1 = Some(Some(d)),
+                // not ours (can't happen for our own signatures): nothing of our wallet moved
+                None => self.sigs[i].1 = Some(Some(0)),
+            },
+            Ok(None) if age >= CHAIN_NOT_LANDED_S => match rpc.known(&sig) {
+                Ok(false) => self.sigs[i].1 = Some(None),
+                Ok(true) => self.sigs[i].2 = now + CHAIN_RETRY_S,
+                Err(_) => {
+                    self.errors += 1;
+                    self.sigs[i].2 = now + CHAIN_RETRY_S;
+                }
+            },
+            Ok(None) => self.sigs[i].2 = now + CHAIN_RETRY_S,
+            Err(_) => {
+                self.errors += 1;
+                self.sigs[i].2 = now + CHAIN_RETRY_S;
+            }
+        }
+        self.sigs.iter().all(|s| s.1.is_some()).then(|| self.result(true))
+    }
+}
+
 /// The RPC thread. Periodic reads run first when due; requests queue behind them (simulations older than 60 s are
 /// dropped: their answer would come too late to mean anything).
 pub fn rpc_thread(url: String, key: Option<String>, opts: Options, wallet: Pubkey, rx: Receiver<ToRpc>, tx: Sender<FromRpc>) {
@@ -196,6 +314,10 @@ pub fn rpc_thread(url: String, key: Option<String>, opts: Options, wallet: Pubke
     let mut chain_at = Instant::now() - Duration::from_secs(600);
     let mut balance_at = Instant::now() - Duration::from_secs(600);
     let mut queue: VecDeque<(Instant, ToRpc)> = VecDeque::new();
+    let mut chain: Vec<ChainJob> = Vec::new();
+    let wallet_s = b58(&wallet);
+    // the last trader request served: chain reads wait while the trader is busy (statuses of sends in flight)
+    let mut last_req = Instant::now();
     loop {
         while let Ok(m) = rx.try_recv() {
             queue.push_back((Instant::now(), m));
@@ -225,11 +347,27 @@ pub fn rpc_thread(url: String, key: Option<String>, opts: Options, wallet: Pubke
             continue;
         }
         let Some((at, req)) = queue.pop_front() else {
+            // idle: one low-priority chain read (closed positions' transactions), else wait for requests
+            let now = crate::trader::now();
+            let quiet = last_req.elapsed() >= Duration::from_millis(1500);
+            if let Some(i) = chain.iter().position(|j| j.due(now)).filter(|_| quiet) {
+                if let Some(r) = chain[i].step(&mut rpc, &wallet_s, now) {
+                    chain.remove(i);
+                    let _ = tx.send(FromRpc::ChainNet(r));
+                }
+                continue;
+            }
             if let Ok(m) = rx.recv_timeout(Duration::from_millis(20)) {
                 queue.push_back((Instant::now(), m));
             }
             continue;
         };
+        if let ToRpc::ChainNet { pid, sigs, closed_at } = req {
+            chain.retain(|j| j.pid != pid);
+            chain.push(ChainJob::new(pid, sigs, closed_at, crate::trader::now()));
+            continue;
+        }
+        last_req = Instant::now();
         let reply = match req {
             ToRpc::Statuses(sigs) => rpc.statuses(&sigs).map(|st| FromRpc::Statuses(sigs.into_iter().zip(st).collect())),
             ToRpc::Transaction(sig) => rpc.transaction(&sig).map(|t| FromRpc::Transaction(sig, t)),
@@ -252,6 +390,7 @@ pub fn rpc_thread(url: String, key: Option<String>, opts: Options, wallet: Pubke
                 Ok(d) => Ok(FromRpc::Exists(tag, Some(d.is_some()))),
                 Err(_) => Ok(FromRpc::Exists(tag, None)),
             },
+            ToRpc::ChainNet { .. } => continue,
         };
         let _ = tx.send(reply.unwrap_or_else(|e| FromRpc::Failed(format!("{e:#}"))));
     }
@@ -308,5 +447,58 @@ pub fn sender_thread(url: String, key: Option<String>, rx: Receiver<ToSend>, tx:
             }
             Err(crossbeam_channel::RecvTimeoutError::Disconnected) => return,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const WALLET: &str = "66ESxhQPHHUcZzKa29SYvCL7ta5ku5QKXRkdXf8cuo4d";
+    /// getTransaction (json, v0) of a real buy of ours ('United States Energy Fund'): pump.fun moved 650240 lamports of
+    /// rent into a new creator fee vault on top of the creator fee, which the TradeEvent estimate missed.
+    const BUY_TX: &str = include_str!("testdata/buy_tx_creator_vault_rent.json");
+
+    #[test]
+    fn wallet_delta_of_a_recorded_buy() {
+        let tx: Value = serde_json::from_str(BUY_TX).unwrap();
+        // the wallet's whole change: 0.1 SOL spend + protocol / creator fees + 650240 vault rent + ATA rent + fee + tip
+        assert_eq!(wallet_delta(&tx, WALLET), Some(-102_382_080));
+        assert_eq!(wallet_delta(&tx, "11111111111111111111111111111112"), None);
+    }
+
+    #[test]
+    fn wallet_delta_finds_loaded_addresses_and_failed_txs() {
+        let mut tx: Value = serde_json::from_str(BUY_TX).unwrap();
+        // a failed transaction still books its fee: the balances, not the error, decide
+        tx["meta"]["err"] = json!({"InstructionError": [3, {"Custom": 6042}]});
+        assert_eq!(wallet_delta(&tx, WALLET), Some(-102_382_080));
+        // an address from a lookup table sits after the static keys
+        let n = tx["transaction"]["message"]["accountKeys"].as_array().unwrap().len();
+        tx["meta"]["loadedAddresses"]["writable"] = json!(["Lkd1111111111111111111111111111111111111111"]);
+        tx["meta"]["preBalances"].as_array_mut().unwrap().push(json!(1_000));
+        tx["meta"]["postBalances"].as_array_mut().unwrap().push(json!(4_000));
+        assert_eq!(wallet_delta(&tx, "Lkd1111111111111111111111111111111111111111"), Some(3_000));
+        assert_eq!(tx["meta"]["preBalances"].as_array().unwrap().len(), n + 1);
+    }
+
+    #[test]
+    fn chain_job_sums_resolved_and_waits() {
+        let mut j = ChainJob::new("p".into(), vec!["a".into(), "b".into(), "c".into()], 1000.0, 1000.0);
+        assert!(!j.due(1010.0));
+        assert!(j.due(1015.0));
+        j.sigs[0].1 = Some(Some(-50_000_000));
+        j.sigs[1].1 = Some(Some(60_000_000));
+        let r = j.result(false);
+        assert_eq!((r.net_lamports, r.found, r.total, r.complete), (10_000_000, 2, 3, false));
+        j.sigs[2].1 = Some(None);
+        let r = j.result(true);
+        assert_eq!((r.net_lamports, r.found, r.total, r.complete), (10_000_000, 2, 3, true));
+        // give-up time makes an unresolved job due
+        let k = ChainJob::new("q".into(), vec!["x".into()], 0.0, 0.0);
+        assert!(k.due(CHAIN_GIVE_UP_S));
+        // re-queued long after its close (a restart): a minute to read it, not an instant give-up
+        let r = ChainJob::new("r".into(), vec!["x".into()], 0.0, 5000.0);
+        assert_eq!(r.give_up_at, 5060.0);
     }
 }

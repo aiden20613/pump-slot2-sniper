@@ -83,7 +83,10 @@ def main():
         if r.get("model") == model and day_of(r["t0"]) == a.day and r["t0"] >= since:
             live_dec[r["mint"]] = r
     pos = {}
+    last = {}  # a position may be written twice (the estimate at the close, then the chain's P&L): keep the last per id
     for r in jl(P["trades"]):
+        last[r.get("id") or id(r)] = r
+    for r in last.values():
         if r.get("t0") and day_of(r["t0"]) == a.day:
             pos.setdefault(r["mint"], []).append(r)
     sims = collections.defaultdict(list)
