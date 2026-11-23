@@ -1389,6 +1389,26 @@ impl Trader {
         self.persist(out);
     }
 
+    /// Mints aiden-live really bought (a non-dry record with a fill or a buy signature) in trades.jsonl or open positions.
+    fn mints_bought_live(&self) -> std::collections::HashSet<String> {
+        let mut s: std::collections::HashSet<String> = self.positions.iter()
+            .filter(|p| !p.dry && (p.fill.is_some() || p.buy.is_some())).map(|p| p.mint.clone()).collect();
+        if let Ok(text) = std::fs::read_to_string(&self.paths.trades) {
+            for l in text.lines() {
+                if let Ok(v) = serde_json::from_str::<Value>(l) {
+                    let real = !v["dry"].as_bool().unwrap_or(true);
+                    let bought = !v["fill"].is_null() || !v["buy"]["signature"].is_null();
+                    if real && bought {
+                        if let Some(m) = v["mint"].as_str() {
+                            s.insert(m.to_string());
+                        }
+                    }
+                }
+            }
+        }
+        s
+    }
+
     fn on_holdings(&mut self, holdings: Vec<Holding>, out: &Out) {
         let mut held: FxHashMap<String, Holding> = holdings.into_iter().filter(|h| h.amount > 0).map(|h| (h.mint.clone(), h)).collect();
         let ids: Vec<String> = self.positions.iter().filter(|p| p.open() && !p.dry).map(|p| p.id.clone()).collect();
@@ -1412,9 +1432,15 @@ impl Trader {
                 }
             }
         }
+        let bought = self.mints_bought_live();
         for (mint, h) in held {
             if self.foreign.is_some() {
                 self.log(format!("{}… in the wallet left alone: the wallet isn't aiden-live's alone", &mint[..8]));
+                continue;
+            }
+            if !bought.contains(&mint) {
+                // never bought by aiden-live: an airdrop / spam transfer. Leave it alone, no position, no alert.
+                self.log(format!("IGNORED {}…: {} tokens in the wallet that aiden-live never bought (airdrop/transfer)", &mint[..8], h.amount));
                 continue;
             }
             let id = new_id();
