@@ -1,0 +1,64 @@
+// pm2 apps for aiden-paper (PAPER ONLY: no keys, no wallet, no transactions) and aiden-live (the live trader, DRY RUN
+// unless armed: see LIVE_README.md; all its settings are in /root/aiden-bot/.env).
+//
+//   pm2 start /root/aiden-bot/ecosystem.config.js --only aiden-paper    the bot (state.bin v2 + catch-up from the frames, then live)
+//   pm2 start /root/aiden-bot/ecosystem.config.js --only aiden-export   daily learner (learner/daily.sh) at 18:40 server time
+//                                                                        (CST) = 00:40 UTC, just after pump-feed's UTC day is
+//                                                                        complete; pm2 also runs it once right away
+//   pm2 logs aiden-paper | pm2 stop aiden-paper aiden-export | pm2 delete aiden-paper aiden-export
+// Under daylight saving (CDT) 18:40 is 23:40 UTC: daily.py then waits until 00:40 UTC by itself.
+const ROOT = "/root/aiden-bot";
+
+module.exports = {
+  apps: [
+    {
+      name: "aiden-paper",
+      cwd: ROOT,
+      script: `${ROOT}/target/release/aiden-paper`,
+      args: [],
+      interpreter: "none",
+      autorestart: true,
+      restart_delay: 5000,
+      kill_timeout: 3000,
+      max_memory_restart: "1G",
+      out_file: `${ROOT}/logs/aiden-paper.log`,
+      error_file: `${ROOT}/logs/aiden-paper.err.log`,
+      time: true,
+    },
+    {
+      // Replays pump-feed's recordings (resume from yesterday's state), trains base / template / shape / copy on days < LAST,
+      // cutoffs from LAST, writes models-next/ and installs it into models/ (the bot hot-reloads meta.json).
+      // Capped like every heavy job on this VPS: 4 cores, 8 GB, nice 19.
+      name: "aiden-export",
+      cwd: ROOT,
+      script: "/usr/bin/systemd-run",
+      args: ["--scope", "--quiet", "-p", "CPUQuota=400%", "-p", "MemoryMax=8G", "/usr/bin/nice", "-n", "19",
+             "/bin/bash", `${ROOT}/learner/daily.sh`],
+      interpreter: "none",
+      cron_restart: "40 18 * * *",
+      autorestart: false,
+      env: { OMP_NUM_THREADS: "4" },
+      out_file: `${ROOT}/logs/aiden-export.log`,
+      error_file: `${ROOT}/logs/aiden-export.err.log`,
+      time: true,
+    },
+    {
+      // The LIVE trader (aiden-live, src/live/): same engine and decisions as aiden-paper. ALL its configuration is in
+      // /root/aiden-bot/.env (root-owned, mode 600; see .env.example and LIVE_README.md). Ships in DRY RUN (LIVE_SEND=0
+      // in .env): every transaction is built, signed and simulated, never sent. pm2 passes no settings to it.
+      // The nightly aiden-export never restarts it (it hot-reloads models/meta.json).
+      name: "aiden-live",
+      cwd: ROOT,
+      script: "/usr/bin/systemd-run",
+      args: ["--scope", "--quiet", "-p", "CPUQuota=100%", "-p", "MemoryMax=1G", "/usr/bin/nice", "-n", "5",
+             `${ROOT}/target-live/release/aiden-live`],
+      interpreter: "none",
+      autorestart: true,
+      restart_delay: 10000,
+      kill_timeout: 5000,
+      out_file: `${ROOT}/logs/aiden-live.log`,
+      error_file: `${ROOT}/logs/aiden-live.err.log`,
+      time: true,
+    },
+  ],
+};
