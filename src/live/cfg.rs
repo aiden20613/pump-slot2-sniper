@@ -405,10 +405,27 @@ pub fn urls(opts: &Options, helius: &Option<String>) -> (String, String) {
         PUBLIC_RPC.to_string()
     };
     let sender = match helius {
-        Some(k) if !opts.sender_url.contains("api-key=") => format!("{}?api-key={k}", opts.sender_url),
+        Some(k) if !opts.sender_url.contains("api-key=") => {
+            let sep = if opts.sender_url.contains('?') { '&' } else { '?' };
+            format!("{}{sep}api-key={k}", opts.sender_url)
+        }
         _ => opts.sender_url.clone(),
     };
     (rpc, sender)
+}
+
+/// Helius Sender's minimum tip for this URL: 5,000 lamports with `swqos_only=true`, else 200,000 (dual route).
+pub fn sender_min_tip(sender_url: &str) -> u64 {
+    if sender_url.contains("swqos_only=true") { 5_000 } else { 200_000 }
+}
+
+/// Refuse tips Helius Sender would reject (only matters when sending).
+pub fn check_tips(settings: &Settings, opts: &Options) -> anyhow::Result<()> {
+    let min = sender_min_tip(&opts.sender_url);
+    if opts.live_send && (settings.buy_tip_lamports < min || settings.sell_tip_lamports < min) {
+        anyhow::bail!("TIP_LAMPORTS / SELL_TIP_LAMPORTS must be >= {min} for SENDER_URL {} (swqos_only=true allows 5000)", opts.sender_url);
+    }
+    Ok(())
 }
 
 /// A URL or message with any `api-key=...` value (and the given key) blanked.
@@ -471,6 +488,18 @@ mod tests {
         let k = Some("abc-123".to_string());
         assert_eq!(super::redact("https://x/?api-key=abc-123&y=1", &k), "https://x/?api-key=***&y=1");
         assert_eq!(super::redact("https://x/?api-key=zzz9", &None), "https://x/?api-key=***");
+    }
+
+    #[test]
+    fn sender_url_joins_key() {
+        let mut o = super::Options::default();
+        let k = Some("K".to_string());
+        o.sender_url = "https://sender.helius-rpc.com/fast".into();
+        assert_eq!(super::urls(&o, &k).1, "https://sender.helius-rpc.com/fast?api-key=K");
+        o.sender_url = "https://sender.helius-rpc.com/fast?swqos_only=true".into();
+        assert_eq!(super::urls(&o, &k).1, "https://sender.helius-rpc.com/fast?swqos_only=true&api-key=K");
+        assert_eq!(super::sender_min_tip(&o.sender_url), 5_000);
+        assert_eq!(super::sender_min_tip("https://sender.helius-rpc.com/fast"), 200_000);
     }
 
     #[test]

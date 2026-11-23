@@ -221,6 +221,7 @@ fn run(a: &Args) -> anyhow::Result<()> {
     let key = sol::load_wallet(&paths.key, &paths.pubkey_expected)?;
     let wallet = sol::pubkey_of(&key);
     let (rpc_url, sender_url) = cfg::urls(&opts, &helius);
+    cfg::check_tips(&settings, &opts)?;
     if helius.is_none() && opts.rpc_url.is_empty() {
         // the public RPC: keep well under its limits (the dry run doesn't need a fresh blockhash: simulations replace it)
         opts.blockhash_every_ms = opts.blockhash_every_ms.max(5_000);

@@ -1595,6 +1595,10 @@ impl Trader {
                 opts.blockhash_every_ms = self.opts.blockhash_every_ms;
                 opts.balance_every_ms = self.opts.balance_every_ms;
                 opts.status_every_ms = self.opts.status_every_ms;
+                if let Err(e) = cfg::check_tips(&c.settings, &opts) {
+                    self.log(&format!("RELOAD refused (settings kept): {e}"));
+                    return;
+                }
                 self.settings = c.settings.clone();
                 self.opts = opts;
                 self.fingerprint = self.settings.fingerprint();
