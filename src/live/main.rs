@@ -5,6 +5,10 @@
 //!   aiden-live pubkey          print the wallet's public key (checks the key file's mode and pubkey)
 //!   aiden-live fingerprint     print the session phrase and the settings fingerprint (the SESSION file's two lines)
 //!   aiden-live config          print the effective configuration from .env (secrets as set/unset)
+//!   aiden-live jup-sim MINT    the Jupiter sale of ALL the wallet's MINT: quote, swap, checks, sign, simulateTransaction
+//!                              (sigVerify on). NEVER sends. Prints the simulation and the timings.
+//!     [--amount RAW]           sell this many raw units instead of the wallet's balance
+//!     [--as HOLDER]            also the same for another wallet holding MINT (unsigned, sigVerify off): the full swap
 //!
 //! ALL configuration comes from /root/aiden-bot/.env (root-owned, mode 600; see .env.example): `--env FILE` names
 //! another file (tests); `--no-catchup` skips the catch-up from the recordings.
@@ -33,6 +37,7 @@ mod textnorm;
 
 mod cfg;
 mod ev;
+mod jup;
 mod pump;
 mod rpc;
 mod sol;
@@ -54,10 +59,13 @@ struct Args {
     cmd: String,
     env: PathBuf,
     catchup: bool,
+    mint: Option<String>,
+    amount: Option<u64>,
+    shadow: Option<String>,
 }
 
 fn args() -> Args {
-    let mut a = Args { cmd: "run".into(), env: PathBuf::from(cfg::ENV_FILE), catchup: true };
+    let mut a = Args { cmd: "run".into(), env: PathBuf::from(cfg::ENV_FILE), catchup: true, mint: None, amount: None, shadow: None };
     let v: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
     while i < v.len() {
@@ -69,7 +77,13 @@ fn args() -> Args {
         match s {
             "--env" => a.env = PathBuf::from(val()),
             "--no-catchup" => a.catchup = false,
+            "--amount" => a.amount = Some(val().parse().expect("--amount: raw token units")),
+            "--as" => a.shadow = Some(val()),
             "keygen" | "pubkey" | "fingerprint" | "config" | "run" => a.cmd = s.to_string(),
+            "jup-sim" => {
+                a.cmd = s.to_string();
+                a.mint = Some(val());
+            }
             "-h" | "--help" => {
                 eprintln!("see src/live/main.rs header / LIVE_README.md");
                 std::process::exit(0);
@@ -253,12 +267,21 @@ fn run(a: &Args) -> anyhow::Result<()> {
         None
     };
     drop(send_back_tx);
+    // the Jupiter worker (sales of coins whose curve completed while held); sends only with LIVE_SEND=1
+    let (jup_tx, jup_rx) = crossbeam_channel::unbounded();
+    let (jup_back_tx, jup_back) = crossbeam_channel::unbounded();
+    {
+        let rps = if helius.is_some() { opts.rpc_max_rps.max(10.0) } else { opts.rpc_max_rps };
+        let j = jup::Jup::new(&opts.jup_api, &rpc_url, helius.clone(), rps, key.clone());
+        let may_send = opts.live_send;
+        std::thread::Builder::new().name("jupiter".into()).spawn(move || jup::jupiter_thread(j, may_send, jup_rx, jup_back_tx))?;
+    }
     let (wtx, wrx) = crossbeam_channel::unbounded();
     {
         let p = paths.clone();
         std::thread::Builder::new().name("writer".into()).spawn(move || writer(p, wrx))?;
     }
-    let out = trader::Out { rpc: rpc_tx, send, writer: wtx };
+    let out = trader::Out { rpc: rpc_tx, send, writer: wtx, jup: jup_tx };
 
     // the engine, as aiden-paper starts it
     let t = Instant::now();
@@ -435,6 +458,9 @@ fn run(a: &Args) -> anyhow::Result<()> {
         while let Ok(m) = send_back.try_recv() {
             tr.on_send(m, &out);
         }
+        while let Ok(m) = jup_back.try_recv() {
+            tr.on_jup(m, &out);
+        }
         tr.tick(&out);
         let now = Instant::now();
         if now >= next_touch {
@@ -459,6 +485,61 @@ fn run(a: &Args) -> anyhow::Result<()> {
     }
 }
 
+/// `aiden-live jup-sim MINT`: the Jupiter sale path for ALL of the wallet's MINT, simulated only (never sent).
+fn jup_sim(a: &Args) -> anyhow::Result<()> {
+    let mint = a.mint.clone().unwrap_or_default();
+    let c = cfg::load(&a.env)?;
+    let key = sol::load_wallet(&c.paths.key, &c.paths.pubkey_expected)?;
+    let (rpc_url, _) = cfg::urls(&c.opts, &c.helius);
+    println!("RPC {} ; Jupiter {} ; wallet {}", cfg::redact(&rpc_url, &c.helius), c.opts.jup_api, sol::b58(&sol::pubkey_of(&key)));
+    let mut j = jup::Jup::new(&c.opts.jup_api, &rpc_url, c.helius.clone(), 10.0, key);
+    let t = Instant::now();
+    j.warm();
+    println!("connections warmed in {:.0} ms", t.elapsed().as_secs_f64() * 1000.0);
+    let held = j.token_balance(&mint).map_err(|e| anyhow::anyhow!(e))?;
+    println!("wallet holds {held} raw tokens of {mint}");
+    let amount = a.amount.unwrap_or(held);
+    anyhow::ensure!(amount > 0, "nothing to sell (give --amount)");
+    let shadow = a.shadow.as_deref().map(|s| events::from_b58(s).ok_or_else(|| anyhow::anyhow!("--as: bad address"))).transpose()?;
+    let mut runs: Vec<(Option<[u8; 32]>, u64)> = vec![(None, c.opts.jup_slippage_bps), (None, 10_000)];
+    if let Some(h) = shadow {
+        runs.push((Some(h), c.opts.jup_slippage_bps));
+    }
+    for (n, (who, slip)) in runs.into_iter().enumerate() {
+        let mut tm = jup::Timing::default();
+        let trigger = Instant::now();
+        println!("== run {} : {} sells {amount} at {slip} bps", n + 1, who.map_or("OUR wallet (signed, sigVerify on)".to_string(), |h| format!("stand-in holder {} (unsigned, sigVerify off)", sol::b58(&h))));
+        match j.prepare_for(who, &mint, amount, slip, c.opts.jup_priority_lamports, trigger, &mut tm) {
+            Ok(p) => {
+                println!("run {} at {slip} bps: route {} ; quote {:.9} SOL, min {:.9} SOL ; priority fee {} lamports ; tx {} bytes, signature {}",
+                         n + 1, p.route, p.quoted_out as f64 / 1e9, p.min_out as f64 / 1e9, p.priority, p.bytes.len(), p.signature);
+                println!("  checks: fee payer = {}, programs / transfers / priority OK (else REJECTED above)", if who.is_some() { "the stand-in" } else { "our wallet" });
+                if who.is_none() {
+                    // our signature over the message, verified locally (ed25519)
+                    let pr = jup::parse(&p.bytes).map_err(|e| anyhow::anyhow!(e))?;
+                    let sig: [u8; 64] = p.bytes[pr.msg_at - 64..pr.msg_at].try_into()?;
+                    use ed25519_dalek::Verifier;
+                    let ok = ed25519_dalek::VerifyingKey::from_bytes(&pr.keys[0])?.verify(&p.bytes[pr.msg_at..], &ed25519_dalek::Signature::from_bytes(&sig)).is_ok();
+                    println!("  local ed25519 verify of our signature over the {} message bytes (0x{:02x}...): {}", p.bytes.len() - pr.msg_at, p.bytes[pr.msg_at],
+                             if ok { "VALID" } else { "INVALID" });
+                }
+                println!("  simulation (sigVerify {}): err {} ; {} CU ; fee payer's SOL change {:?} lamports ; balance check: {}",
+                         if who.is_some() { "off" } else { "on" }, p.sim_err.as_ref().map_or("none".to_string(), |e| e.to_string()), p.units.unwrap_or(0), p.sim_delta,
+                         match jup::Jup::delta_ok(&p) { Ok(()) => "OK".to_string(), Err(e) => e });
+                if p.sim_err.is_some() {
+                    for l in p.sim_logs.iter().rev().take(8).rev() {
+                        println!("    {l}");
+                    }
+                }
+                println!("  timing: {}", tm.line());
+            }
+            Err(e) => println!("run {} at {slip} bps: {e} ; timing: {}", n + 1, tm.line()),
+        }
+    }
+    println!("NOT SENT (jup-sim never sends)");
+    Ok(())
+}
+
 fn main() {
     let a = args();
     let r: anyhow::Result<()> = match a.cmd.as_str() {
@@ -471,6 +552,7 @@ fn main() {
             println!("{}\n{}", cfg::phrase(&c.paths.pubkey_expected), c.settings.fingerprint());
         }),
         "config" => cfg::load(&a.env).map(|c| println!("{}", cfg::describe(&c))),
+        "jup-sim" => jup_sim(&a),
         _ => run(&a),
     };
     if let Err(err) = r {

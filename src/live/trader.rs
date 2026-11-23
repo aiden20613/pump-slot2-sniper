@@ -21,6 +21,7 @@ use crate::cfg::{self, Options, Paths, Settings};
 use crate::engine::NM;
 use crate::ev::{CreateEv, Ev, TradeEv};
 use crate::events::Key;
+use crate::jup::{FromJup, JupJob};
 use crate::out::DecisionRec;
 use crate::pump::{self, Addresses, Curve, P};
 use crate::rpc::{FromRpc, FromSend, Holding, SimResult, ToRpc, ToSend};
@@ -199,6 +200,8 @@ pub struct Out {
     pub rpc: Sender<ToRpc>,
     pub send: Option<Sender<ToSend>>,
     pub writer: Sender<ToWriter>,
+    /// the Jupiter worker (sales of coins whose curve completed while held)
+    pub jup: Sender<JupJob>,
 }
 
 #[derive(Default, Serialize)]
@@ -473,6 +476,7 @@ impl Trader {
                 let ms = b58(&m);
                 if self.holding(&ms) {
                     self.log(format!("curve of {}… completed while held", &ms[..8]));
+                    self.complete_held(&ms, out);
                 }
             }
         }
@@ -496,7 +500,9 @@ impl Trader {
                 self.big_buyers.pop_front();
             }
         }
+        let mut completed = false;
         if let Some(c) = self.coins.get_mut(&t.mint) {
+            completed = !c.complete && t.curve.rtr == 0;
             c.curve = t.curve;
             if t.slot <= c.c_slot + 2 {
                 c.slot2 = t.curve;
@@ -517,6 +523,11 @@ impl Trader {
         }
         let ms = b58(&t.mint);
         if self.positions.iter().any(|p| p.mint == ms && p.open()) {
+            if completed {
+                // the curve just completed (the coin migrates to the AMM): straight to Jupiter, no curve sale
+                self.log(format!("curve of {}… completed while held", &ms[..8]));
+                self.complete_held(&ms, out);
+            }
             self.check_exits(&ms, out);
         }
     }
@@ -856,7 +867,7 @@ impl Trader {
             return;
         }
         let Some(p) = self.pos(&pid) else { return };
-        if p.state != "selling" && p.state != "held" {
+        if p.state != "selling" && p.state != "held" && p.state != "jupiter" {
             return;
         }
         let back = t.sol.saturating_sub(t.fee + t.creator_fee);
@@ -920,7 +931,7 @@ impl Trader {
 
     fn send_sale(&mut self, id: &str, reason: &str, x: f64, out: &Out) {
         let Some(i) = self.positions.iter().position(|p| p.id == id) else { return };
-        if !self.positions[i].open() || self.positions[i].sending || self.positions[i].state == "buying" {
+        if !self.positions[i].open() || self.positions[i].sending || self.positions[i].state == "buying" || self.positions[i].state == "jupiter" {
             return;
         }
         let dry = self.positions[i].dry;
@@ -951,6 +962,9 @@ impl Trader {
                              if x.is_finite() { format!(", x{x:.3}") } else { String::new() }));
         }
         if complete {
+            if self.start_jupiter(id, "curve complete", out) {
+                return;
+            }
             let msg = format!("{}: its bonding curve completed (6005). The PumpSwap AMM sale is NOT implemented: sell it by hand on pump.fun / PumpSwap", self.positions[i].mint);
             if !dry {
                 self.alert(out, msg.clone());
@@ -1016,11 +1030,127 @@ impl Trader {
         self.persist(out);
     }
 
+    /// Every open position of `mint` (its curve just completed): straight to the Jupiter sale.
+    fn complete_held(&mut self, mint: &str, out: &Out) {
+        let ids: Vec<String> = self.positions.iter()
+            .filter(|p| p.mint == mint && p.open() && (p.state == "held" || p.state == "selling")).map(|p| p.id.clone()).collect();
+        for id in ids {
+            self.start_jupiter(&id, "curve completed (feed)", out);
+        }
+    }
+
+    /// Hands the position to the Jupiter worker (JUP_SELL=1). False: not possible (JUP_SELL=0, or a live position
+    /// that can't be sold live now): the caller keeps the old behaviour.
+    fn start_jupiter(&mut self, id: &str, why: &str, out: &Out) -> bool {
+        if !self.opts.jup_sell {
+            return false;
+        }
+        let Some(i) = self.positions.iter().position(|p| p.id == id && p.open()) else { return false };
+        let dry = self.positions[i].dry;
+        if self.positions[i].state == "jupiter" {
+            return true;
+        }
+        if !dry && !self.can_sell_live(out) {
+            return false;
+        }
+        let o = self.opts.clone();
+        let p = &mut self.positions[i];
+        p.state = "jupiter".into();
+        p.sending = true;
+        p.last_error = Some(why.to_string());
+        if p.sale.is_none() {
+            p.sale = Some(Sale { reason: Some("curve completed".into()), trigger_ms: Some(now() * 1000.0), hypothetical: dry, ..Default::default() });
+        }
+        let tokens = p.tokens.unwrap_or(0);
+        let job = JupJob { pid: id.to_string(), mint: p.mint.clone(), tokens, dry, slippage_bps: o.jup_slippage_bps, any_price: o.jup_any_price,
+                           give_up_s: o.jup_give_up_s, priority_lamports: o.jup_priority_lamports, trigger: Instant::now() };
+        let name = p.name.clone().unwrap_or_else(|| p.mint[..8].to_string());
+        let _ = out.jup.send(job);
+        self.log(format!("{}JUPITER SALE {name}: {why}: {tokens} tokens via Jupiter ({} bps{})", if dry { "DRY " } else { "" },
+                         o.jup_slippage_bps, if o.jup_any_price { ", widening to any price" } else { "" }));
+        self.persist(out);
+        true
+    }
+
+    /// The Jupiter worker's answers.
+    pub fn on_jup(&mut self, m: FromJup, out: &Out) {
+        match m {
+            FromJup::Note(msg) => self.log(msg),
+            FromJup::Sold { pid, signature, slot, delta_lamports, fee, tokens, route, quoted_out, min_out, slippage_bps, tries, timing, failed_fees } => {
+                self.signed.insert(signature.clone(), ("sell", pid.clone()));
+                let Some(p) = self.pos(&pid) else {
+                    self.log(format!("JUPITER sale {} landed for a position already closed", &signature[..8]));
+                    return;
+                };
+                let was = p.sale.as_ref().and_then(|s| s.reason.clone()).unwrap_or_default();
+                p.tx_costs += fee + failed_fees;
+                p.sending = false;
+                p.sigs.push((signature.clone(), "sell".into()));
+                let sale = p.sale.get_or_insert_with(Sale::default);
+                sale.reason = Some("migrated: Jupiter".into());
+                sale.signature = Some(signature);
+                sale.slot = Some(slot);
+                sale.proceeds_sol = Some((delta_lamports + fee as i64) as f64 / 1e9);
+                sale.min_sol = Some(min_out as f64 / 1e9);
+                sale.sent_ms = sale.sent_ms.or(Some(now() * 1000.0));
+                sale.ms = Some(now() * 1000.0);
+                let why = format!("curve completed (sale was: {was}); sold {tokens} tokens via Jupiter ({route}), {slippage_bps} bps, try {tries}, quote {:.6} SOL; {}",
+                                  quoted_out as f64 / 1e9, timing.line());
+                self.log(format!("JUPITER SOLD: {why}"));
+                self.close(&pid, "closed", Some(why), out);
+            }
+            FromJup::Simulated { pid, ok, detail, quoted_out, route, units, timing } => {
+                let fee = 5_000 + self.opts.jup_priority_lamports;
+                let Some(p) = self.pos(&pid) else { return };
+                let (mint, name, probe) = (p.mint.clone(), p.name.clone().unwrap_or_default(), p.probe);
+                p.tx_costs += fee;
+                p.sending = false;
+                let sale = p.sale.get_or_insert_with(Sale::default);
+                sale.reason = Some("migrated: Jupiter".into());
+                sale.proceeds_sol = Some(quoted_out as f64 / 1e9);
+                sale.ms = Some(now() * 1000.0);
+                sale.hypothetical = true;
+                let why = format!("DRY Jupiter sale ({route}): quote {:.6} SOL; {detail}; {}", quoted_out as f64 / 1e9, timing.line());
+                let _ = out.writer.send(ToWriter::Sim(json!({"at": now(), "pid": pid, "mint": mint, "name": name, "role": "own-jupiter", "probe": probe,
+                    "payer": self.wallet_b58, "class": detail, "verdict": if ok { "pass" } else { "info" }, "units": units, "ms": timing.simulated_ms})));
+                self.close(&pid, "closed", Some(why), out);
+            }
+            FromJup::NoTokens { pid } => {
+                let in_flight = self.sent.values().any(|s| s.pid == pid);
+                let Some(p) = self.pos(&pid) else { return };
+                p.sending = false;
+                if in_flight {
+                    // a curve sale sent before the completion landed: its fill closes the position
+                    p.state = "selling".into();
+                    self.log(format!("JUPITER: no tokens of {} left: an earlier curve sale landed, waiting for it", pid));
+                } else {
+                    self.close(&pid, "closed", Some("no tokens left in the wallet at the Jupiter sale".into()), out);
+                }
+            }
+            FromJup::Failed { pid, error, tries, failed_fees } => {
+                let Some(p) = self.pos(&pid) else { return };
+                p.tx_costs += failed_fees;
+                p.sending = false;
+                let (mint, name, dry) = (p.mint.clone(), p.name.clone().unwrap_or_default(), p.dry);
+                let msg = format!("{mint} ({name}): curve complete; the Jupiter sale failed after {tries} tries (last: {error}): sell it by hand");
+                if !dry {
+                    self.alert(out, msg.clone());
+                }
+                self.close(&pid, "stranded", Some(msg), out);
+            }
+        }
+    }
+
     fn sale_failed(&mut self, id: &str, why: String, out: &Out) {
         self.note_error(&format!("sale {id}: {why}"));
         let s = self.settings.clone();
         let Some(i) = self.positions.iter().position(|p| p.id == id && p.open()) else { return };
         let custom = custom_code(&why);
+        if self.positions[i].state == "jupiter" {
+            // a curve sale still in flight when the Jupiter sale started: its failure means nothing now
+            self.positions[i].sell_attempts += 1;
+            return;
+        }
         let p = &mut self.positions[i];
         p.sell_attempts += 1;
         p.last_error = Some(why.clone());
@@ -1028,6 +1158,10 @@ impl Trader {
         let name = p.name.clone().unwrap_or_else(|| p.mint[..8].to_string());
         match custom {
             Some(6005) => {
+                if self.start_jupiter(id, "curve complete (6005)", out) {
+                    return;
+                }
+                let p = &self.positions[i];
                 let msg = format!("{} ({name}): curve complete (6005); the PumpSwap AMM sale is NOT implemented: sell it by hand", p.mint);
                 self.alert(out, msg.clone());
                 self.close(id, "stranded", Some(msg), out);
@@ -1572,7 +1706,7 @@ impl Trader {
                                 self.send_sale(id, reason, f64::NAN, out);
                             }
                             // already selling: its retries now use the new price limit
-                            "selling" => n += 1,
+                            "selling" | "jupiter" => n += 1,
                             _ => {
                                 p.sell_request = Some(reason.into());
                                 waiting += 1;
@@ -1667,7 +1801,7 @@ impl Trader {
             "wallet": self.wallet_b58, "balance_sol": self.balance.map(|b| b as f64 / 1e9),
             "phrase": cfg::phrase(&self.wallet_b58), "fingerprint": self.fingerprint, "settings": self.settings, "options": {
                 "live_send": self.opts.live_send, "rpc_max_rps": self.opts.rpc_max_rps, "sim_per_sec": self.opts.sim_per_sec,
-                "probes": self.opts.probes, "helius_key": self.helius},
+                "probes": self.opts.probes, "helius_key": self.helius, "jup_sell": self.opts.jup_sell},
             "session": self.session.as_ref().map(|s| json!({"started": s.started, "hours": s.hours})), "session_error": self.session_err,
             "kill": self.kill, "paused": self.paused, "dry_paused": self.dry_paused, "foreign": self.foreign,
             "model_day": self.model_day, "cutoff": self.q99[self.settings.model_index().unwrap()],

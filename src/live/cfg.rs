@@ -126,6 +126,14 @@ pub struct Options {
     /// 0: off; N: also probe every N-th decision whatever its score (dry-run coverage of the transaction layouts)
     pub probe_every_n: u64,
     pub fresh_shadow_payer: String,
+    /// a held coin whose curve completed (6005): sell it through Jupiter (else: stranded + ALERT)
+    pub jup_sell: bool,
+    pub jup_api: String,
+    pub jup_slippage_bps: u64,
+    /// widen the Jupiter slippage on retries up to any price
+    pub jup_any_price: bool,
+    pub jup_give_up_s: f64,
+    pub jup_priority_lamports: u64,
 }
 
 impl Default for Options {
@@ -143,12 +151,18 @@ impl Default for Options {
             max_probe_positions: 3,
             probe_every_n: 20,
             fresh_shadow_payer: "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9".into(),
+            jup_sell: true,
+            jup_api: "https://lite-api.jup.ag/swap/v1".into(),
+            jup_slippage_bps: 3000,
+            jup_any_price: true,
+            jup_give_up_s: 60.0,
+            jup_priority_lamports: 100_000,
         }
     }
 }
 
 /// .env key -> (section, field). `s`: Settings, `o`: Options.
-const KEYS: [(&str, char, &str); 38] = [
+const KEYS: [(&str, char, &str); 44] = [
     ("LIVE_MODEL", 's', "model"),
     ("LIVE_RULE", 's', "rule"),
     ("SIZE_SOL", 's', "size_sol"),
@@ -187,6 +201,12 @@ const KEYS: [(&str, char, &str); 38] = [
     ("DRY_MAX_PROBE_POSITIONS", 'o', "max_probe_positions"),
     ("DRY_PROBE_EVERY_N", 'o', "probe_every_n"),
     ("DRY_FRESH_SHADOW_PAYER", 'o', "fresh_shadow_payer"),
+    ("JUP_SELL", 'o', "jup_sell"),
+    ("JUP_API", 'o', "jup_api"),
+    ("JUP_SLIPPAGE_BPS", 'o', "jup_slippage_bps"),
+    ("JUP_ANY_PRICE", 'o', "jup_any_price"),
+    ("JUP_GIVE_UP_S", 'o', "jup_give_up_s"),
+    ("JUP_PRIORITY_LAMPORTS", 'o', "jup_priority_lamports"),
 ];
 
 /// File keys (paths and secrets), with their defaults.
@@ -328,6 +348,9 @@ pub fn load(env: &Path) -> anyhow::Result<Config> {
     }
     if settings.size_sol <= 0.0 || settings.buy_slippage_bps > 5000 || settings.sell_slippage_bps > 5000 {
         anyhow::bail!("SIZE_SOL must be > 0 and slippages <= 5000 bps");
+    }
+    if opts.jup_slippage_bps == 0 || opts.jup_slippage_bps > 10_000 || !opts.jup_api.starts_with("https://") || opts.jup_priority_lamports > 5_000_000 {
+        anyhow::bail!("JUP_SLIPPAGE_BPS must be 1..10000, JUP_API an https URL, JUP_PRIORITY_LAMPORTS <= 5000000");
     }
     let helius = Some(files["HELIUS_API_KEY"].trim().to_string()).filter(|k| !k.is_empty());
     if let Some(k) = &helius {

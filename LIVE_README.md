@@ -47,8 +47,9 @@
    - failed sales back off 0.4 x n s, up to 30 tries;
    - 6023 (not enough tokens): recount the token account, then sell what is there (3 times at most);
    - 2006 (creator vault moved): switch vault (3 times at most);
-   - 6005 or a completed curve: **the PumpSwap AMM sale is NOT implemented**. The position is marked *stranded* and
-     an ALERT is raised (`alerts.jsonl`, the log, `livectl.sh status`). Sell it by hand on pump.fun / PumpSwap.
+   - a completed curve (the feed's completion event / a trade leaving 0 real tokens, or a sale failing 6005): the
+     coin migrated to the PumpSwap AMM, so **no more curve sales**: the position goes straight to the **Jupiter
+     sale** (state `jupiter`, see "Migrated coins" below). Only if that fails too is it *stranded* with an ALERT.
 6. **Risk gate (safety brakes).** These stop buys only; sales always continue:
    - at most 5 open positions;
    - one position per coin;
@@ -214,8 +215,8 @@ The live trader differs here:
    lands a slot or more later. Sales are re-sent after 8 s.
 5. **Costs.** Each landed transaction costs 5,000 + 13,000 + 200,000 lamports (≈0.000218 SOL, so ≈0.00044 SOL a
    round trip), plus about 0.000018 SOL for the hedge's failed copy. The token-account rent comes back at the close.
-6. **Curve completes while held (6005):** no AMM sale (not implemented). The position is stranded and alerted, to
-   sell by hand.
+6. **Curve completes while held (6005):** not in the backtest (it books the curve price). Live sells through Jupiter
+   (PumpSwap AMM) at once; the fill is whatever the AMM gives (see "Migrated coins").
 7. **Restart:** held positions are sold at once (their exit's watch was broken).
 8. **WEATHER_PAUSE=0** (or a `WEATHER_THETA` different from meta.json's) would be a deviation. The default (on,
    meta.json theta) is as backtested.
@@ -225,3 +226,40 @@ The live trader differs here:
 
 ## Dry-run results
 See the end of this file: it is updated with the first run's numbers.
+
+
+## Migrated coins: the Jupiter sale (stranded handling)
+
+When a held coin's bonding curve completes, pump.fun migrates it to the PumpSwap AMM and every curve sale fails 6005.
+aiden-live then sells ALL of it through Jupiter, on its own `jupiter` worker thread (never the feed thread):
+
+1. **Trigger, no waiting:** the feed's completion event, a trade that leaves the curve with 0 real tokens, or a sale
+   failing 6005. No curve-sale retry follows; a curve sale still in flight is ignored if it fails (and books the
+   position if it landed first).
+2. **quote -> swap** at `JUP_API` (keep-alive connection, warmed every 10 s with a tiny quote and a getBlockHeight),
+   `slippageBps` = `JUP_SLIPPAGE_BPS`, `wrapAndUnwrapSol`, `dynamicComputeUnitLimit`, `prioritizationFeeLamports` =
+   `JUP_PRIORITY_LAMPORTS`. First try: the position's tokens; later tries: what the wallet really holds.
+3. **Checks before signing** (else REJECTED): version-0 message, one signer, fee payer = our wallet; top-level
+   programs only ComputeBudget / System / Token / Token-2022 / ATA / Jupiter v6; System transfers only into our own
+   wSOL account (CreateAccount only for rent); no token Approve / SetAuthority; CloseAccount pays us; priority fee <=
+   3 x `JUP_PRIORITY_LAMPORTS`.
+4. **Sign** (our signature at index 0 of the v0 transaction) and **simulate** (sigVerify on, our wallet's post
+   balance): our SOL change must be >= the swap's minimum out - fees - 0.0025 SOL rent slack, else REJECTED.
+5. **Send** through the Helius RPC (`sendTransaction`, skipPreflight, maxRetries 5; not Helius Sender: Jupiter's
+   transaction carries no Sender tip and adding one would change the message) and **confirm** with
+   getSignatureStatuses.
+6. **Book** from getTransaction's pre/post SOL balance of our wallet: `sale.reason` = `migrated: Jupiter`,
+   `proceeds_sol` = SOL change + fee, `tx_costs` += the fee; net_sol / ret as for every sale, in `trades.jsonl`.
+   `why` keeps the original exit reason, the route, the slippage, the try and the timings
+   (trigger -> quote -> swap -> signed -> simulated -> sent -> confirmed, ms).
+7. **Retries:** re-quoted every 3 s until `JUP_GIVE_UP_S`; with `JUP_ANY_PRICE=1` the 2nd try uses the midpoint to
+   10000 bps and later tries any price (a migrated coin is usually dumping). Then: *stranded* + ALERT, sell by hand.
+
+Dry-run positions stop after the simulation (proceeds = Jupiter's quote, `sims.jsonl` role `own-jupiter`); the worker
+can send only when aiden-live started with LIVE_SEND=1. `JUP_SELL=0` restores the old stranded + ALERT behaviour.
+The JUP_* keys are process options, not settings: changing them doesn't change the settings fingerprint (the session
+survives); JUP_API changes need a restart, the others apply to the next sale after a RELOAD.
+
+Test without sending: `target-live/release/aiden-live jup-sim <mint> [--amount RAW] [--as HOLDER]` runs quote ->
+swap -> checks -> sign -> local ed25519 verify -> simulateTransaction for our wallet (sigVerify on) and, with `--as`, the
+same transaction for a real holder (unsigned, sigVerify off: the full swap executes in the simulation). Never sends.
