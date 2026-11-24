@@ -134,8 +134,174 @@ pub struct Exit {
     pub hole: bool,
 }
 
+// ------------------------------------------------------------------------------------------------ F1 fast inputs
+/// launches older than this (by their create ts) can't count for any fast input any more (6 h window)
+const FAST_WIN_S: i64 = 21_600;
+/// the engine finalizes a launch at t0 + 150 s (REVEAL_S): a create of the same mint before that is the same launch
+const REVEAL_S: i64 = 150;
+/// the engine's feed hole: two consecutive trades (by time) this far apart (GAP_S)
+const GAP_S: i64 = 60;
+
+#[derive(Clone, Copy)]
+struct FEnt {
+    ts: i64,
+    /// t0 + 2 + secs of a rug (ret < -0.4) found by the tracker, else +inf
+    vis_rug: f64,
+}
+
+/// The 16 FAST inputs of research/rugmem/build.py (`fast_mem`), in real time: every in-scope launch (re-creates of
+/// a mint after the engine finalized it count again, as the launch table's second row), filed under its folded name
+/// and folded symbol, with its rug's visible time from the tracker and the engine's feed holes (gap launches count
+/// as launches but reveal nothing). Queried at a launch's decision (`RugMem::fast_inputs`).
+pub struct FastMem {
+    ents: VecDeque<FEnt>,
+    /// sequence number of ents[0]
+    base: u64,
+    by_nm: FxHashMap<String, VecDeque<u64>>,
+    by_sy: FxHashMap<String, VecDeque<u64>>,
+    /// mint -> (t0, seq, k_nm, k_sy) of its latest create (kept 10 min)
+    alive: FxHashMap<Key, (i64, u64, String, String)>,
+    alive_q: VecDeque<(i64, Key)>,
+    /// the engine's feed holes (last trade ts, next trade ts)
+    holes: VecDeque<(i64, i64)>,
+    last_trade_ts: i64,
+    last_sweep: i64,
+    pub creates: u64,
+    pub recreates: u64,
+}
+
+impl Default for FastMem {
+    fn default() -> Self {
+        FastMem {
+            ents: VecDeque::new(), base: 0, by_nm: Default::default(), by_sy: Default::default(), alive: Default::default(),
+            alive_q: VecDeque::new(), holes: VecDeque::new(), last_trade_ts: i64::MIN, last_sweep: 0, creates: 0, recreates: 0,
+        }
+    }
+}
+
+impl FastMem {
+    /// An in-scope create. `clock`: the chain clock before it (the engine keeps a launch until t0 + 150 <= clock).
+    fn on_create(&mut self, c: &CreateEv, k_nm: &str, k_sy: &str, clock: i64) {
+        if let Some(a) = self.alive.get(&c.mint) {
+            if a.0 + REVEAL_S > clock {
+                return; // the same launch (its full transaction after its logs line, ...)
+            }
+            self.recreates += 1;
+        }
+        let seq = self.base + self.ents.len() as u64;
+        self.ents.push_back(FEnt { ts: c.ts, vis_rug: f64::INFINITY });
+        for (map, k) in [(&mut self.by_nm, k_nm), (&mut self.by_sy, k_sy)] {
+            if !k.is_empty() {
+                map.entry(k.to_string()).or_default().push_back(seq);
+            }
+        }
+        self.alive.insert(c.mint, (c.ts, seq, k_nm.to_string(), k_sy.to_string()));
+        self.alive_q.push_back((c.ts, c.mint));
+        self.creates += 1;
+    }
+
+    /// Every trade (any mint): the engine's hole detection (engine.rs on_trade).
+    fn on_trade_ts(&mut self, ts: i64) {
+        if self.last_trade_ts != i64::MIN && ts - self.last_trade_ts >= GAP_S {
+            self.holes.push_back((self.last_trade_ts, ts));
+        }
+        if ts > self.last_trade_ts {
+            self.last_trade_ts = ts;
+        }
+    }
+
+    fn on_rug(&mut self, mint: &Key, t0: i64, vis: f64) {
+        if let Some(&(ts, seq, _, _)) = self.alive.get(mint) {
+            if ts == t0 && seq >= self.base {
+                self.ents[(seq - self.base) as usize].vis_rug = vis;
+            }
+        }
+    }
+
+    fn prune(&mut self, clock: i64) {
+        let lim = clock - FAST_WIN_S - 900;
+        while self.ents.front().is_some_and(|e| e.ts < lim) {
+            self.ents.pop_front();
+            self.base += 1;
+        }
+        while self.alive_q.front().is_some_and(|x| x.0 + 600 < clock) {
+            let (t, m) = self.alive_q.pop_front().unwrap();
+            if self.alive.get(&m).is_some_and(|a| a.0 == t) {
+                self.alive.remove(&m);
+            }
+        }
+        while self.holes.front().is_some_and(|h| h.1 < clock - FAST_WIN_S - 3600) {
+            self.holes.pop_front();
+        }
+        if clock - self.last_sweep >= 600 {
+            self.last_sweep = clock;
+            let base = self.base;
+            for map in [&mut self.by_nm, &mut self.by_sy] {
+                map.retain(|_, q| {
+                    while q.front().is_some_and(|&s| s < base) {
+                        q.pop_front();
+                    }
+                    !q.is_empty()
+                });
+            }
+        }
+    }
+
+    /// engine.rs finalize: a launch is a gap launch when a feed hole overlaps [t0, t0 + 120]
+    fn gap(&self, ts: i64) -> bool {
+        self.holes.iter().any(|&(a, b)| ts <= b && ts + HORIZON_S >= a)
+    }
+
+    /// build.py fast_mem for one key: [n10, n30, n60, rug10, rug30, rug60, rugsh60, since_rug].
+    fn key_inputs(&self, map: &FxHashMap<String, VecDeque<u64>>, k: &str, ts_i: i64, seq_i: u64) -> [f64; 8] {
+        let mut o = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, f64::NAN, f64::NAN];
+        if k.is_empty() {
+            return o;
+        }
+        let Some(q) = map.get(k) else { return o };
+        let td = (ts_i + 1) as f64;
+        let (mut nres, mut best) = (0u32, f64::NEG_INFINITY);
+        for &s in q.iter() {
+            if s < self.base || s == seq_i {
+                continue;
+            }
+            let e = &self.ents[(s - self.base) as usize];
+            // earlier in build.py's (ts, output order) sort; output order = create order for equal ts
+            if !(e.ts < ts_i || (e.ts == ts_i && s < seq_i)) || e.ts < ts_i - FAST_WIN_S {
+                continue;
+            }
+            let gap = self.gap(e.ts);
+            let vr = if gap { f64::INFINITY } else { e.vis_rug };
+            let vs = if gap { f64::INFINITY } else if vr.is_finite() { vr } else { e.ts as f64 + REVEAL_S as f64 };
+            for (j, w) in [600i64, 1800, 3600].into_iter().enumerate() {
+                if e.ts >= ts_i - w {
+                    o[j] += 1.0;
+                    if vr < td {
+                        o[3 + j] += 1.0;
+                    }
+                }
+            }
+            if e.ts >= ts_i - 3600 && vs < td {
+                nres += 1;
+            }
+            if vr < td && vr > best {
+                best = vr;
+            }
+        }
+        if nres > 0 {
+            o[6] = o[5] / nres as f64;
+        }
+        if best.is_finite() {
+            o[7] = (td - best) / 60.0;
+        }
+        o
+    }
+}
+
 #[derive(Default)]
 pub struct RugMem {
+    /// the F1 fast inputs (LIVE_MODEL=f1 only)
+    pub fast: Option<FastMem>,
     launches: FxHashMap<Key, Launch>,
     by_age: VecDeque<(i64, Key)>,
     close_q: VecDeque<(u64, Key)>,
@@ -164,13 +330,20 @@ impl RugMem {
     }
 
     pub fn on_create(&mut self, c: &CreateEv) {
-        if !c.in_scope || self.launches.contains_key(&c.mint) {
+        if !c.in_scope {
+            return;
+        }
+        let (k_nm, k_sy) = (fold(&c.name), fold(&c.symbol));
+        if let Some(f) = self.fast.as_mut() {
+            f.on_create(c, &k_nm, &k_sy, self.clock);
+        }
+        if self.launches.contains_key(&c.mint) {
             return;
         }
         self.clock = self.clock.max(c.ts);
         self.launches_total += 1;
         self.launches.insert(c.mint, Launch {
-            t0: c.ts, c_slot: c.slot, name: c.name.clone(), symbol: c.symbol.clone(), k_nm: fold(&c.name), k_sy: fold(&c.symbol), seen: FxHashSet::default(),
+            t0: c.ts, c_slot: c.slot, name: c.name.clone(), symbol: c.symbol.clone(), k_nm, k_sy, seen: FxHashSet::default(),
             open: Vec::new(), done_rel: None, prev_end: INITIAL_VTR as i64,
             entry: (INITIAL_VSR as f64, INITIAL_VTR as f64, DEFAULT_FEE), e_price: None, hole: false, resolved: false,
         });
@@ -179,6 +352,9 @@ impl RugMem {
 
     pub fn on_trade(&mut self, t: &TradeEv) {
         self.clock = self.clock.max(t.ts);
+        if let Some(f) = self.fast.as_mut() {
+            f.on_trade_ts(t.ts);
+        }
         let Some(l) = self.launches.get_mut(&t.mint) else { return };
         if l.resolved || t.slot < l.c_slot {
             return;
@@ -223,6 +399,9 @@ impl RugMem {
             self.launches.remove(&m);
         }
         let keep = window_s.max(600) as f64 + 60.0;
+        if let Some(f) = self.fast.as_mut() {
+            f.prune(self.clock);
+        }
         while self.events.front().is_some_and(|e| e.vis + keep < self.clock as f64) {
             let e = self.events.pop_front().unwrap();
             for (map, k) in [(&mut self.nm_n, &e.k_nm), (&mut self.sy_n, &e.k_sy)] {
@@ -246,6 +425,9 @@ impl RugMem {
                 }
                 if let Some(r) = x.1 {
                     self.rugs_total += 1;
+                    if let Some(f) = self.fast.as_mut() {
+                        f.on_rug(&r.mint, r.t0, r.vis);
+                    }
                     for (map, k) in [(&mut self.nm_n, &r.k_nm), (&mut self.sy_n, &r.k_sy)] {
                         if !k.is_empty() {
                             *map.entry(k.clone()).or_default() += 1;
@@ -308,6 +490,23 @@ impl RugMem {
 
     pub fn tracked(&self) -> usize {
         self.launches.len()
+    }
+
+    /// The 16 F1 fast inputs (f1.rs FAST order) of launch `mint` created at `t0`, as of now (its decision). A launch
+    /// whose create the tracker hasn't seen yet (decided on its own create's line) is after every known launch;
+    /// `name` / `symbol` are used then. None when the fast inputs are off.
+    pub fn fast_inputs(&self, mint: &Key, t0: i64, name: &str, symbol: &str) -> Option<[f64; 16]> {
+        let f = self.fast.as_ref()?;
+        let (seq, k_nm, k_sy) = match f.alive.get(mint) {
+            Some((ts, seq, a, b)) if *ts == t0 => (*seq, a.clone(), b.clone()),
+            _ => (u64::MAX, fold(name), fold(symbol)),
+        };
+        let a = f.key_inputs(&f.by_nm, &k_nm, t0, seq);
+        let b = f.key_inputs(&f.by_sy, &k_sy, t0, seq);
+        let mut o = [0.0; 16];
+        o[..8].copy_from_slice(&a);
+        o[8..].copy_from_slice(&b);
+        Some(o)
     }
 }
 

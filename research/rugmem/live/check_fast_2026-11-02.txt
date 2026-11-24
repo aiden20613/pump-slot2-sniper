@@ -1,0 +1,49 @@
+2026-11-02: table 17731 rows (9 re-created copies, 55 gap launches); replay decisions 17735 (13 repeated mints)
+   matched 17722; table launches without a replay decision 0
+   re-created copies: 9 in the table, 13 second decisions in the replay, matched 9
+   nm_n10          99.9436%  (10 differ)
+   nm_n30          99.9436%  (10 differ)
+   nm_n60          99.9436%  (10 differ)
+   nm_rug10       100.0000%  (0 differ)
+   nm_rug30       100.0000%  (0 differ)
+   nm_rug60       100.0000%  (0 differ)
+   nm_rugsh60     100.0000%  (0 differ)
+   nm_since_rug   100.0000%  (0 differ)
+   sy_n10          99.9267%  (13 differ)
+   sy_n30          99.9267%  (13 differ)
+   sy_n60          99.9267%  (13 differ)
+   sy_rug10        99.9831%  (3 differ)
+   sy_rug30        99.9831%  (3 differ)
+   sy_rug60        99.9774%  (4 differ)
+   sy_rugsh60      99.9774%  (4 differ)
+   sy_since_rug    99.9210%  (14 differ)
+   all 16 equal on 99.8477% of 17731 launches; gap launches all equal 100.00%
+   differing (build.py -> live):
+                                        mint                   name         ts   gap  recreated   nm_n10_x   nm_n30_x   nm_n60_x   sy_n10_x   sy_n30_x   sy_n60_x sy_rug10_x sy_rug30_x sy_rug60_x             sy_rugsh60_x          sy_since_rug_x
+DxYWkvnqmVjGfUVottrss2APgXUw1wYoJKYSZ3cupump          Super Inutile 1793577629 False      False                                                                     0.0->1.0   0.0->1.0   0.0->1.0                 nan->1.0               nan->1.05
+3eJUSbDbEpjwniXkXRURR52hEWMwKftJnSFXX7Zxpump          Super Inutile 1793577670 False      False                                                                     0.0->1.0   0.0->1.0   0.0->1.0                 0.0->0.5 nan->1.7333333333333334
+Dqan8pC1BuJadnLHJzUnU25qkqM54o5Z5CGVP41Mpump          Super Inutile 1793577672 False      False                                                                     0.0->1.0   0.0->1.0   0.0->1.0                 0.0->0.5 nan->1.7666666666666666
+9ZWLwHZuecLW2GZByWu1SuBJBB94hfUt2S1aYTQVpump FRANK'S STEALTH LAUNCH 1793577751 False      False   3.0->2.0   3.0->2.0   3.0->2.0   3.0->2.0   8.0->7.0   9.0->8.0                                                                                  
+DXcjsPB5dTnYdeqngaZmGi9Rm142CrYXh5AXb3VUpump FRANK'S STEALTH LAUNCH 1793577752 False      False   5.0->3.0   5.0->3.0   5.0->3.0   5.0->3.0  10.0->8.0  11.0->9.0                                                                                  
+6BCosj3G5MpeFadoqywvh6mDEL6DncodiSwBSNrrpump                Inutile 1793577776 False      False 11.0->10.0 11.0->10.0 11.0->10.0 11.0->10.0 11.0->10.0 11.0->10.0                                                                                  
+CbiyUtAEdBXvtvuEBFPWyDfjq9mM9AB7BaxaTDb6pump              Purrinink 1793577782 False      False   2.0->1.0   2.0->1.0   2.0->1.0   2.0->1.0   2.0->1.0   2.0->1.0                                                                                  
+CWi3iUd6Yv8f91H92XVD2iDDmW8VwaAD3XLdDKjupump    Pattern Recognition 1793577793 False      False   8.0->7.0   8.0->7.0   8.0->7.0   8.0->7.0   8.0->7.0   8.0->7.0                                                                                  
+A2c6oRsjTw7AWnQgpEVMTgzByVdyqHAUNrEanUEQpump              Purrinink 1793577801 False      False   3.0->2.0   3.0->2.0   3.0->2.0   3.0->2.0   3.0->2.0   3.0->2.0                                                                                  
+77VqgzMNeYxeVBHNru6kDQ874YDqMRTKTAU4Fdxspump              Purrinink 1793577806 False      False   4.0->3.0   4.0->3.0   4.0->3.0   4.0->3.0   4.0->3.0   4.0->3.0                                                                                  
+6AGJSHkz9PcjmPStd9d4SXYsuZcDHPxrpzWqFUtupump FRANK'S STEALTH LAUNCH 1793577946 False      False   7.0->4.0   7.0->4.0   7.0->4.0   7.0->4.0  12.0->9.0 13.0->10.0                                                                                  
+DENoNy5dxXSpfaDySNJk4PrV593yAzzb629Jsb74pump FRANK'S STEALTH LAUNCH 1793577947 False      False   8.0->5.0   8.0->5.0   8.0->5.0   8.0->5.0 13.0->10.0 14.0->11.0                                                                                  
+AW8SuJaWppLg1YTjq3PdQYyRc2ataC6CdUwR4UeTGHLc              Purrinink 1793577949 False      False   5.0->4.0   5.0->4.0   5.0->4.0   5.0->4.0   5.0->4.0   5.0->4.0                                                                                  
+93yDirC87hUCkRBeXvcf79rzGG1opbpyAKyaG7zypump           ITS NOT LARP 1793577952 False      False                                    9.0->6.0 14.0->11.0 15.0->12.0                                                                                  
+71urAR67xiSjvDCXBvWhFsx9t2LpL5WpYZ83HnvDpump           ITS NOT LARP 1793577955 False      False                                   10.0->7.0 15.0->12.0 16.0->13.0                                                                                  
+EmoaTUXMJMCEq2YAT9SeBZzgLRta3f7bZD4qPYK1pump           ITS NOT LARP 1793577956 False      False                                   11.0->8.0 16.0->13.0 17.0->14.0                                                                                  
+HNUgpKpeSupgFyfypWwxDWnzFALZhE4yNFqUtpWYpump                SI Coin 1793580003 False      False                                                                                           0.0->1.0 0.0->0.16666666666666666  nan->40.61666666666667
+7y16nPiqvF4DV9buBjq1sAsw7FM1Gsum8NATzcDppump         Superpower Inu 1793591384 False      False                                                                                                                                          nan->230.3
+BhSjRbcBeaaBUF23wkGcCBRhMjzm7Fj4YMqZ3AGApump         Superpower Inu 1793591510 False      False                                                                                                                                          nan->232.4
+F5KMN7ydpkDu78RNZS4vi7kwY6T8ZRyY61a8etUgpump             Sludge Inu 1793593326 False      False                                                                                                                              nan->262.6666666666667
+FVBEpQdTB1faku5yV9Ym3a1FiscBPxwX4p6Tao1Apump             Sludge Inu 1793597135 False      False                                                                                                                                         nan->326.15
+8s26baXcfKVyjzDmsvDx6Nm8FJUJGbYWPScx1cATpump             Syrian Inu 1793598069 False      False                                                                                                                             nan->341.71666666666664
+5pr2mRpFL8xBRpzwswxyf5iHhFzxe3gHdr3XsEb2tBrK             Sheikh Inu 1793598077 False      False                                                                                                                                         nan->341.85
+9uT5AZvd4hMHRJiXytkW2z3GkJdMCShwfot1Daxxpump             Sheikh Inu 1793598104 False      False                                                                                                                                          nan->342.3
+8NczSFZT9XtFeQhDNXvY9ytYaETZDYozv4ohXuN6pump             Sheikh Inu 1793598134 False      False                                                                                                                                          nan->342.8
+65WkjmvZ8gyT1r7MKVyG9RFgza28UJZRpkHqWJhupump             Salaam Inu 1793598283 False      False                                                                                                                             nan->345.28333333333336
+HkE7kujwNiAtAoCZkaLpsxEATqeusMHHPrLQFkEZRxyX             Sheikh Inu 1793598339 False      False                                                                                                                             nan->346.21666666666664

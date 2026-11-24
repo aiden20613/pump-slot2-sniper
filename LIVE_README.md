@@ -37,6 +37,29 @@
      `rug memory: <name> rugged <s> s ago (<mint>…)`; every rug found is one `RUG ...` line in the log. After a
      restart the catch-up replays the last max(N, 10) + 3 minutes for it. Check against recorded days:
      `aiden-live rugmem-replay --out FILE --min 10 FRAMES...` (see `research/rugmem/live/`).
+   - **F1** (`LIVE_MODEL=f1`, research/rugmem F1 = fp + 16 fast rug-memory inputs): the engine still decides with
+     fp's 81 inputs (`DecisionRec.feats`, mapped by name); aiden-live adds the 16 FAST inputs
+     `{nm,sy}_{n10,n30,n60,rug10,rug30,rug60,rugsh60,since_rug}` from its rug tracker (`rugmem.rs FastMem`, the
+     backtest's `build.py fast_mem` in real time: every in-scope launch filed under its folded name and symbol, rugs
+     visible from their exit, other results at launch + 150 s, gap launches reveal nothing, 6 h history) and scores
+     `F1_MODELS_DIR/f1.txt` (`src/live/f1.rs`, LightGBM text model, the engine's predictor read-only). Buy rule:
+     F1 score >= `f1.json` `cutoff` (q98 of the previous day's scores; `cutoff_q99` with `LIVE_RULE=q99`); the risk
+     gate, size, exits, weather pause and rug memory settings are unchanged. `decisions.jsonl`: `model` "f1", `score`,
+     `cut`, `cut_q98`, `model_day` are F1's, plus `f1_fast` (the 16 inputs), `fp_score`, `fp_cut_q98`.
+     - Nightly: the pm2 cron app `aiden-f1` (`learner/f1_daily.sh` -> `learner/f1_daily.py --install`, 18:42 server
+       time, same caps as aiden-export) waits for the paper export of LAST (models/meta.json last_day, launch table,
+       no daily.py running), builds the 16 inputs for every launch (build.py's code), trains F1 on days < LAST
+       (daily.py's PARAMS, seed 1, 300 rounds, gap / re-created / NaN ret excluded), cutoff = q98 of its scores on
+       LAST, and installs `models-live/f1.txt` then `f1.json` (sha256 of f1.txt inside). aiden-live reloads them when
+       f1.json changes (checked every 2 s, applied between feed lines; a half-replaced pair is refused by the hash
+       and retried). Log: `F1 model loaded: model day ...`. No model -> ALERT and no buys.
+     - Start-up: with f1 the catch-up feeds the rug tracker the last 6 h 15 min (relay files before the warm state's
+       end included), ~10-20 s more.
+     - Switching to / from f1 needs `pm2 restart aiden-live` (RELOAD refuses it); it changes the settings
+       fingerprint, so it ends the live session.
+     - Checks: `aiden-live f1-replay --out F --state pipeline/states/state-<D-1>.bin --models models --f1-dir <model
+       for D> <D-1 relay-17..23> <D relay-*> <D+1 relay-00>` + `research/rugmem/live/check_f1.py F D <model dir>
+       <learner --fast-out parquet>`; tracker only: `rugmem-replay --fast` + `check_fast_replay.py`.
 2. **Buy at once.** The buy is built and signed on the hot thread: about 0.16 ms from reading the decision's line to
    the signed bytes. It targets a fill at the end of slot 2 and contains:
    - ComputeBudget limit 130k at 100k µlamports;
@@ -146,7 +169,7 @@ Main keys (defaults):
 | Group | Keys |
 |---|---|
 | Sending | `LIVE_SEND=0` |
-| What to buy | `LIVE_MODEL=fp`, `LIVE_RULE=q99`, `SIZE_SOL=0.1` |
+| What to buy | `LIVE_MODEL=fp` (or `f1`), `LIVE_RULE=q99`, `SIZE_SOL=0.1` |
 | Exits | `TAKE_PROFIT=1.3`, `STOP_LOSS=0.8`, `TIME_LIMIT_S=120` |
 | Weather | `WEATHER_PAUSE=1`, `WEATHER_THETA=` (empty = meta.json's `weather_theta`, now 0.054) |
 | Rug memory | `RUG_MEMORY_MIN=10` (minutes; 0 = off) |
@@ -156,6 +179,7 @@ Main keys (defaults):
 | Network | `RPC_URL=` (empty: Helius with the key, else the public RPC), `SENDER_URL`, `HELIUS_API_KEY=` |
 | Wallet | `WALLET_KEY_FILE`, `WALLET_PUBKEY_EXPECTED` |
 | Dry run | `DRY_RUN_MAX_SIM_PER_SEC=0.5`, `DRY_PROBES=1`, `DRY_PROBE_EVERY_N=20` |
+| F1 | `F1_MODELS_DIR=/root/aiden-bot/models-live` (LIVE_MODEL=f1 only) |
 | Files | `KILL_FILE`, `PAUSE_FILE`, `SESSION_FILE`, `RELOAD_FILE`, `CONTROL_DIR`, `CONTROL_LOG`, the `*_LOG` / `*_FILE` paths |
 
 Edit it as root, keeping the mode:

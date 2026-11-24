@@ -294,6 +294,9 @@ pub struct Trader {
     seen_q: VecDeque<u64>,
     /// rug memory (RUG_MEMORY_MIN): every launch's exit-rule result from the feed, rugs by folded name / symbol
     pub rug: crate::rugmem::RugMem,
+    /// LIVE_MODEL=f1: the nightly F1 model (F1_MODELS_DIR, hot-reloaded); None = not loaded (no buys)
+    pub f1: Option<crate::f1::F1>,
+    f1_missing_logged: bool,
 }
 
 fn pct(v: &[f32], q: f64) -> Option<f64> {
@@ -374,7 +377,22 @@ impl Trader {
             meta_theta: f64::NAN,
             seen_q: VecDeque::new(),
             rug: Default::default(),
+            f1: None,
+            f1_missing_logged: false,
         }
+    }
+
+    /// LIVE_MODEL=f1
+    pub fn is_f1(&self) -> bool {
+        self.settings.model == "f1"
+    }
+
+    /// A (re)loaded F1 model (between feed lines, never mid-decision).
+    pub fn set_f1(&mut self, m: crate::f1::F1) {
+        self.log(format!("F1 model loaded: model day {} (trading day {}), {} inputs, trained on {} rows, cutoff q98 {:.6} q99 {:.6}, sha256 {}…",
+                         m.model_day, m.trading_day, m.n_features, m.train_rows, m.cutoff, m.cutoff_q99, &m.sha256[..12]));
+        self.f1 = Some(m);
+        self.f1_missing_logged = false;
     }
 
     pub fn log(&mut self, msg: impl Into<String>) {
@@ -669,8 +687,34 @@ impl Trader {
         let t_in = Instant::now();
         self.stats.decisions += 1;
         let mi = self.settings.model_index().unwrap();
-        let score = d.scores[mi];
-        let cut = if self.settings.rule == "q99" { self.q99[mi] } else { d.cut[mi] };
+        let (mut score, mut cut, mut cut_q98, mut model_day) =
+            (d.scores[mi], if self.settings.rule == "q99" { self.q99[mi] } else { d.cut[mi] }, d.cut[mi], d.model_day.clone());
+        let mut fast = None;
+        if self.is_f1() {
+            // F1: fp's 81 engine inputs (this decision's) + the 16 fast inputs from the rug tracker as of now
+            let (name, symbol) = self.coins.get(&d.mint).map(|c| (c.name.clone(), c.symbol.clone())).unwrap_or_default();
+            let fi = self.rug.fast_inputs(&d.mint, d.t0, &name, &symbol);
+            match (&self.f1, fi) {
+                (Some(m), Some(fi)) => {
+                    score = m.score(&d.feats, &fi);
+                    cut = m.cut(&self.settings.rule);
+                    cut_q98 = m.cutoff;
+                    model_day = m.model_day.clone();
+                    fast = Some(fi);
+                }
+                _ => {
+                    score = f64::NAN;
+                    cut = f64::NAN;
+                    cut_q98 = f64::NAN;
+                    model_day = String::new();
+                    if !self.f1_missing_logged {
+                        self.f1_missing_logged = true;
+                        self.note_error("LIVE_MODEL=f1 but no F1 model loaded (F1_MODELS_DIR/f1.json): no buys");
+                        self.log("ALERT: LIVE_MODEL=f1 but no F1 model is loaded: no buys until learner/f1_daily.py installs one");
+                    }
+                }
+            }
+        }
         // the weather pause: as the engine decided it (meta.json theta), or WEATHER_THETA, or off (WEATHER_PAUSE=0)
         let paused = if !self.settings.weather_pause {
             false
@@ -682,7 +726,7 @@ impl Trader {
         self.weather = (d.wx.0, d.wx.1, paused, d.wx.2);
         let raw = score.is_finite() && score >= cut;
         let want = raw && !paused;
-        let q98 = score.is_finite() && score >= d.cut[mi];
+        let q98 = score.is_finite() && score >= cut_q98;
         let mint_s = b58(&d.mint);
         let live = self.armed(out).is_ok();
         let mut action = "none".to_string();
@@ -715,11 +759,18 @@ impl Trader {
             }
         }
         if raw || q98 || action != "none" || want {
-            let _ = out.writer.send(ToWriter::Decision(json!({
+            let mut v = json!({
                 "at": now(), "mint": mint_s, "t0": d.t0, "c_slot": d.c_slot, "trig_slot": d.trig_slot, "model": self.settings.model,
-                "rule": self.settings.rule, "score": score, "cut": cut, "cut_q98": d.cut[mi], "paused": paused, "crash30": d.wx.0,
-                "want": want, "q98": q98, "action": action, "why": why, "model_day": d.model_day, "live": live,
-            })));
+                "rule": self.settings.rule, "score": score, "cut": cut, "cut_q98": cut_q98, "paused": paused, "crash30": d.wx.0,
+                "want": want, "q98": q98, "action": action, "why": why, "model_day": model_day, "live": live,
+            });
+            if self.is_f1() {
+                // F1 audit: its 16 fast inputs (f1.rs FAST order) and the engine's fp score / cutoff on the same launch
+                v["f1_fast"] = json!(fast.map(|f| f.to_vec()));
+                v["fp_score"] = json!(d.scores[mi]);
+                v["fp_cut_q98"] = json!(d.cut[mi]);
+            }
+            let _ = out.writer.send(ToWriter::Decision(v));
         }
     }
 
@@ -803,7 +854,7 @@ impl Trader {
         }
         self.positions.push(Position {
             id: id.clone(), mint: mint_s.to_string(), name: Some(name.clone()), symbol: Some(symbol), model: s.model.clone(),
-            rule: s.rule.clone(), score, cutoff: cut, model_day: d.model_day.clone(), t0, c_slot, decided_slot: d.trig_slot,
+            rule: s.rule.clone(), score, cutoff: cut, model_day: if s.model == "f1" { self.f1.as_ref().map_or(String::new(), |m| m.model_day.clone()) } else { d.model_day.clone() }, t0, c_slot, decided_slot: d.trig_slot,
             creator: Some(b58(&creator)), token_program: Some(b58(&program)), size_sol: s.size_sol, state: "buying".into(), dry, probe,
             opened_at: t,
             buy: Some(Buy { signature: sigs[0].clone(), signatures: sigs.clone(), quote_tokens: q.tokens_out, min_tokens: q.min_tokens_out,
@@ -1886,6 +1937,11 @@ impl Trader {
                 if c.paths.key != self.paths.key || c.paths.pubkey_expected != self.wallet_b58 {
                     restart.push("WALLET_KEY_FILE / WALLET_PUBKEY_EXPECTED");
                 }
+                if (c.settings.model == "f1") != self.is_f1() {
+                    self.log(format!("RELOAD refused (settings kept): LIVE_MODEL {} -> {} needs a restart (pm2 restart aiden-live, nothing held): \
+                                      the F1 fast inputs need 6 h of feed history read at start", self.settings.model, c.settings.model));
+                    return;
+                }
                 let mut opts = c.opts.clone();
                 opts.live_send = self.opts.live_send;
                 opts.rpc_url = self.opts.rpc_url.clone();
@@ -1951,7 +2007,16 @@ impl Trader {
                 "probes": self.opts.probes, "helius_key": self.helius, "jup_sell": self.opts.jup_sell},
             "session": self.session.as_ref().map(|s| json!({"started": s.started, "hours": s.hours})), "session_error": self.session_err,
             "kill": self.kill, "paused": self.paused, "dry_paused": self.dry_paused, "foreign": self.foreign,
-            "model_day": self.model_day, "cutoff": self.q99[self.settings.model_index().unwrap()],
+            "model_day": if self.is_f1() { self.f1.as_ref().map_or(String::new(), |m| m.model_day.clone()) } else { self.model_day.clone() },
+            "cutoff": if self.is_f1() { self.f1.as_ref().map_or(f64::NAN, |m| m.cut(&self.settings.rule)) } else { self.q99[self.settings.model_index().unwrap()] },
+            "f1": if self.is_f1() {
+                match &self.f1 {
+                    Some(m) => json!({"loaded": true, "model_day": m.model_day, "trading_day": m.trading_day, "cutoff_q98": m.cutoff,
+                                      "cutoff_q99": m.cutoff_q99, "inputs": m.n_features, "train_rows": m.train_rows, "sha256": m.sha256,
+                                      "dir": self.paths.f1_models, "fast_launches_followed": self.rug.fast.as_ref().map_or(0, |f| f.creates)}),
+                    None => json!({"loaded": false, "dir": self.paths.f1_models}),
+                }
+            } else { Value::Null },
             "open": self.positions.iter().filter(|p| p.open()).map(|p| self.open_view(p)).collect::<Vec<_>>(),
             "weather": {"pause_on": self.settings.weather_pause, "theta": self.settings.theta_override().unwrap_or(self.meta_theta),
                         "theta_from": if self.settings.theta_override().is_some() { "WEATHER_THETA" } else { "models/meta.json" },

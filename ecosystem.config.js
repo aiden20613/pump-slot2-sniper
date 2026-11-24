@@ -5,6 +5,8 @@
 //   pm2 start /root/aiden-bot/ecosystem.config.js --only aiden-export   daily learner (learner/daily.sh) at 18:40 server time
 //                                                                        (CST) = 00:40 UTC, just after pump-feed's UTC day is
 //                                                                        complete; pm2 also runs it once right away
+//   pm2 start /root/aiden-bot/ecosystem.config.js --only aiden-f1       nightly F1 model for aiden-live (learner/f1_daily.sh) at
+//                                                                        18:42 server time, after aiden-export (it waits for it)
 //   pm2 logs aiden-paper | pm2 stop aiden-paper aiden-export | pm2 delete aiden-paper aiden-export
 // Under daylight saving (CDT) 18:40 is 23:40 UTC: daily.py then waits until 00:40 UTC by itself.
 const ROOT = "/root/aiden-bot";
@@ -40,6 +42,23 @@ module.exports = {
       env: { OMP_NUM_THREADS: "4" },
       out_file: `${ROOT}/logs/aiden-export.log`,
       error_file: `${ROOT}/logs/aiden-export.err.log`,
+      time: true,
+    },
+    {
+      // F1 for aiden-live (LIVE_MODEL=f1): waits for aiden-export's LAST (models/meta.json last_day, launch table, no
+      // daily.py running), trains F1 (fp + 16 fast rug-memory inputs) on days < LAST, cutoff q98 of LAST, installs
+      // models-live/f1.txt + f1.json (aiden-live hot-reloads them). Reads pipeline/ and models/ only. Same caps as aiden-export.
+      name: "aiden-f1",
+      cwd: ROOT,
+      script: "/usr/bin/systemd-run",
+      args: ["--scope", "--quiet", "-p", "CPUQuota=400%", "-p", "MemoryMax=8G", "/usr/bin/nice", "-n", "19",
+             "/bin/bash", `${ROOT}/learner/f1_daily.sh`],
+      interpreter: "none",
+      cron_restart: "42 18 * * *",
+      autorestart: false,
+      env: { OMP_NUM_THREADS: "4" },
+      out_file: `${ROOT}/logs/aiden-f1.log`,
+      error_file: `${ROOT}/logs/aiden-f1.err.log`,
       time: true,
     },
     {

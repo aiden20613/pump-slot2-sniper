@@ -1,0 +1,52 @@
+2026-10-27: table 26002 rows (98 re-created copies, 0 gap launches); replay decisions 26029 (125 repeated mints)
+   matched 25904; table launches without a replay decision 0
+   re-created copies: 98 in the table, 125 second decisions in the replay, matched 98
+   nm_n10          98.6578%  (349 differ)
+   nm_n30          98.6001%  (364 differ)
+   nm_n60          98.6001%  (364 differ)
+   nm_rug10       100.0000%  (0 differ)
+   nm_rug30       100.0000%  (0 differ)
+   nm_rug60        99.9962%  (1 differ)
+   nm_rugsh60      99.9769%  (6 differ)
+   nm_since_rug    99.9962%  (1 differ)
+   sy_n10          98.5078%  (388 differ)
+   sy_n30          98.4501%  (403 differ)
+   sy_n60          98.4501%  (403 differ)
+   sy_rug10       100.0000%  (0 differ)
+   sy_rug30       100.0000%  (0 differ)
+   sy_rug60       100.0000%  (0 differ)
+   sy_rugsh60      99.8462%  (40 differ)
+   sy_since_rug   100.0000%  (0 differ)
+   all 16 equal on 98.3732% of 26002 launches; gap launches all equal nan%
+   differing (build.py -> live):
+                                        mint                     name         ts   gap  recreated     nm_n10_x     nm_n30_x     nm_n60_x nm_rug60_x nm_rugsh60_x                        nm_since_rug_x     sy_n10_x     sy_n30_x     sy_n60_x sy_rugsh60_x
+Ax4udf8LUZGEy9T4DPsYwaDQPkY6GuRXHcyKNFNepump              paws at you 1793065210 False      False     3.0->2.0   12.0->11.0   12.0->11.0                                                                                                                  
+E7TCkM9RbbXJ1F8fEcFmsiDasRwNqTZejKhKtQLbpump              paws at you 1793065237 False      False     4.0->3.0   13.0->12.0   13.0->12.0                                                                                                                  
+FMezYuNzkGMQqNfLwGK8wwJKss9LCwELJHNwE1dhpump              paws at you 1793065428 False      False     4.0->3.0   14.0->13.0   14.0->13.0                                                                                                                  
+ TLTQWFT5WfaFSGngG2rMT2gbtwXSnbV7VwxdQ9Lpump                    カイカムリ 1793069157 False      False     2.0->1.0     2.0->1.0     2.0->1.0                                                                   2.0->1.0     2.0->1.0     2.0->1.0             
+HCFZaanzUqWUDQoJXjQtGYT8bnQmyCW31gxmbBvtpump    The El Paso QueQueQue 1793069173 False      False     2.0->1.0     2.0->1.0     2.0->1.0                                                                                                                  
+8pMqF4hZjbbH9P4pRzngjvMJAFrYbGzn1mkRU4odpump    The El Paso QueQueQue 1793069175 False      False     4.0->2.0     4.0->2.0     4.0->2.0                                                                   2.0->1.0     2.0->1.0     2.0->1.0             
+2EJoLDFgGoPDdR5NS62cmwp2A2RZP6Uw6Gq2Md1rpump    The El Paso QueQueQue 1793069248 False      False     6.0->3.0     6.0->3.0     6.0->3.0                                                                                                                  
+EPvzCXGkCRC29gMse8MjmEbQncSEWr2ypWCgiYfrpump    The El Paso QueQueQue 1793069266 False      False     7.0->4.0     7.0->4.0     7.0->4.0                                                                                                                  
+DLnJWcnUWotjj4aV2LcsYje7wrcq8Xh3BvFTyQeupump              Apepreciate 1793069301 False      False     2.0->1.0     2.0->1.0     2.0->1.0                                                                   2.0->1.0     2.0->1.0     2.0->1.0             
+3g22m5Y7R7jeZfF8EmzAbUMo3LX9bXRC3yv7g7tSpump    The El Paso QueQueQue 1793069313 False      False     8.0->5.0     8.0->5.0     8.0->5.0                                                                   2.0->1.0     2.0->1.0     2.0->1.0             
+F9nb4YZc1kAN3guSS1K9D2a2nYaE1T8jMdMAKY3Xpump                RoundHead 1793069675 False      False                                                                                                          2.0->1.0     2.0->1.0     2.0->1.0             
+ 5FUsFf9FCHZZj5T9Uwdu1SGdnM5oyDszi6P4tnwpump NAGICHAN the dancing dog 1793069692 False      False     2.0->1.0     3.0->2.0     3.0->2.0                                                                                                                  
+3bv78TEATqdFCYk9fYpGN3zo1Lt6mqjtaAvWm8DBpump                    カイカムリ 1793071128 False      False                                          1.0->2.0    0.25->0.5 32.833333333333336->32.78333333333333                                                    
+H8eMw3WXRA4jSiZhycANkXdPWoRQfXNSMuyuDaSehzBb               Use Launch 1793087356 False      False 389.0->387.0 755.0->753.0 802.0->800.0                                                               389.0->387.0 755.0->753.0 802.0->800.0             
+2wnTXeftxTRb7Hay19UgiwvjCdjqPM2pu9SC37qhj17s               Use Launch 1793087356 False      False 390.0->388.0 756.0->754.0 803.0->801.0                                                               390.0->388.0 756.0->754.0 803.0->801.0             
+72LBgfxaoghiEQzWYWHVw4nMZBFvWV1pMX9QKmbnMv6J               Use Launch 1793087357 False      False 393.0->388.0 759.0->754.0 806.0->801.0                                                               393.0->388.0 759.0->754.0 806.0->801.0             
+7ePAJUMLyR9x47Ao6Rvj16gcfXSSMZv33eLpTp8PLkEt               Use Launch 1793087357 False      False 394.0->390.0 760.0->756.0 807.0->803.0                                                               394.0->390.0 760.0->756.0 807.0->803.0             
+7M4UgjkefvBM5bEQzPL2CKLhVTUxdKA5f6bi2HJTWDNV               Use Launch 1793087361 False      False 394.0->390.0 760.0->756.0 808.0->804.0                                                               394.0->390.0 760.0->756.0 808.0->804.0             
+8TYnyqyDcuFtnKpmJJZjziTtaM5BToYa5bdrxKPdwMSW               Use Launch 1793087361 False      False 395.0->391.0 761.0->757.0 809.0->805.0                                                               395.0->391.0 761.0->757.0 809.0->805.0             
+B14efRDvjBhK2QgihiMHVKG2PUbtkuy9vSiVefaJG9hr               Use Launch 1793087362 False      False 395.0->391.0 762.0->758.0 810.0->806.0                                                               395.0->391.0 762.0->758.0 810.0->806.0             
+6XTYx7jojoLUQHnctZuWojsx2FfYeqA8RCKv76zKDBJv               Use Launch 1793087362 False      False 396.0->392.0 763.0->759.0 811.0->807.0                                                               396.0->392.0 763.0->759.0 811.0->807.0             
+2wE4HSgb3wSSRgV9okyfdxx4QJza2seP8Ws31AyfvY3C               Use Launch 1793087362 False      False 397.0->393.0 764.0->760.0 812.0->808.0                                                               397.0->393.0 764.0->760.0 812.0->808.0             
+4ytxrdFkxGq4z4aqeZbFLTzTYGME8HLTjkjrx2JXnQkr               Use Launch 1793087363 False      False 398.0->394.0 765.0->761.0 813.0->809.0                                                               398.0->394.0 765.0->761.0 813.0->809.0             
+DL61rycLPYm4WyAFhjrsqv1qvVcxrX37A3a8BvgDMtrv               Use Launch 1793087364 False      False 399.0->395.0 766.0->762.0 814.0->810.0                                                               399.0->395.0 766.0->762.0 814.0->810.0             
+Ep5kZTB3RYLUzJKJ271CtZo7RPf7VBhQ6ghLKzRdu5XE               Use Launch 1793087364 False      False 400.0->396.0 767.0->763.0 815.0->811.0                                                               400.0->396.0 767.0->763.0 815.0->811.0             
+AwfKe7NG5WmJxdnmv84Ls7jkiveMZ3Azx1tSYpk6nh6B               Use Launch 1793087365 False      False 401.0->397.0 767.0->763.0 816.0->812.0                                                               401.0->397.0 767.0->763.0 816.0->812.0             
+ ysRb6VAJ12JVLoCJW2pEiN2sSUM42vP6adFSxscLKj7               Use Launch 1793087365 False      False 402.0->398.0 768.0->764.0 817.0->813.0                                                               402.0->398.0 768.0->764.0 817.0->813.0             
+2yjfgxEWNPJUHE6194po7NVzFfDhZy4LUy2RZR4tRxxZ               Use Launch 1793087366 False      False 402.0->398.0 769.0->765.0 818.0->814.0                                                               402.0->398.0 769.0->765.0 818.0->814.0             
+B9YPGQyQAanZBYRAZg93XoJpjmuhoRQwH8K1Nq5Gej2w               Use Launch 1793087368 False      False 402.0->398.0 770.0->766.0 819.0->815.0                                                               402.0->398.0 770.0->766.0 819.0->815.0             
+2gSbwxcvP312N6LYHcWrCsj4dsL9nMKkwBo6DMK2otYW               Use Launch 1793087368 False      False 403.0->399.0 771.0->767.0 820.0->816.0                                                               403.0->399.0 771.0->767.0 820.0->816.0             

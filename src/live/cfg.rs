@@ -103,8 +103,11 @@ impl Settings {
         h[..8].iter().map(|b| format!("{b:02x}")).collect()
     }
 
+    /// The engine model whose decision record this trades on: the model itself, or fp for LIVE_MODEL=f1 (F1 is
+    /// scored by aiden-live on fp's 81 engine inputs + the 16 fast inputs; see f1.rs).
     pub fn model_index(&self) -> Option<usize> {
-        crate::engine::MODEL_NAMES.iter().position(|m| *m == self.model)
+        let m = if self.model == "f1" { "fp" } else { self.model.as_str() };
+        crate::engine::MODEL_NAMES.iter().position(|x| *x == m)
     }
 
     /// Worst-case fees of one transaction: base fee + priority + tip.
@@ -215,11 +218,12 @@ const KEYS: [(&str, char, &str); 45] = [
 ];
 
 /// File keys (paths and secrets), with their defaults.
-const FILE_KEYS: [(&str, &str); 20] = [
+const FILE_KEYS: [(&str, &str); 21] = [
     ("HELIUS_API_KEY", ""),
     ("WALLET_KEY_FILE", "/root/aiden-bot/secrets/live-wallet.json"),
     ("WALLET_PUBKEY_EXPECTED", ""),
     ("MODELS_DIR", "/root/aiden-bot/models"),
+    ("F1_MODELS_DIR", "/root/aiden-bot/models-live"),
     ("FEED_SOCKET", "/root/pump-feed/data/feed.sock"),
     ("FRAMES_DIR", "/root/pump-feed/data/frames"),
     ("DATA_DIR", "/root/aiden-bot/data-live"),
@@ -244,6 +248,8 @@ pub struct Paths {
     pub key: PathBuf,
     pub pubkey_expected: String,
     pub models: String,
+    /// LIVE_MODEL=f1: f1.txt + f1.json from learner/f1_daily.py (hot-reloaded)
+    pub f1_models: String,
     pub socket: String,
     pub frames: String,
     pub data: PathBuf,
@@ -343,7 +349,7 @@ pub fn load(env: &Path) -> anyhow::Result<Config> {
     let settings: Settings = serde_json::from_value(s)?;
     let opts: Options = serde_json::from_value(o)?;
     if settings.model_index().is_none() {
-        anyhow::bail!("LIVE_MODEL={}: unknown model", settings.model);
+        anyhow::bail!("LIVE_MODEL={}: unknown model (base, template, shape, copy, ens, fp or f1)", settings.model);
     }
     if settings.rule != "q99" && settings.rule != "q98" {
         anyhow::bail!("LIVE_RULE must be q99 or q98, not {}", settings.rule);
@@ -372,6 +378,7 @@ pub fn load(env: &Path) -> anyhow::Result<Config> {
         key: p("WALLET_KEY_FILE"),
         pubkey_expected: files["WALLET_PUBKEY_EXPECTED"].trim().to_string(),
         models: files["MODELS_DIR"].clone(),
+        f1_models: files["F1_MODELS_DIR"].clone(),
         socket: files["FEED_SOCKET"].clone(),
         frames: files["FRAMES_DIR"].clone(),
         data: p("DATA_DIR"),
@@ -412,7 +419,7 @@ pub fn describe(c: &Config) -> String {
     let pth = &c.paths;
     lines.push(format!("HELIUS_API_KEY={}", if c.helius.is_some() { "set" } else { "unset" }));
     for (k, v) in [("WALLET_KEY_FILE", pth.key.display().to_string()), ("WALLET_PUBKEY_EXPECTED", pth.pubkey_expected.clone()),
-                   ("MODELS_DIR", pth.models.clone()), ("FEED_SOCKET", pth.socket.clone()), ("FRAMES_DIR", pth.frames.clone()),
+                   ("MODELS_DIR", pth.models.clone()), ("F1_MODELS_DIR", pth.f1_models.clone()), ("FEED_SOCKET", pth.socket.clone()), ("FRAMES_DIR", pth.frames.clone()),
                    ("DATA_DIR", pth.data.display().to_string()), ("KILL_FILE", pth.kill.display().to_string()),
                    ("PAUSE_FILE", pth.pause.display().to_string()), ("SESSION_FILE", pth.session.display().to_string()),
                    ("RELOAD_FILE", pth.reload.display().to_string()), ("STATE_FILE", pth.state.display().to_string()),
@@ -537,6 +544,15 @@ mod tests {
     fn parses_env() {
         let v = super::parse_env("# c\nexport A=1\nB = \"x y\"\nC=2 # note\n\n").unwrap();
         assert_eq!(v, vec![("A".into(), "1".into()), ("B".into(), "x y".into()), ("C".into(), "2".into())]);
+    }
+
+    #[test]
+    fn f1_trades_on_fps_decisions() {
+        let mut s = super::Settings::default();
+        s.model = "f1".into();
+        assert_eq!(s.model_index(), crate::engine::MODEL_NAMES.iter().position(|m| *m == "fp"));
+        s.model = "nope".into();
+        assert!(s.model_index().is_none());
     }
 
     #[test]

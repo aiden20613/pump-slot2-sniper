@@ -1,0 +1,36 @@
+0) learner/f1_daily.py fast inputs vs research build.py feats.parquet: 847926 rows (all days), same mints/order True
+   exact-equal share per input: nm_n10 100.0000%, nm_n30 100.0000%, nm_n60 100.0000%, nm_rug10 100.0000%, nm_rug30 100.0000%, nm_rug60 100.0000%, nm_rugsh60 100.0000%, nm_since_rug 100.0000%, sy_n10 100.0000%, sy_n30 100.0000%, sy_n60 100.0000%, sy_rug10 100.0000%, sy_rug30 100.0000%, sy_rug60 100.0000%, sy_rugsh60 100.0000%, sy_since_rug 100.0000%
+
+1) 2026-11-23: table 17077 rows (0 re-created copies, 0 gap), replay decisions 17077 (0 repeated mints)
+   table launches missing from the replay 0, replay launches not in the table 0
+   fp 81 inputs replay vs table on 17077 launches: all 81 equal on 100.000% of launches; worst input hour 100.000%
+
+2) fast inputs, live replay vs build.py, 17077 launches of 2026-11-23:
+   nm_n10         100.0000%  (0 differ)
+   nm_n30         100.0000%  (0 differ)
+   nm_n60         100.0000%  (0 differ)
+   nm_rug10       100.0000%  (0 differ)
+   nm_rug30       100.0000%  (0 differ)
+   nm_rug60       100.0000%  (0 differ)
+   nm_rugsh60     100.0000%  (0 differ)
+   nm_since_rug   100.0000%  (0 differ)
+   sy_n10         100.0000%  (0 differ)
+   sy_n30         100.0000%  (0 differ)
+   sy_n60         100.0000%  (0 differ)
+   sy_rug10       100.0000%  (0 differ)
+   sy_rug30       100.0000%  (0 differ)
+   sy_rug60       100.0000%  (0 differ)
+   sy_rugsh60     100.0000%  (0 differ)
+   sy_since_rug   100.0000%  (0 differ)
+   all 16 equal on 100.0000% of launches (0 launches differ)
+
+3) scores on 17077 launches; cutoff (f1.json, q98 of 2026-11-22) 0.002112
+   predictor: Rust vs Python lightgbm on the same vectors: max |diff| 0.000e+00, exact 100.00%
+   end to end: live replay vs Python on the table + build.py inputs: max |diff| 0.000e+00, |diff| < 1e-9 on 100.000%
+   picks (score >= cutoff): live 291, Python 291, both 291; Python picks on non-gap rows 291
+
+4) Python F1 (seed 1, 4 threads) picks on 2026-11-23: 291; mean ret -0.48%/buy
+   wf.py seed 1: cut 0.002112 (mine 0.002112), picks 291, overlap with mine 291 (100%); score corr 1.0000, max |diff| 1.43e-12
+   wf.py seed 2: cut 0.001194 (mine 0.002112), picks 283, overlap with mine 211 (73%); score corr 0.9828, max |diff| 1.07e-01
+   wf.py seed 3: cut 0.002388 (mine 0.002112), picks 248, overlap with mine 192 (66%); score corr 0.9831, max |diff| 9.74e-02
+   wf.py seed 4: cut 0.001259 (mine 0.002112), picks 297, overlap with mine 224 (77%); score corr 0.9844, max |diff| 1.20e-01

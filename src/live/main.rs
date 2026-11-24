@@ -13,6 +13,13 @@
 //!                              the rug memory alone over recorded relay-*.ndjson.gz files (no .env, no wallet, no RPC):
 //!                              writes every exit-rule trigger ("exit", with "rug") and every in-scope launch's rug
 //!                              memory check at its decision ("dec") as JSON lines (the check against the backtest)
+//!     [--fast]                 also the 16 F1 fast inputs of every launch at its decision ("fast" in "dec")
+//!   aiden-live f1-replay --out FILE --state STATE.bin --models DIR --f1-dir DIR FRAMES...
+//!                              LIVE_MODEL=f1 over recorded frames as aiden-live runs it (no .env, wallet or RPC): the
+//!                              engine from STATE (+ DIR's models), lines before the state's end feed only the rug
+//!                              tracker (as the start-up history), then per line: the engine's decisions, each scored
+//!                              by F1 on its 81 inputs + the tracker's 16 fast inputs, then the tracker. One JSON line per
+//!                              decision (inputs, fast inputs, F1 score, cutoff): the parity check vs learner/f1_daily.py
 //!
 //! ALL configuration comes from /root/aiden-bot/.env (root-owned, mode 600; see .env.example): `--env FILE` names
 //! another file (tests); `--no-catchup` skips the catch-up from the recordings.
@@ -41,6 +48,7 @@ mod textnorm;
 
 mod cfg;
 mod ev;
+mod f1;
 mod fold_table;
 mod jup;
 mod pump;
@@ -70,12 +78,16 @@ struct Args {
     shadow: Option<String>,
     out: Option<String>,
     rug_min: u64,
+    fast: bool,
+    state: Option<String>,
+    models: Option<String>,
+    f1_dir: Option<String>,
     files: Vec<String>,
 }
 
 fn args() -> Args {
     let mut a = Args { cmd: "run".into(), env: PathBuf::from(cfg::ENV_FILE), catchup: true, mint: None, amount: None, shadow: None,
-                      out: None, rug_min: 10, files: Vec::new() };
+                      out: None, rug_min: 10, fast: false, state: None, models: None, f1_dir: None, files: Vec::new() };
     let v: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
     while i < v.len() {
@@ -91,7 +103,11 @@ fn args() -> Args {
             "--as" => a.shadow = Some(val()),
             "--out" => a.out = Some(val()),
             "--min" => a.rug_min = val().parse().expect("--min: whole minutes"),
-            "rugmem-replay" => a.cmd = s.to_string(),
+            "--fast" => a.fast = true,
+            "--state" => a.state = Some(val()),
+            "--models" => a.models = Some(val()),
+            "--f1-dir" => a.f1_dir = Some(val()),
+            "rugmem-replay" | "f1-replay" => a.cmd = s.to_string(),
             "keygen" | "pubkey" | "fingerprint" | "config" | "run" => a.cmd = s.to_string(),
             "jup-sim" => {
                 a.cmd = s.to_string();
@@ -101,7 +117,7 @@ fn args() -> Args {
                 eprintln!("see src/live/main.rs header / LIVE_README.md");
                 std::process::exit(0);
             }
-            other if a.cmd == "rugmem-replay" => a.files.push(other.to_string()),
+            other if a.cmd == "rugmem-replay" || a.cmd == "f1-replay" => a.files.push(other.to_string()),
             other => panic!("unknown argument {other}"),
         }
         i += 1;
@@ -302,19 +318,53 @@ fn run(a: &Args) -> anyhow::Result<()> {
     let mut e = Engine::new();
     let ms = ModelSet::load(&models)?;
     let (q99, day) = read_q99(&models);
-    eprintln!("models from {models} (last day {}): {} cutoff {:.6}, cutoff_q99 {:.6}", ms.last_day, settings.model,
+    eprintln!("models from {models} (last day {}): {} cutoff {:.6}, cutoff_q99 {:.6}", ms.last_day, engine::MODEL_NAMES[settings.model_index().unwrap()],
               ms.cut[settings.model_index().unwrap()], q99[settings.model_index().unwrap()]);
     e.models = Some(Arc::new(ms));
     let (end_ts, ver) = state::load_any(&format!("{models}/state.bin"), &mut e)?;
     eprintln!("warm state v{ver} to {end_ts} ({:.1}s, RSS {} MB)", t.elapsed().as_secs_f64(), rss_kb("VmRSS:") / 1024);
     let (socket, frames, engine_status) = (paths.socket.clone(), paths.frames.clone(), paths.engine_status.clone());
+    let f1_dir = paths.f1_models.clone();
     let mut tr = Trader::new(settings, opts, key, paths, helius.is_some(), q99, day);
+    if tr.is_f1() {
+        // LIVE_MODEL=f1: the rug tracker also keeps the fast inputs' 6 h history; the model from F1_MODELS_DIR
+        tr.rug.fast = Some(Default::default());
+        match f1::F1::load(&f1_dir) {
+            Ok(m) => tr.set_f1(m),
+            Err(err) => tr.log(format!("ALERT: LIVE_MODEL=f1 but the F1 model in {f1_dir} is not loaded: {err:#} (no buys until it is)")),
+        }
+    }
     tr.log(format!("aiden-live started: wallet {} ; {}", tr.wallet_b58, match tr.armed(&out) {
         Ok(()) => "ARMED (live sending)".to_string(),
         Err(w) => format!("DRY RUN ({})", w.join("; ")),
     }));
     tr.meta_theta = read_theta(&models);
     tr.recover(&out);
+
+    // F1 hot-reload (the nightly aiden-f1 installs f1.txt then f1.json; applied between feed lines)
+    let (f1tx, f1rx) = crossbeam_channel::bounded::<f1::F1>(2);
+    if tr.is_f1() {
+        let dir = f1_dir.clone();
+        let mut seen = f1::F1::mtime(&dir);
+        std::thread::Builder::new().name("f1-watch".into()).spawn(move || loop {
+            std::thread::sleep(Duration::from_secs(2));
+            let m = f1::F1::mtime(&dir);
+            if m != seen {
+                std::thread::sleep(Duration::from_millis(500));
+                match f1::F1::load(&dir) {
+                    Ok(x) => {
+                        seen = m;
+                        if f1tx.send(x).is_err() {
+                            return;
+                        }
+                    }
+                    Err(err) => eprintln!("F1 reload failed (keeping the current model, retrying): {err:#}"),
+                }
+            }
+        })?;
+    } else {
+        drop(f1tx);
+    }
 
     // model hot-reload (the nightly aiden-export installs new models; this process is never restarted for it)
     let (mtx, mrx) = crossbeam_channel::bounded::<(Arc<ModelSet>, [f64; NM], String)>(2);
@@ -356,7 +406,16 @@ fn run(a: &Args) -> anyhow::Result<()> {
         let mut prev_last = String::new();
         let mut last_recv = 0u64;
         let mut tail: std::collections::VecDeque<(u64, u64, bool)> = std::collections::VecDeque::new();
-        let rug_from_us = (tr.settings.rug_memory_min.max(10) * 60 + 180) * 1_000_000;
+        // the rug tracker's history: the rug memory's window + 3 min; with F1 its fast inputs' 6 h (+ 15 min)
+        let rug_from_us = if tr.is_f1() { (6 * 3600 + 900) * 1_000_000 } else { (tr.settings.rug_memory_min.max(10) * 60 + 180) * 1_000_000 };
+        let (from_us, end_us) = (wall_us.saturating_sub(rug_from_us), end_ts as u64 * 1_000_000);
+        if tr.rug.fast.is_some() && from_us < end_us {
+            // the history before the warm state's end (the engine doesn't need it): the tracker only
+            let t = Instant::now();
+            let w = tr.settings.rug_memory_min as i64 * 60;
+            let n = tracker_history(&frames, from_us, end_us, &wallet, &mut tr.rug, w)?;
+            eprintln!("F1 fast inputs: {n} feed lines before the state's end read for the tracker's history ({:.1}s)", t.elapsed().as_secs_f64());
+        }
         loop {
             let files = relay_files(&frames, end_ts);
             let Some(last) = files.last().cloned() else { break };
@@ -470,8 +529,11 @@ fn run(a: &Args) -> anyhow::Result<()> {
             }
             tr.on_slot(h.slot, &out);
         });
+        if let Ok(m) = f1rx.try_recv() {
+            tr.set_f1(m);
+        }
         if let Ok((ms, q, d)) = mrx.try_recv() {
-            tr.log(format!("models reloaded: last day {} ; {} cutoff_q99 {:.6}", ms.last_day, tr.settings.model, q[tr.settings.model_index().unwrap()]));
+            tr.log(format!("models reloaded: last day {} ; {} cutoff_q99 {:.6}", ms.last_day, engine::MODEL_NAMES[tr.settings.model_index().unwrap()], q[tr.settings.model_index().unwrap()]));
             e.set_models(ms);
             tr.set_q99(q, d);
             tr.meta_theta = read_theta(&models);
@@ -573,6 +635,9 @@ fn rug_replay(a: &Args) -> anyhow::Result<()> {
     let window = a.rug_min as i64 * 60;
     let mut m = rugmem::RugMem::default();
     m.record_exits = true;
+    if a.fast {
+        m.fast = Some(Default::default());
+    }
     let mut due: std::collections::BinaryHeap<std::cmp::Reverse<(u64, u64, events::Key)>> = Default::default();
     let mut pend: rustc_hash::FxHashMap<events::Key, (i64, String, String, String, String)> = Default::default();
     let mut evs: Vec<ev::Ev> = Vec::with_capacity(16);
@@ -586,10 +651,11 @@ fn rug_replay(a: &Args) -> anyhow::Result<()> {
                 let std::cmp::Reverse((_, _, mint)) = due.pop().unwrap();
                 let Some((t0, name, symbol, k_nm, k_sy)) = pend.remove(&mint) else { continue };
                 let hit = m.check_keys(&k_nm, &k_sy, t0 + 1, window);
+                let fast = m.fast_inputs(&mint, t0, &name, &symbol).map(|f| f.to_vec());
                 let _ = writeln!(o, "{}", json!({"type": "dec", "mint": events::b58(&mint), "t0": t0, "name": name, "symbol": symbol,
                     "k_nm": k_nm, "k_sy": k_sy, "dec_slot": h.slot, "blocked": hit.is_some(),
                     "by": hit.map(|r| events::b58(&r.mint)), "by_name": hit.map(|r| r.name.clone()),
-                    "ago_s": hit.map(|r| (t0 + 1) as f64 - (r.vis - 2.0))}));
+                    "ago_s": hit.map(|r| (t0 + 1) as f64 - (r.vis - 2.0)), "fast": fast}));
             }
             evs.clear();
             let _ = ev::read(l, &wallet, &mut evs);
@@ -619,6 +685,124 @@ fn rug_replay(a: &Args) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Feeds the rug tracker the recorded lines with recv time in [from_us, end_us) from the relay files of the days
+/// before end_us's day (start-up history before the warm state's end; the engine doesn't see them). Returns lines fed.
+fn tracker_history(frames: &str, from_us: u64, end_us: u64, wallet: &[u8; 32], rug: &mut rugmem::RugMem, window_s: i64) -> anyhow::Result<u64> {
+    let from_s = (from_us / 1_000_000) as i64;
+    let day = |ts: i64| {
+        let (y, m, d) = civil(ts.div_euclid(86400));
+        format!("{y:04}-{m:02}-{d:02}")
+    };
+    let (from_day, end_day) = (day(from_s), day((end_us / 1_000_000) as i64));
+    let from_hour = (from_s.rem_euclid(86400) / 3600) as u32;
+    let mut evs: Vec<ev::Ev> = Vec::with_capacity(16);
+    let mut n = 0u64;
+    for f in relay_files(frames, from_s) {
+        let p = Path::new(&f);
+        let d = p.parent().and_then(|x| x.file_name()).and_then(|x| x.to_str()).unwrap_or("").to_string();
+        let hh: u32 = p.file_name().and_then(|x| x.to_str()).and_then(|x| x.get(6..8)).and_then(|x| x.parse().ok()).unwrap_or(0);
+        if d >= end_day || (d == from_day && hh + 1 < from_hour) {
+            continue;
+        }
+        each_line(&f, |l| {
+            if let Some(h) = line::parse(l) {
+                if h.recv_us >= from_us && h.recv_us < end_us {
+                    n += 1;
+                    evs.clear();
+                    let slot = ev::read(l, wallet, &mut evs);
+                    for x in &evs {
+                        rug.on_ev(x);
+                    }
+                    if let Some(s) = slot {
+                        rug.advance(s, window_s);
+                    }
+                    rug.new.clear();
+                }
+            }
+            true
+        })?;
+    }
+    Ok(n)
+}
+
+/// `aiden-live f1-replay`: LIVE_MODEL=f1 over recorded frames in aiden-live's order (see the header).
+fn f1_replay(a: &Args) -> anyhow::Result<()> {
+    use serde_json::json;
+    let path = a.out.clone().ok_or_else(|| anyhow::anyhow!("--out FILE"))?;
+    let state = a.state.clone().ok_or_else(|| anyhow::anyhow!("--state STATE.bin"))?;
+    let models = a.models.clone().ok_or_else(|| anyhow::anyhow!("--models DIR"))?;
+    let f1_dir = a.f1_dir.clone().ok_or_else(|| anyhow::anyhow!("--f1-dir DIR"))?;
+    let mut o = std::io::BufWriter::new(std::fs::File::create(&path)?);
+    let m = f1::F1::load(&f1_dir)?;
+    eprintln!("F1 from {f1_dir}: model day {}, {} inputs, cutoff {:.6}", m.model_day, m.n_features, m.cutoff);
+    let mut e = Engine::new();
+    e.models = Some(Arc::new(ModelSet::load(&models)?));
+    let (end_ts, ver) = state::load_any(&state, &mut e)?;
+    let end_us = end_ts as u64 * 1_000_000;
+    eprintln!("engine state v{ver} to {end_ts}");
+    let (etx, erx) = crossbeam_channel::unbounded::<out::Out>();
+    e.live = true;
+    e.out = Some(etx);
+    let mut rug = rugmem::RugMem::default();
+    rug.fast = Some(Default::default());
+    let mut names: rustc_hash::FxHashMap<events::Key, (String, String)> = Default::default();
+    let mut evs: Vec<ev::Ev> = Vec::with_capacity(16);
+    let wallet = [0u8; 32];
+    let (mut pre, mut lines, mut n) = (0u64, 0u64, 0u64);
+    let fi = rugmem::fold;
+    for f in &a.files {
+        each_line(f, |l| {
+            let Some(h) = line::parse(l) else { return true };
+            evs.clear();
+            let slot = ev::read(l, &wallet, &mut evs);
+            if h.recv_us < end_us {
+                // the start-up history: the tracker only
+                pre += 1;
+                for x in &evs {
+                    rug.on_ev(x);
+                }
+                if let Some(s) = slot {
+                    rug.advance(s, 600);
+                }
+                rug.new.clear();
+                return true;
+            }
+            lines += 1;
+            // as run(): creates first (the trader's coins), the engine, its decisions, then the tracker
+            for x in evs.iter() {
+                if let ev::Ev::Create(c) = x {
+                    if c.in_scope {
+                        names.entry(c.mint).or_insert_with(|| (c.name.clone(), c.symbol.clone()));
+                    }
+                }
+            }
+            e.on_line(l, Instant::now());
+            while let Ok(x) = erx.try_recv() {
+                if let out::Out::Decision(d) = x {
+                    let (name, symbol) = names.get(&d.mint).cloned().unwrap_or_default();
+                    let fast = rug.fast_inputs(&d.mint, d.t0, &name, &symbol).unwrap();
+                    let s = m.score(&d.feats, &fast);
+                    n += 1;
+                    let _ = writeln!(o, "{}", json!({"mint": events::b58(&d.mint), "t0": d.t0, "c_slot": d.c_slot, "trig_slot": d.trig_slot,
+                        "immediate": d.immediate, "k_nm": fi(&name), "k_sy": fi(&symbol), "fast": fast.to_vec(), "feats": d.feats.to_vec(),
+                        "score": s, "cut": m.cutoff, "cut_q99": m.cutoff_q99, "model_day": m.model_day,
+                        "fp_score": d.scores[engine::MODEL_NAMES.iter().position(|x| *x == "fp").unwrap()]}));
+                }
+            }
+            for x in &evs {
+                rug.on_ev(x);
+            }
+            rug.advance(h.slot, 600);
+            rug.new.clear();
+            true
+        })?;
+        eprintln!("{f}: {pre} history lines, {lines} lines, {n} decisions, {} rugs, fast: {} launches ({} re-created)", rug.rugs_total,
+                  rug.fast.as_ref().map_or(0, |x| x.creates), rug.fast.as_ref().map_or(0, |x| x.recreates));
+    }
+    o.flush()?;
+    Ok(())
+}
+
 fn main() {
     let a = args();
     let r: anyhow::Result<()> = match a.cmd.as_str() {
@@ -633,6 +817,7 @@ fn main() {
         "config" => cfg::load(&a.env).map(|c| println!("{}", cfg::describe(&c))),
         "jup-sim" => jup_sim(&a),
         "rugmem-replay" => rug_replay(&a),
+        "f1-replay" => f1_replay(&a),
         _ => run(&a),
     };
     if let Err(err) = r {
