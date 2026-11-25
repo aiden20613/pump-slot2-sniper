@@ -40,12 +40,14 @@ pub static P: LazyLock<Programs> = LazyLock::new(|| {
         event_authority: pda(&[b"__event_authority"], &pump),
         global_volume: pda(&[b"global_volume_accumulator"], &pump),
         fee_config: pda(&[b"fee_config", &pump], &fees),
-        // pump.fun Global's fee recipients (any one of them)
+        // pump.fun Global's fee recipients (any one of them): Global.fee_recipient (offset 41) + fee_recipients[7]
+        // (offset 162). pump.fun rotated all 8 on 25 Nov ~21:08 UTC (old ones now fail 6000 NotAuthorized);
+        // check with research tool scratch/fee_probe2.py / `aiden-live` startup log if buys start failing 6000.
         fee_recipients: [
-            "62qc2CNXwrYqQScmEdiZFFAnJR262PxWEuNQtxfafNgV", "7VtfL8fvgNfhz17qKRMjzQEXgbdpnHHHQRh54R9jP2RJ",
-            "7hTckgnGnLQR6sdH7YkqFTAA7VwTfYFaZ6EhEsU3saCX", "9rPYyANsfQZw3DnDmKE3YCQF5E8oD89UXoHn9JFEhJUz",
-            "AVmoTthdrX6tKt4nDjco2D775W2YK3sDhxPcMmzUAmTY", "CebN5WGQ4jvEPvsVU4EoHEpgzq1VV7AbicfhtW4xC9iM",
-            "FWsW1xNtWscwNmKv6wVsU1iTzRN6wmmk3MjxRP5tT7hz", "G5UZAVbAf46s7cKWoyKu8kYTip9DGTpbLZ2qa9Aq69dP",
+            "2aSWZ3QXsNLVVBr1UB1HxSw7sqMRR2pv2qa5ohsTi5Gp", "3Mqk6qHEj7r3TFNFYjCP85a5venbp2mefYQTSKVVchBC",
+            "A3cm36KqisUXVTSRCK6VQ7kvXLene4gsbQedhcd5MujQ", "BWNNnhN6id5j71h5wfkzmXjnV2fgF9zA61FqGJJjnakw",
+            "DrcDxWxLi3i7Yd7cTyCyd44DE7pwS9BvFxSsPx1c7XTv", "EAN7utdjyxhKVaqA69DRyxW5ffBhnidRZfifmfhwUgPm",
+            "Eh7hTLi6iMbT55jAEYVgtN5QaSb6z9Ytzwxs2LGG5qg4", "Fso3Ggq2Um1pQT6Uzq8wDicgRh62vANYZUT8uqJd2fXh",
         ]
         .map(key)
         .to_vec(),
@@ -386,9 +388,14 @@ mod tests {
         let vault = creator_vault(&creator);
         let b = buy_exact_sol_in(&a, &vault, &fee, &buyback, 200_000_000, &bq);
         same(&b, &v["buy"]);
+        // (the fixture predates pump.fun's 25 Nov fee-recipient rotation: validate with a current recipient)
+        let fee = P.fee_recipients[0];
+        let b = buy_exact_sol_in(&a, &vault, &fee, &buyback, 200_000_000, &bq);
         assert!(validate(&b, &a, &creator, true).is_empty());
-        let s = sell(&a, &vault, &fee, &buyback, 5_432_100_000_000, sq.min_sol_output);
+        let old_fee = key("62qc2CNXwrYqQScmEdiZFFAnJR262PxWEuNQtxfafNgV");
+        let s = sell(&a, &vault, &old_fee, &buyback, 5_432_100_000_000, sq.min_sol_output);
         same(&s, &v["sell"]);
+        let s = sell(&a, &vault, &fee, &buyback, 5_432_100_000_000, sq.min_sol_output);
         assert!(validate(&s, &a, &creator, false).is_empty());
         same(&close_account(&a), &v["close"]);
         same(&create_ata(&a, true), &v["ata"]);
