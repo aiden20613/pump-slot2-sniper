@@ -55,6 +55,30 @@ pub struct Settings {
     /// rug memory (backtest option C10, research/rugmem): skip a buy when another launch with the same folded name or
     /// symbol visibly rugged (< -40% under the exit rule) in the last N minutes before the decision; 0 = off
     pub rug_memory_min: u64,
+    /// bet size by F1 score (research: scratch/size_by_score.py): `flat` = SIZE_SOL for every buy; `tiers` = SIZE_SOL x
+    /// SIZE_TIER_MULT[group], group = how many SIZE_TIER_EDGES the margin (score - cutoff) is above (numpy searchsorted
+    /// 'left', as the backtest). Not serialized while at their defaults, so the fingerprint of a flat .env is unchanged.
+    #[serde(skip_serializing_if = "is_flat")]
+    pub size_mode: String,
+    #[serde(skip_serializing_if = "is_default_edges")]
+    pub size_tier_edges: String,
+    #[serde(skip_serializing_if = "is_default_mult")]
+    pub size_tier_mult: String,
+}
+
+pub const DEFAULT_TIER_EDGES: &str = "0.0065,0.0155,0.0292,0.0549";
+pub const DEFAULT_TIER_MULT: &str = "0.5,1,1,1,2";
+fn is_flat(s: &str) -> bool {
+    s == "flat"
+}
+fn is_default_edges(s: &str) -> bool {
+    s == DEFAULT_TIER_EDGES
+}
+fn is_default_mult(s: &str) -> bool {
+    s == DEFAULT_TIER_MULT
+}
+fn floats(s: &str) -> Option<Vec<f64>> {
+    s.split(',').map(|x| x.trim().parse::<f64>().ok().filter(|v| v.is_finite())).collect()
 }
 
 impl Default for Settings {
@@ -87,6 +111,9 @@ impl Default for Settings {
             weather_pause: true,
             weather_theta: String::new(),
             rug_memory_min: 10,
+            size_mode: "flat".into(),
+            size_tier_edges: DEFAULT_TIER_EDGES.into(),
+            size_tier_mult: DEFAULT_TIER_MULT.into(),
         }
     }
 }
@@ -108,6 +135,36 @@ impl Settings {
     pub fn model_index(&self) -> Option<usize> {
         let m = if self.model == "f1" { "fp" } else { self.model.as_str() };
         crate::engine::MODEL_NAMES.iter().position(|x| *x == m)
+    }
+
+    /// SOL to spend on one buy with this score and cutoff (SIZE_MODE).
+    pub fn size_for(&self, score: f64, cut: f64) -> f64 {
+        if self.size_mode != "tiers" {
+            return self.size_sol;
+        }
+        let (Some(e), Some(m)) = (floats(&self.size_tier_edges), floats(&self.size_tier_mult)) else { return self.size_sol };
+        let margin = score - cut;
+        let g = if margin.is_finite() { e.iter().filter(|x| margin > **x).count() } else { 0 };
+        self.size_sol * m.get(g).copied().unwrap_or(1.0)
+    }
+
+    /// The largest buy SIZE_MODE can make (for the balance check).
+    pub fn max_size(&self) -> f64 {
+        if self.size_mode != "tiers" {
+            return self.size_sol;
+        }
+        self.size_sol * floats(&self.size_tier_mult).map_or(1.0, |m| m.into_iter().fold(0.0, f64::max))
+    }
+
+    /// One line for logs / status.
+    pub fn size_text(&self) -> String {
+        if self.size_mode == "tiers" {
+            let m = floats(&self.size_tier_mult).unwrap_or_default();
+            format!("tiers by score margin (edges {}): {} SOL", self.size_tier_edges,
+                    m.iter().map(|x| format!("{:.4}", x * self.size_sol)).collect::<Vec<_>>().join(" / "))
+        } else {
+            format!("{} SOL", self.size_sol)
+        }
     }
 
     /// Worst-case fees of one transaction: base fee + priority + tip.
@@ -169,10 +226,13 @@ impl Default for Options {
 }
 
 /// .env key -> (section, field). `s`: Settings, `o`: Options.
-const KEYS: [(&str, char, &str); 45] = [
+const KEYS: [(&str, char, &str); 48] = [
     ("LIVE_MODEL", 's', "model"),
     ("LIVE_RULE", 's', "rule"),
     ("SIZE_SOL", 's', "size_sol"),
+    ("SIZE_MODE", 's', "size_mode"),
+    ("SIZE_TIER_EDGES", 's', "size_tier_edges"),
+    ("SIZE_TIER_MULT", 's', "size_tier_mult"),
     ("TAKE_PROFIT", 's', "take_profit"),
     ("STOP_LOSS", 's', "stop_loss"),
     ("TIME_LIMIT_S", 's', "time_limit_s"),
@@ -360,6 +420,15 @@ pub fn load(env: &Path) -> anyhow::Result<Config> {
     if settings.rug_memory_min > 24 * 60 {
         anyhow::bail!("RUG_MEMORY_MIN={}: minutes, 0 (off) .. 1440", settings.rug_memory_min);
     }
+    if settings.size_mode != "flat" && settings.size_mode != "tiers" {
+        anyhow::bail!("SIZE_MODE must be flat or tiers, not {}", settings.size_mode);
+    }
+    match (floats(&settings.size_tier_edges), floats(&settings.size_tier_mult)) {
+        (Some(e), Some(m)) if m.len() == e.len() + 1 && e.windows(2).all(|w| w[0] < w[1])
+            && m.iter().all(|x| *x > 0.0 && *x <= 4.0) && settings.size_sol * m.iter().fold(0.0, |a: f64, b| a.max(*b)) <= 0.5 => {}
+        _ => anyhow::bail!("SIZE_TIER_EDGES must be ascending numbers and SIZE_TIER_MULT one more number each in (0, 4], \
+                            with SIZE_SOL x the largest multiplier <= 0.5 SOL"),
+    }
     if settings.size_sol <= 0.0 || settings.buy_slippage_bps > 5000 || settings.sell_slippage_bps > 5000 {
         anyhow::bail!("SIZE_SOL must be > 0 and slippages <= 5000 bps");
     }
@@ -404,7 +473,11 @@ pub fn load(env: &Path) -> anyhow::Result<Config> {
 
 /// The effective non-secret configuration, as .env keys (HELIUS_API_KEY: set / unset; URLs redacted).
 pub fn describe(c: &Config) -> String {
-    let s = serde_json::to_value(&c.settings).unwrap_or_default();
+    let mut s = serde_json::to_value(&c.settings).unwrap_or_default();
+    // (the SIZE_* tier fields are left out of the serialized settings at their defaults: show them anyway)
+    s["size_mode"] = serde_json::json!(c.settings.size_mode);
+    s["size_tier_edges"] = serde_json::json!(c.settings.size_tier_edges);
+    s["size_tier_mult"] = serde_json::json!(c.settings.size_tier_mult);
     let o = serde_json::to_value(&c.opts).unwrap_or_default();
     let mut lines = Vec::new();
     for (k, sec, f) in KEYS.iter() {
@@ -556,9 +629,37 @@ mod tests {
     }
 
     #[test]
+    fn size_tiers() {
+        let mut s = super::Settings { size_sol: 0.0425, ..Default::default() };
+        assert_eq!(s.size_for(0.5, 0.0), 0.0425);
+        let fp_flat = s.fingerprint();
+        s.size_mode = "tiers".into();
+        assert_ne!(s.fingerprint(), fp_flat);
+        let cut = 0.0044;
+        let close = |a: f64, b: f64| (a - b).abs() < 1e-12;
+        assert!(close(s.size_for(cut + 0.0010, cut), 0.02125));
+        assert!(close(s.size_for(cut + 0.0065, cut), 0.02125)); // on an edge: lower group (searchsorted 'left')
+        assert!(close(s.size_for(cut + 0.0200, cut), 0.0425));
+        assert!(close(s.size_for(cut + 0.0990, cut), 0.085));
+        assert!(close(s.size_for(cut - 0.0100, cut), 0.02125)); // probes below the cutoff
+        assert!(close(s.max_size(), 0.085));
+    }
+
+    #[test]
+    fn flat_fingerprint_unchanged() {
+        // the three SIZE_* tier fields are not serialized at their defaults: an existing flat .env keeps its session
+        let v = serde_json::to_value(super::Settings::default()).unwrap();
+        assert!(v.get("size_mode").is_none() && v.get("size_tier_edges").is_none() && v.get("size_tier_mult").is_none());
+    }
+
+    #[test]
     fn keys_cover_every_field() {
         let s = serde_json::to_value(super::Settings::default()).unwrap();
         let o = serde_json::to_value(super::Options::default()).unwrap();
+        let mut s = s;
+        for k in ["size_mode", "size_tier_edges", "size_tier_mult"] {
+            s[k] = serde_json::json!("");
+        }
         for f in s.as_object().unwrap().keys() {
             assert!(super::KEYS.iter().any(|k| k.1 == 's' && k.2 == f), "settings.{f} has no .env key");
         }

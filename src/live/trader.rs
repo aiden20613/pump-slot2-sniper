@@ -668,7 +668,7 @@ impl Trader {
         }
         if live {
             let s = &self.settings;
-            let spend = (s.size_sol * 1e9).round() as u64;
+            let spend = (s.max_size() * 1e9).round() as u64;
             let need = spend + ATA_RENT + 2 * s.tx_lamports(s.buy_tip_lamports.max(s.sell_tip_lamports)) + (s.min_balance_after_sol * 1e9).round() as u64;
             let pend = self.pending_spend();
             if self.balance.is_none_or(|b| b.saturating_sub(pend) < need) {
@@ -781,7 +781,8 @@ impl Trader {
         let c = &self.coins[&d.mint];
         let (curve, creator_now, program, c_slot, t0) = (c.curve, c.creator_now, c.token_program.unwrap(), c.c_slot, c.t0);
         let (name, symbol, creator) = (c.name.clone(), c.symbol.clone(), c.creator);
-        let spend = (s.size_sol * 1e9).round() as u64;
+        let size = s.size_for(score, cut);
+        let spend = (size * 1e9).round() as u64;
         let Some(q) = pump::buy_quote(&curve, spend, s.buy_slippage_bps) else {
             self.log(format!("skip {}: its curve sells no tokens for {spend} lamports", &mint_s[..8]));
             return;
@@ -855,7 +856,7 @@ impl Trader {
         self.positions.push(Position {
             id: id.clone(), mint: mint_s.to_string(), name: Some(name.clone()), symbol: Some(symbol), model: s.model.clone(),
             rule: s.rule.clone(), score, cutoff: cut, model_day: if s.model == "f1" { self.f1.as_ref().map_or(String::new(), |m| m.model_day.clone()) } else { d.model_day.clone() }, t0, c_slot, decided_slot: d.trig_slot,
-            creator: Some(b58(&creator)), token_program: Some(b58(&program)), size_sol: s.size_sol, state: "buying".into(), dry, probe,
+            creator: Some(b58(&creator)), token_program: Some(b58(&program)), size_sol: size, state: "buying".into(), dry, probe,
             opened_at: t,
             buy: Some(Buy { signature: sigs[0].clone(), signatures: sigs.clone(), quote_tokens: q.tokens_out, min_tokens: q.min_tokens_out,
                             lamports: spend, tip_slot: self.max_slot, sent_ms: t * 1000.0, send_ms: None, build_us, sign_us, curve,
@@ -866,7 +867,7 @@ impl Trader {
         self.persist(out);
         self.log(format!("{} {name} ({}…) score {score:.4} {} {cut:.4}: {} SOL, min {} tokens{}, signed {build_us} µs after the decision's line",
                          if probe { "DRY PROBE BUY" } else if dry { "DRY BUY" } else { "BUY SENT" }, &mint_s[..8],
-                         if score >= cut { ">=" } else { "< (probe) cut" }, s.size_sol, q.min_tokens_out,
+                         if score >= cut { ">=" } else { "< (probe) cut" }, size, q.min_tokens_out,
                          if sigs.len() > 1 { " (+ hedge)" } else { "" }));
     }
 

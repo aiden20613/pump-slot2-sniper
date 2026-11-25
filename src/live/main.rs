@@ -274,8 +274,8 @@ fn run(a: &Args) -> anyhow::Result<()> {
     }
     let models = paths.models.clone();
     std::fs::create_dir_all(&paths.data)?;
-    eprintln!("aiden-live: wallet {} ; model {} rule {} size {} SOL; LIVE_SEND={} ; RPC {} ; Sender {} ; settings fingerprint {}",
-              sol::b58(&wallet), settings.model, settings.rule, settings.size_sol, opts.live_send as u8,
+    eprintln!("aiden-live: wallet {} ; model {} rule {} size {}; LIVE_SEND={} ; RPC {} ; Sender {} ; settings fingerprint {}",
+              sol::b58(&wallet), settings.model, settings.rule, settings.size_text(), opts.live_send as u8,
               cfg::redact(&rpc_url, &helius), cfg::redact(&sender_url, &helius), settings.fingerprint());
     let (rpc_tx, rpc_rx) = crossbeam_channel::unbounded();
     let (rpc_back_tx, rpc_back) = crossbeam_channel::unbounded();

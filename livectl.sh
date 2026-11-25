@@ -82,7 +82,7 @@ if s.get("not_armed_because"):
 bal = s.get("balance_sol")
 print(f"wallet: {s['wallet']}   balance: {'unknown' if bal is None else f'{bal:.4f} SOL'}")
 st = s["settings"]
-print(f"rule: {st['model']} {st['rule']} size {st['size_sol']} SOL, exits +{(st['take_profit']-1)*100:.0f}% / -{(1-st['stop_loss'])*100:.0f}% / {st['time_limit_s']:.0f} s; fingerprint {s['fingerprint']}")
+print(f"rule: {st['model']} {st['rule']} size {st['size_sol']} SOL{(' x ' + st.get('size_tier_mult', '0.5,1,1,1,2') + ' by score margin (edges ' + st.get('size_tier_edges', '0.0065,0.0155,0.0292,0.0549') + ')') if st.get('size_mode') == 'tiers' else ''}, exits +{(st['take_profit']-1)*100:.0f}% / -{(1-st['stop_loss'])*100:.0f}% / {st['time_limit_s']:.0f} s; fingerprint {s['fingerprint']}")
 f1 = s.get("f1")
 if st["model"] == "f1":
     print(f"F1 model: {'model day ' + str(f1.get('model_day')) + ' (trading day ' + str(f1.get('trading_day')) + '), cutoff q98 ' + format(f1.get('cutoff_q98'), '.6f') + ', ' + str(f1.get('inputs')) + ' inputs, ' + str(f1.get('fast_launches_followed')) + ' launches in the fast-input history' if f1 and f1.get('loaded') else 'NOT LOADED (no buys): ' + str((f1 or {}).get('dir'))}")

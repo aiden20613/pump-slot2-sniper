@@ -170,6 +170,7 @@ Main keys (defaults):
 |---|---|
 | Sending | `LIVE_SEND=0` |
 | What to buy | `LIVE_MODEL=fp` (or `f1`), `LIVE_RULE=q99`, `SIZE_SOL=0.1` |
+| Bet size by score | `SIZE_MODE=flat` (or `tiers`), `SIZE_TIER_EDGES=0.0065,0.0155,0.0292,0.0549`, `SIZE_TIER_MULT=0.5,1,1,1,2` |
 | Exits | `TAKE_PROFIT=1.3`, `STOP_LOSS=0.8`, `TIME_LIMIT_S=120` |
 | Weather | `WEATHER_PAUSE=1`, `WEATHER_THETA=` (empty = meta.json's `weather_theta`, now 0.054) |
 | Rug memory | `RUG_MEMORY_MIN=10` (minutes; 0 = off) |
@@ -187,6 +188,17 @@ Edit it as root, keeping the mode:
 nano /root/aiden-bot/.env     # then check:
 stat -c '%a %U' /root/aiden-bot/.env    # must print: 600 root
 ```
+
+## Bet size by score (SIZE_MODE)
+
+- `SIZE_MODE=flat`: every buy spends `SIZE_SOL`.
+- `SIZE_MODE=tiers`: margin = score − cutoff; group = how many `SIZE_TIER_EDGES` the margin is above (equal to an edge = the lower group, numpy `searchsorted` 'left', as the backtest); size = `SIZE_SOL` × `SIZE_TIER_MULT[group]`.
+  - Defaults: edges +0.65 / +1.55 / +2.92 / +5.49 points (the F1 picks' quintiles of 30 Oct–16 Nov), multipliers 0.5 / 1 / 1 / 1 / 2.
+  - With `SIZE_SOL=0.0425`: 0.02125 / 0.0425 / 0.085 SOL. Backtest (scratch/size_by_score.py, F1 top 2%, 4 seeds, 17–23 Nov): max DD about the same as flat 0.05, about +16% SOL/day.
+- Each trade record's `size_sol` is the size actually used; `ret` = net / that size.
+- The balance check reserves the largest possible buy (`SIZE_SOL` × the largest multiplier). Validation: edges ascending, one more multiplier than edges, each in (0, 4], largest buy ≤ 0.5 SOL.
+- The three keys are in the settings fingerprint only when they differ from the defaults (`flat` + default edges/multipliers keep the old fingerprint). Switching to `tiers` or changing `SIZE_SOL` ends the live session: `./livectl.sh reload`, then `./livectl.sh start` + the phrase.
+- Rollback: `SIZE_MODE=flat`, `SIZE_SOL=0.05` → reload → start + phrase.
 
 ## livectl.sh: hand controls
 Root only. Commands reach the running engine through files only: the session / PAUSED / KILL / RELOAD files, and the
