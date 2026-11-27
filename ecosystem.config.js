@@ -62,6 +62,21 @@ module.exports = {
       time: true,
     },
     {
+      // Nightly rug-factory model (learner/rug_daily.sh) for aiden-live RUG_MODEL=1: after aiden-f1, same caps.
+      name: "aiden-rug",
+      cwd: ROOT,
+      script: "/usr/bin/systemd-run",
+      args: ["--scope", "--quiet", "-p", "CPUQuota=400%", "-p", "MemoryMax=8G", "/usr/bin/nice", "-n", "19",
+             "/bin/bash", `${ROOT}/learner/rug_daily.sh`],
+      interpreter: "none",
+      cron_restart: "47 18 * * *",
+      autorestart: false,
+      env: { OMP_NUM_THREADS: "4" },
+      out_file: `${ROOT}/logs/aiden-rug.log`,
+      error_file: `${ROOT}/logs/aiden-rug.err.log`,
+      time: true,
+    },
+    {
       // The LIVE trader (aiden-live, src/live/): same engine and decisions as aiden-paper. ALL its configuration is in
       // /root/aiden-bot/.env (root-owned, mode 600; see .env.example and LIVE_README.md). Ships in DRY RUN (LIVE_SEND=0
       // in .env): every transaction is built, signed and simulated, never sent. pm2 passes no settings to it.
