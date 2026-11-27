@@ -33,6 +33,8 @@ const READ_BACK: Duration = Duration::from_secs(3);
 const PENDING_SPEND: Duration = Duration::from_secs(30);
 const FINAL: [&str; 3] = ["closed", "failed", "stranded"];
 
+static DEV_I: std::sync::LazyLock<usize> = std::sync::LazyLock::new(|| crate::engine::FEATURES.iter().position(|x| *x == "dev_sol").unwrap());
+
 pub fn now() -> f64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64())
 }
@@ -297,6 +299,9 @@ pub struct Trader {
     /// LIVE_MODEL=f1: the nightly F1 model (F1_MODELS_DIR, hot-reloaded); None = not loaded (no buys)
     pub f1: Option<crate::f1::F1>,
     f1_missing_logged: bool,
+    /// LIVE_MODEL=f1: the rug model's launch index (always, for rug_p logging) and model (rug.txt/json, hot-reloaded)
+    pub rugidx: Option<crate::rugmodel::RugIdx>,
+    pub rugm: Option<crate::rugmodel::RugModel>,
 }
 
 fn pct(v: &[f32], q: f64) -> Option<f64> {
@@ -378,6 +383,8 @@ impl Trader {
             seen_q: VecDeque::new(),
             rug: Default::default(),
             f1: None,
+            rugidx: None,
+            rugm: None,
             f1_missing_logged: false,
         }
     }
@@ -393,6 +400,14 @@ impl Trader {
                          m.model_day, m.trading_day, m.n_features, m.train_rows, m.cutoff, m.cutoff_q99, &m.sha256[..12]));
         self.f1 = Some(m);
         self.f1_missing_logged = false;
+    }
+
+    /// A (re)loaded rug model (between feed lines).
+    pub fn set_rug(&mut self, m: crate::rugmodel::RugModel) {
+        self.log(format!("rug model loaded: model day {} (trading day {}), {} inputs, trained on {} rows, veto P(rug) >= {:.2} ({}), sha256 {}…",
+                         m.model_day, m.trading_day, m.n_features, m.train_rows, self.settings.rug_model_threshold,
+                         if self.settings.rug_model { "ON" } else { "OFF: logged only" }, &m.sha256[..12]));
+        self.rugm = Some(m);
     }
 
     pub fn log(&mut self, msg: impl Into<String>) {
@@ -568,14 +583,18 @@ impl Trader {
     }
 
     /// Rug memory: a feed line's events and slot (every line, after its decisions). `log`: one stdout line per rug.
-    pub fn rug_line(&mut self, evs: &[Ev], slot: Option<u64>, log: bool) {
+    pub fn rug_line(&mut self, evs: &[Ev], slot: Option<u64>, log: bool, logs_line: bool) {
         for x in evs {
             self.rug.on_ev(x);
+        }
+        if let Some(ix) = self.rugidx.as_mut() {
+            ix.on_line(evs, logs_line);
         }
         let w = self.settings.rug_memory_min;
         if let Some(s) = slot {
             self.rug.advance(s, w as i64 * 60);
         }
+        self.drain_results();
         if self.rug.new.is_empty() {
             return;
         }
@@ -588,6 +607,26 @@ impl Trader {
                          if w > 0 { format!("blocked {w} min") } else { "not blocked (RUG_MEMORY_MIN=0)".to_string() });
             }
         }
+    }
+
+    fn drain_results(&mut self) {
+        if let Some(ix) = self.rugidx.as_mut() {
+            for x in self.rug.results.drain(..) {
+                ix.on_result(&x.mint, x.t0, x.secs, x.ret, x.why);
+            }
+        }
+    }
+
+    /// P(rug) of an F1 pick (None: no rug model / index). Settles time exits up to its t0 first.
+    pub fn rug_p(&mut self, d: &DecisionRec, fast: &[f64; 16], score: f64, cut_q98: f64) -> Option<f64> {
+        self.rug.settle(d.t0);
+        self.drain_results();
+        let (m, ix) = (self.rugm.as_ref()?, self.rugidx.as_ref()?);
+        let (name, symbol, creator) = self.coins.get(&d.mint).map(|c| (c.name.clone(), c.symbol.clone(), c.creator)).unwrap_or_default();
+        let fm = self.rug.fast.as_ref();
+        let gap = |ts: i64| fm.is_some_and(|f| f.gap(ts));
+        let rm = ix.inputs(&d.mint, d.t0, &name, &symbol, &creator, d.feats[*DEV_I], &gap);
+        Some(m.p(&d.feats, fast, score, score - cut_q98, &rm))
     }
 
     /// Dry run: a buy decided earlier "fills" at the end of slot 2, at the curve of the last trade of slots <= 2
@@ -690,6 +729,9 @@ impl Trader {
         let (mut score, mut cut, mut cut_q98, mut model_day) =
             (d.scores[mi], if self.settings.rule == "q99" { self.q99[mi] } else { d.cut[mi] }, d.cut[mi], d.model_day.clone());
         let mut fast = None;
+        if let Some(ix) = self.rugidx.as_mut() {
+            ix.set_dev(&d.mint, d.t0, d.feats[*DEV_I]);
+        }
         if self.is_f1() {
             // F1: fp's 81 engine inputs (this decision's) + the 16 fast inputs from the rug tracker as of now
             let (name, symbol) = self.coins.get(&d.mint).map(|c| (c.name.clone(), c.symbol.clone())).unwrap_or_default();
@@ -726,6 +768,7 @@ impl Trader {
         self.weather = (d.wx.0, d.wx.1, paused, d.wx.2);
         let raw = score.is_finite() && score >= cut;
         let want = raw && !paused;
+        let rug_p = match (raw, fast) { (true, Some(fi)) => self.rug_p(d, &fi, score, cut_q98), _ => None };
         let q98 = score.is_finite() && score >= cut_q98;
         let mint_s = b58(&d.mint);
         let live = self.armed(out).is_ok();
@@ -733,7 +776,14 @@ impl Trader {
         let mut why = None;
         if want {
             self.stats.wanted += 1;
-            match self.why_not(&d.mint, &mint_s, d.c_slot, live) {
+            let mut wn = self.why_not(&d.mint, &mint_s, d.c_slot, live);
+            if wn.is_none() && self.settings.rug_model {
+                wn = match rug_p {
+                    Some(p) => crate::rugmodel::veto(p, self.settings.rug_model_threshold),
+                    None => Some("rug model: not loaded (RUG_MODEL=1 needs models-live/rug.json)".into()),
+                };
+            }
+            match wn {
                 Some(w) => {
                     *self.stats.skipped.entry(w.split(':').next().unwrap_or("").to_string()).or_default() += 1;
                     let name = self.coins.get(&d.mint).map(|c| c.name.clone()).unwrap_or_default();
@@ -769,6 +819,8 @@ impl Trader {
                 v["f1_fast"] = json!(fast.map(|f| f.to_vec()));
                 v["fp_score"] = json!(d.scores[mi]);
                 v["fp_cut_q98"] = json!(d.cut[mi]);
+                v["rug_p"] = json!(rug_p);
+                v["rug_model_day"] = json!(self.rugm.as_ref().map(|m| m.model_day.clone()));
             }
             let _ = out.writer.send(ToWriter::Decision(v));
         }
@@ -2027,6 +2079,12 @@ impl Trader {
             "live": sum(false), "dry": sum(true), "session_net_live": self.session_net(false), "session_net_dry": self.session_net(true),
             "chain_pending": self.chain_wait.len(),
             "rug_memory": rug,
+            "rug_model": json!({"on": self.settings.rug_model, "threshold": self.settings.rug_model_threshold,
+                                "loaded": self.rugm.is_some(), "model_day": self.rugm.as_ref().map(|m| m.model_day.clone()),
+                                "sha256": self.rugm.as_ref().map(|m| m.sha256.clone()),
+                                "launches_indexed": self.rugidx.as_ref().map_or(0, |x| x.launches()),
+                                "history_wallets": self.rugidx.as_ref().map_or(0, |x| x.history),
+                                "vetoed": self.stats.skipped.get("rug model").copied().unwrap_or(0)}),
             "stats": self.stats,
             "latency_us": {"decision_line_to_signed": {"p50": pct(&self.lat_build, 0.5), "p90": pct(&self.lat_build, 0.9), "p99": pct(&self.lat_build, 0.99), "max": pct(&self.lat_build, 1.0), "n": self.lat_build.len()},
                            "on_decision_to_signed": {"p50": pct(&self.lat_sign, 0.5), "p99": pct(&self.lat_sign, 0.99), "max": pct(&self.lat_sign, 1.0)}},

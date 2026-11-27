@@ -104,6 +104,9 @@ struct Launch {
     e_price: Option<f64>,
     hole: bool,
     resolved: bool,
+    /// the last trade within the 120 s horizon after the entry, in execution order (the engine's time exit)
+    last_cand: Option<(f64, f64, f64)>,
+    time_done: bool,
 }
 
 /// A visible rug: a launch whose exit-rule result was below -40%.
@@ -248,7 +251,7 @@ impl FastMem {
     }
 
     /// engine.rs finalize: a launch is a gap launch when a feed hole overlaps [t0, t0 + 120]
-    fn gap(&self, ts: i64) -> bool {
+    pub fn gap(&self, ts: i64) -> bool {
         self.holes.iter().any(|&(a, b)| ts <= b && ts + HORIZON_S >= a)
     }
 
@@ -315,6 +318,10 @@ pub struct RugMem {
     /// every trigger (only filled with `record_exits`)
     pub exits: Vec<Exit>,
     pub record_exits: bool,
+    /// every result incl. time exits (the rug model's index; RUG model only): drained by the trader
+    pub results: Vec<Exit>,
+    pub keep_results: bool,
+    time_q: VecDeque<(i64, Key)>,
     pub rugs_total: u64,
     pub late_trades: u64,
     pub launches_total: u64,
@@ -346,8 +353,12 @@ impl RugMem {
             t0: c.ts, c_slot: c.slot, name: c.name.clone(), symbol: c.symbol.clone(), k_nm, k_sy, seen: FxHashSet::default(),
             open: Vec::new(), done_rel: None, prev_end: INITIAL_VTR as i64,
             entry: (INITIAL_VSR as f64, INITIAL_VTR as f64, DEFAULT_FEE), e_price: None, hole: false, resolved: false,
+            last_cand: None, time_done: false,
         });
         self.by_age.push_back((c.ts, c.mint));
+        if self.keep_results {
+            self.time_q.push_back((c.ts, c.mint));
+        }
     }
 
     pub fn on_trade(&mut self, t: &TradeEv) {
@@ -394,6 +405,8 @@ impl RugMem {
             let (_, m) = self.close_q.pop_front().unwrap();
             self.close_upto(&m, lim);
         }
+        let clock = self.clock;
+        self.settle(clock);
         while self.by_age.front().is_some_and(|x| x.0 + KEEP_LAUNCH_S < self.clock) {
             let (_, m) = self.by_age.pop_front().unwrap();
             self.launches.remove(&m);
@@ -415,11 +428,33 @@ impl RugMem {
         }
     }
 
+    /// Time exits (no trigger within 120 s) of launches with t0 + 122 <= now: visible at t0 + 2 + 120 (rug model only).
+    pub fn settle(&mut self, now: i64) {
+        while self.time_q.front().is_some_and(|x| x.0 + 2 + HORIZON_S <= now) {
+            let (t0, m) = self.time_q.pop_front().unwrap();
+            let Some(l) = self.launches.get_mut(&m) else { continue };
+            if l.t0 != t0 || l.resolved || l.time_done {
+                continue;
+            }
+            l.time_done = true;
+            let (e_vsr, e_vtr, e_fee) = l.entry;
+            let (x_vsr, x_vtr, x_fee) = l.last_cand.unwrap_or(l.entry);
+            let lamports = SIZE * 1e9 / (1.0 + e_fee / 1e4);
+            let tokens = e_vtr - e_vsr * e_vtr / (e_vsr + lamports);
+            let out = (x_vsr - x_vsr * x_vtr / (x_vtr + tokens)) * (1.0 - x_fee / 1e4) / 1e9;
+            let ret = (out - SIZE - TX - TX) / SIZE;
+            self.results.push(Exit { mint: m, t0, secs: HORIZON_S as f64, ret, why: 2, hole: l.hole });
+        }
+    }
+
     fn close_upto(&mut self, mint: &Key, lim: u64) {
         let Some(l) = self.launches.get_mut(mint) else { return };
         while !l.resolved && l.open.first().is_some_and(|s| l.c_slot + s.0 as u64 <= lim) {
             let (rel, v) = l.open.remove(0);
             if let Some(x) = close_slot(l, rel, &v, mint) {
+                if self.keep_results {
+                    self.results.push(x.0.clone());
+                }
                 if self.record_exits {
                     self.exits.push(x.0);
                 }
@@ -589,6 +624,7 @@ fn close_slot(l: &mut Launch, rel: u32, v: &[T], mint: &Key) -> Option<(Exit, Op
             continue;
         }
         let px = (x.vsr as f64 / x.vtr as f64) / e_price;
+        l.last_cand = Some((x.vsr as f64, x.vtr as f64, x.fee));
         if px >= TP {
             why = Some(0);
             break;

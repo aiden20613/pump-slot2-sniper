@@ -54,6 +54,7 @@ mod jup;
 mod pump;
 mod rpc;
 mod rugmem;
+mod rugmodel;
 mod sol;
 mod trader;
 
@@ -82,12 +83,13 @@ struct Args {
     state: Option<String>,
     models: Option<String>,
     f1_dir: Option<String>,
+    rug_dir: Option<String>,
     files: Vec<String>,
 }
 
 fn args() -> Args {
     let mut a = Args { cmd: "run".into(), env: PathBuf::from(cfg::ENV_FILE), catchup: true, mint: None, amount: None, shadow: None,
-                      out: None, rug_min: 10, fast: false, state: None, models: None, f1_dir: None, files: Vec::new() };
+                      out: None, rug_min: 10, fast: false, state: None, models: None, f1_dir: None, rug_dir: None, files: Vec::new() };
     let v: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
     while i < v.len() {
@@ -107,6 +109,7 @@ fn args() -> Args {
             "--state" => a.state = Some(val()),
             "--models" => a.models = Some(val()),
             "--f1-dir" => a.f1_dir = Some(val()),
+            "--rug-dir" => a.rug_dir = Some(val()),
             "rugmem-replay" | "f1-replay" => a.cmd = s.to_string(),
             "keygen" | "pubkey" | "fingerprint" | "config" | "run" => a.cmd = s.to_string(),
             "jup-sim" => {
@@ -333,6 +336,21 @@ fn run(a: &Args) -> anyhow::Result<()> {
             Ok(m) => tr.set_f1(m),
             Err(err) => tr.log(format!("ALERT: LIVE_MODEL=f1 but the F1 model in {f1_dir} is not loaded: {err:#} (no buys until it is)")),
         }
+        // the rug model (RUG_MODEL): its launch index always (rug_p logging), the 'new wallet' history, the model
+        tr.rug.keep_results = true;
+        let hist = match rugmodel::load_seen(&f1_dir) {
+            Ok(h) => h,
+            Err(err) => {
+                tr.log(format!("rug model: no wallet history ({err:#}): every wallet before the feed window counts as new"));
+                Default::default()
+            }
+        };
+        tr.rugidx = Some(rugmodel::RugIdx::with_history(hist));
+        match rugmodel::RugModel::load(&f1_dir) {
+            Ok(m) => tr.set_rug(m),
+            Err(err) => tr.log(format!("{}rug model in {f1_dir} not loaded: {err:#}{}", if tr.settings.rug_model { "ALERT: " } else { "" },
+                                       if tr.settings.rug_model { " (RUG_MODEL=1: no buys until it is)" } else { "" })),
+        }
     }
     tr.log(format!("aiden-live started: wallet {} ; {}", tr.wallet_b58, match tr.armed(&out) {
         Ok(()) => "ARMED (live sending)".to_string(),
@@ -341,6 +359,29 @@ fn run(a: &Args) -> anyhow::Result<()> {
     tr.meta_theta = read_theta(&models);
     tr.recover(&out);
 
+    // rug model hot-reload (rug.txt then rug.json; applied between feed lines)
+    let (rgtx, rgrx) = crossbeam_channel::bounded::<rugmodel::RugModel>(2);
+    if tr.is_f1() {
+        let dir = f1_dir.clone();
+        let mut seen = rugmodel::RugModel::mtime(&dir);
+        std::thread::Builder::new().name("rug-watch".into()).spawn(move || loop {
+            std::thread::sleep(Duration::from_secs(30));
+            let m = rugmodel::RugModel::mtime(&dir);
+            if m.is_some() && m != seen {
+                match rugmodel::RugModel::load(&dir) {
+                    Ok(x) => {
+                        seen = m;
+                        if rgtx.send(x).is_err() {
+                            return;
+                        }
+                    }
+                    Err(err) => eprintln!("rug model reload failed (keeping the current one, retrying): {err:#}"),
+                }
+            }
+        })?;
+    } else {
+        drop(rgtx);
+    }
     // F1 hot-reload (the nightly aiden-f1 installs f1.txt then f1.json; applied between feed lines)
     let (f1tx, f1rx) = crossbeam_channel::bounded::<f1::F1>(2);
     if tr.is_f1() {
@@ -413,7 +454,7 @@ fn run(a: &Args) -> anyhow::Result<()> {
             // the history before the warm state's end (the engine doesn't need it): the tracker only
             let t = Instant::now();
             let w = tr.settings.rug_memory_min as i64 * 60;
-            let n = tracker_history(&frames, from_us, end_us, &wallet, &mut tr.rug, w)?;
+            let n = tracker_history(&frames, from_us, end_us, &wallet, &mut tr.rug, w, tr.rugidx.as_mut())?;
             eprintln!("F1 fast inputs: {n} feed lines before the state's end read for the tracker's history ({:.1}s)", t.elapsed().as_secs_f64());
         }
         loop {
@@ -450,7 +491,7 @@ fn run(a: &Args) -> anyhow::Result<()> {
                         if in_tr || h.recv_us + rug_from_us >= wall_us {
                             evs.clear();
                             let slot = ev::read(l, &wallet, &mut evs);
-                            tr.rug_line(&evs, slot, false);
+                            tr.rug_line(&evs, slot, false, h.kind == line::Kind::Logs);
                             if !in_tr {
                                 evs.clear();
                             }
@@ -521,7 +562,7 @@ fn run(a: &Args) -> anyhow::Result<()> {
                 }
             }
             // the rug memory: after this line's decisions (its trades can't count for them: visible 2 s after the exit)
-            tr.rug_line(&evs, Some(h.slot), true);
+            tr.rug_line(&evs, Some(h.slot), true, h.kind == line::Kind::Logs);
             for x in evs.drain(..) {
                 if !matches!(x, ev::Ev::Create(_)) {
                     tr.on_ev(x, &out);
@@ -531,6 +572,9 @@ fn run(a: &Args) -> anyhow::Result<()> {
         });
         if let Ok(m) = f1rx.try_recv() {
             tr.set_f1(m);
+        }
+        if let Ok(m) = rgrx.try_recv() {
+            tr.set_rug(m);
         }
         if let Ok((ms, q, d)) = mrx.try_recv() {
             tr.log(format!("models reloaded: last day {} ; {} cutoff_q99 {:.6}", ms.last_day, engine::MODEL_NAMES[tr.settings.model_index().unwrap()], q[tr.settings.model_index().unwrap()]));
@@ -687,7 +731,8 @@ fn rug_replay(a: &Args) -> anyhow::Result<()> {
 
 /// Feeds the rug tracker the recorded lines with recv time in [from_us, end_us) from the relay files of the days
 /// before end_us's day (start-up history before the warm state's end; the engine doesn't see them). Returns lines fed.
-fn tracker_history(frames: &str, from_us: u64, end_us: u64, wallet: &[u8; 32], rug: &mut rugmem::RugMem, window_s: i64) -> anyhow::Result<u64> {
+fn tracker_history(frames: &str, from_us: u64, end_us: u64, wallet: &[u8; 32], rug: &mut rugmem::RugMem, window_s: i64,
+                   mut idx: Option<&mut rugmodel::RugIdx>) -> anyhow::Result<u64> {
     let from_s = (from_us / 1_000_000) as i64;
     let day = |ts: i64| {
         let (y, m, d) = civil(ts.div_euclid(86400));
@@ -713,10 +758,18 @@ fn tracker_history(frames: &str, from_us: u64, end_us: u64, wallet: &[u8; 32], r
                     for x in &evs {
                         rug.on_ev(x);
                     }
+                    if let Some(ix) = idx.as_deref_mut() {
+                        ix.on_line(&evs, h.kind == line::Kind::Logs);
+                    }
                     if let Some(s) = slot {
                         rug.advance(s, window_s);
                     }
                     rug.new.clear();
+                    for x in rug.results.drain(..) {
+                        if let Some(ix) = idx.as_deref_mut() {
+                            ix.on_result(&x.mint, x.t0, x.secs, x.ret, x.why);
+                        }
+                    }
                 }
             }
             true
@@ -745,7 +798,19 @@ fn f1_replay(a: &Args) -> anyhow::Result<()> {
     e.out = Some(etx);
     let mut rug = rugmem::RugMem::default();
     rug.fast = Some(Default::default());
-    let mut names: rustc_hash::FxHashMap<events::Key, (String, String)> = Default::default();
+    // --rug-dir: the rug model (rug.txt/json + rug_seen.bin) on every F1 pick, as aiden-live computes it
+    let rugm = match &a.rug_dir {
+        Some(d) => {
+            let m = rugmodel::RugModel::load(d)?;
+            eprintln!("rug model from {d}: model day {}, {} inputs", m.model_day, m.n_features);
+            rug.keep_results = true;
+            Some((m, rugmodel::RugIdx::with_history(rugmodel::load_seen(d)?)))
+        }
+        None => None,
+    };
+    let mut rugm = rugm;
+    let dev_i = engine::FEATURES.iter().position(|x| *x == "dev_sol").unwrap();
+    let mut names: rustc_hash::FxHashMap<events::Key, (String, String, events::Key)> = Default::default();
     let mut evs: Vec<ev::Ev> = Vec::with_capacity(16);
     let wallet = [0u8; 32];
     let (mut pre, mut lines, mut n) = (0u64, 0u64, 0u64);
@@ -761,10 +826,18 @@ fn f1_replay(a: &Args) -> anyhow::Result<()> {
                 for x in &evs {
                     rug.on_ev(x);
                 }
+                if let Some((_, ix)) = rugm.as_mut() {
+                    ix.on_line(&evs, h.kind == line::Kind::Logs);
+                }
                 if let Some(s) = slot {
                     rug.advance(s, 600);
                 }
                 rug.new.clear();
+                for x in rug.results.drain(..) {
+                    if let Some((_, ix)) = rugm.as_mut() {
+                        ix.on_result(&x.mint, x.t0, x.secs, x.ret, x.why);
+                    }
+                }
                 return true;
             }
             lines += 1;
@@ -772,18 +845,33 @@ fn f1_replay(a: &Args) -> anyhow::Result<()> {
             for x in evs.iter() {
                 if let ev::Ev::Create(c) = x {
                     if c.in_scope {
-                        names.entry(c.mint).or_insert_with(|| (c.name.clone(), c.symbol.clone()));
+                        names.entry(c.mint).or_insert_with(|| (c.name.clone(), c.symbol.clone(), c.creator));
                     }
                 }
             }
             e.on_line(l, Instant::now());
             while let Ok(x) = erx.try_recv() {
                 if let out::Out::Decision(d) = x {
-                    let (name, symbol) = names.get(&d.mint).cloned().unwrap_or_default();
+                    let (name, symbol, creator) = names.get(&d.mint).cloned().unwrap_or_default();
                     let fast = rug.fast_inputs(&d.mint, d.t0, &name, &symbol).unwrap();
                     let s = m.score(&d.feats, &fast);
                     n += 1;
-                    let _ = writeln!(o, "{}", json!({"mint": events::b58(&d.mint), "t0": d.t0, "c_slot": d.c_slot, "trig_slot": d.trig_slot,
+                    let mut rj = serde_json::Value::Null;
+                    if let Some((rm, ix)) = rugm.as_mut() {
+                        ix.set_dev(&d.mint, d.t0, d.feats[dev_i]);
+                        if s >= m.cutoff {
+                            rug.settle(d.t0);
+                            for x in rug.results.drain(..) {
+                                ix.on_result(&x.mint, x.t0, x.secs, x.ret, x.why);
+                            }
+                            let fm = rug.fast.as_ref();
+                            let gap = |ts: i64| fm.is_some_and(|f| f.gap(ts));
+                            let inp = ix.inputs(&d.mint, d.t0, &name, &symbol, &creator, d.feats[dev_i], &gap);
+                            let p = rm.p(&d.feats, &fast, s, s - m.cutoff, &inp);
+                            rj = json!({"p": p, "inputs": inp.to_vec()});
+                        }
+                    }
+                    let _ = writeln!(o, "{}", json!({"rug": rj,"mint": events::b58(&d.mint), "t0": d.t0, "c_slot": d.c_slot, "trig_slot": d.trig_slot,
                         "immediate": d.immediate, "k_nm": fi(&name), "k_sy": fi(&symbol), "fast": fast.to_vec(), "feats": d.feats.to_vec(),
                         "score": s, "cut": m.cutoff, "cut_q99": m.cutoff_q99, "model_day": m.model_day,
                         "fp_score": d.scores[engine::MODEL_NAMES.iter().position(|x| *x == "fp").unwrap()]}));
@@ -792,8 +880,16 @@ fn f1_replay(a: &Args) -> anyhow::Result<()> {
             for x in &evs {
                 rug.on_ev(x);
             }
+            if let Some((_, ix)) = rugm.as_mut() {
+                ix.on_line(&evs, h.kind == line::Kind::Logs);
+            }
             rug.advance(h.slot, 600);
             rug.new.clear();
+            for x in rug.results.drain(..) {
+                if let Some((_, ix)) = rugm.as_mut() {
+                    ix.on_result(&x.mint, x.t0, x.secs, x.ret, x.why);
+                }
+            }
             true
         })?;
         eprintln!("{f}: {pre} history lines, {lines} lines, {n} decisions, {} rugs, fast: {} launches ({} re-created)", rug.rugs_total,

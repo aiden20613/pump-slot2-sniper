@@ -64,6 +64,19 @@ pub struct Settings {
     pub size_tier_edges: String,
     #[serde(skip_serializing_if = "is_default_mult")]
     pub size_tier_mult: String,
+    /// the rug-factory model veto (research/rugmodel 'full', learner/rug_daily.py): skip an F1 pick when P(rug) >=
+    /// RUG_MODEL_THRESHOLD. Needs LIVE_MODEL=f1. Not serialized at its defaults (off, 0.3): the fingerprint is unchanged.
+    #[serde(skip_serializing_if = "is_false")]
+    pub rug_model: bool,
+    #[serde(skip_serializing_if = "is_default_rug_thr")]
+    pub rug_model_threshold: f64,
+}
+
+fn is_false(b: &bool) -> bool {
+    !*b
+}
+fn is_default_rug_thr(x: &f64) -> bool {
+    *x == 0.3
 }
 
 pub const DEFAULT_TIER_EDGES: &str = "0.0065,0.0155,0.0292,0.0549";
@@ -114,6 +127,8 @@ impl Default for Settings {
             size_mode: "flat".into(),
             size_tier_edges: DEFAULT_TIER_EDGES.into(),
             size_tier_mult: DEFAULT_TIER_MULT.into(),
+            rug_model: false,
+            rug_model_threshold: 0.3,
         }
     }
 }
@@ -226,7 +241,7 @@ impl Default for Options {
 }
 
 /// .env key -> (section, field). `s`: Settings, `o`: Options.
-const KEYS: [(&str, char, &str); 48] = [
+const KEYS: [(&str, char, &str); 50] = [
     ("LIVE_MODEL", 's', "model"),
     ("LIVE_RULE", 's', "rule"),
     ("SIZE_SOL", 's', "size_sol"),
@@ -257,6 +272,8 @@ const KEYS: [(&str, char, &str); 48] = [
     ("WEATHER_PAUSE", 's', "weather_pause"),
     ("WEATHER_THETA", 's', "weather_theta"),
     ("RUG_MEMORY_MIN", 's', "rug_memory_min"),
+    ("RUG_MODEL", 's', "rug_model"),
+    ("RUG_MODEL_THRESHOLD", 's', "rug_model_threshold"),
     ("LIVE_SEND", 'o', "live_send"),
     ("RPC_URL", 'o', "rpc_url"),
     ("SENDER_URL", 'o', "sender_url"),
@@ -395,6 +412,9 @@ pub fn load(env: &Path) -> anyhow::Result<Config> {
     }
     let pairs = parse_env(&std::fs::read_to_string(env)?)?;
     let mut s = serde_json::to_value(Settings::default())?;
+    // fields left out of the serialized defaults: typed defaults so `set` parses their values
+    s["rug_model"] = serde_json::json!(false);
+    s["rug_model_threshold"] = serde_json::json!(0.3);
     let mut o = serde_json::to_value(Options::default())?;
     let mut files: std::collections::HashMap<&str, String> = FILE_KEYS.iter().map(|(k, d)| (*k, d.to_string())).collect();
     for (k, v) in &pairs {
@@ -419,6 +439,12 @@ pub fn load(env: &Path) -> anyhow::Result<Config> {
     }
     if settings.rug_memory_min > 24 * 60 {
         anyhow::bail!("RUG_MEMORY_MIN={}: minutes, 0 (off) .. 1440", settings.rug_memory_min);
+    }
+    if settings.rug_model && settings.model != "f1" {
+        anyhow::bail!("RUG_MODEL=1 needs LIVE_MODEL=f1 (its inputs include the F1 score)");
+    }
+    if !(settings.rug_model_threshold > 0.0 && settings.rug_model_threshold <= 1.0) {
+        anyhow::bail!("RUG_MODEL_THRESHOLD={}: a probability in (0, 1]", settings.rug_model_threshold);
     }
     if settings.size_mode != "flat" && settings.size_mode != "tiers" {
         anyhow::bail!("SIZE_MODE must be flat or tiers, not {}", settings.size_mode);
@@ -478,6 +504,8 @@ pub fn describe(c: &Config) -> String {
     s["size_mode"] = serde_json::json!(c.settings.size_mode);
     s["size_tier_edges"] = serde_json::json!(c.settings.size_tier_edges);
     s["size_tier_mult"] = serde_json::json!(c.settings.size_tier_mult);
+    s["rug_model"] = serde_json::json!(c.settings.rug_model);
+    s["rug_model_threshold"] = serde_json::json!(c.settings.rug_model_threshold);
     let o = serde_json::to_value(&c.opts).unwrap_or_default();
     let mut lines = Vec::new();
     for (k, sec, f) in KEYS.iter() {
@@ -650,6 +678,12 @@ mod tests {
         // the three SIZE_* tier fields are not serialized at their defaults: an existing flat .env keeps its session
         let v = serde_json::to_value(super::Settings::default()).unwrap();
         assert!(v.get("size_mode").is_none() && v.get("size_tier_edges").is_none() && v.get("size_tier_mult").is_none());
+        assert!(v.get("rug_model").is_none() && v.get("rug_model_threshold").is_none());
+        let base = super::Settings::default().fingerprint();
+        let on = super::Settings { rug_model: true, ..Default::default() };
+        assert_ne!(on.fingerprint(), base);
+        let thr = super::Settings { rug_model_threshold: 0.25, ..Default::default() };
+        assert_ne!(thr.fingerprint(), base);
     }
 
     #[test]
@@ -657,7 +691,7 @@ mod tests {
         let s = serde_json::to_value(super::Settings::default()).unwrap();
         let o = serde_json::to_value(super::Options::default()).unwrap();
         let mut s = s;
-        for k in ["size_mode", "size_tier_edges", "size_tier_mult"] {
+        for k in ["size_mode", "size_tier_edges", "size_tier_mult", "rug_model", "rug_model_threshold"] {
             s[k] = serde_json::json!("");
         }
         for f in s.as_object().unwrap().keys() {
