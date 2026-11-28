@@ -7,6 +7,7 @@
 //                                                                        complete; pm2 also runs it once right away
 //   pm2 start /root/aiden-bot/ecosystem.config.js --only aiden-f1       nightly F1 model for aiden-live (learner/f1_daily.sh) at
 //                                                                        18:42 server time, after aiden-export (it waits for it)
+//   pm2 start /root/aiden-bot/ecosystem.config.js --only aiden-rugrec   log-only launch recorder (rugrec/README.md)
 //   pm2 logs aiden-paper | pm2 stop aiden-paper aiden-export | pm2 delete aiden-paper aiden-export
 // Under daylight saving (CDT) 18:40 is 23:40 UTC: daily.py then waits until 00:40 UTC by itself.
 const ROOT = "/root/aiden-bot";
@@ -92,6 +93,23 @@ module.exports = {
       kill_timeout: 5000,
       out_file: `${ROOT}/logs/aiden-live.log`,
       error_file: `${ROOT}/logs/aiden-live.err.log`,
+      time: true,
+    },
+    {
+      // LOG-ONLY research recorder (rugrec/recorder.py, see rugrec/README.md): metadata + image hashes of every launch, creator
+      // funding and early token moves of busy launches, via the FREE Helius keys secrets/helius_free2+3 only. No trading, no
+      // wallet. Reads pump-feed's socket as one more ordinary (non-live, written-last) client. Small caps: half a core, 1 GB.
+      name: "aiden-rugrec",
+      cwd: ROOT,
+      script: "/usr/bin/systemd-run",
+      args: ["--scope", "--quiet", "-p", "CPUQuota=50%", "-p", "MemoryMax=1G", "/usr/bin/nice", "-n", "19",
+             `${ROOT}/.venv-rugrec/bin/python`, `${ROOT}/rugrec/recorder.py`],
+      interpreter: "none",
+      autorestart: true,
+      restart_delay: 10000,
+      kill_timeout: 3000,
+      out_file: `${ROOT}/logs/aiden-rugrec.log`,
+      error_file: `${ROOT}/logs/aiden-rugrec.log`,
       time: true,
     },
   ],

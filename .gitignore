@@ -18,6 +18,8 @@ target-*/
 # --- data, logs, generated models (big; rebuilt by the pipeline) ---
 data/
 data-live/
+data-rugrec/
+.venv*/
 logs/
 pipeline/
 pipeline-*/
