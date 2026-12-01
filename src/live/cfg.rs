@@ -70,6 +70,13 @@ pub struct Settings {
     pub rug_model: bool,
     #[serde(skip_serializing_if = "is_default_rug_thr")]
     pub rug_model_threshold: f64,
+    /// the factory detector veto (research/factory det.py busy_full, learner/fac_daily.py): skip an F1 pick when
+    /// P(factory rug) >= FAC_MODEL_THRESHOLD. Needs LIVE_MODEL=f1; independent of RUG_MODEL. Not serialized at its
+    /// defaults (off, 0.3): the fingerprint is unchanged.
+    #[serde(skip_serializing_if = "is_false")]
+    pub fac_model: bool,
+    #[serde(skip_serializing_if = "is_default_rug_thr")]
+    pub fac_model_threshold: f64,
 }
 
 fn is_false(b: &bool) -> bool {
@@ -129,6 +136,8 @@ impl Default for Settings {
             size_tier_mult: DEFAULT_TIER_MULT.into(),
             rug_model: false,
             rug_model_threshold: 0.3,
+            fac_model: false,
+            fac_model_threshold: 0.3,
         }
     }
 }
@@ -241,7 +250,7 @@ impl Default for Options {
 }
 
 /// .env key -> (section, field). `s`: Settings, `o`: Options.
-const KEYS: [(&str, char, &str); 50] = [
+const KEYS: [(&str, char, &str); 52] = [
     ("LIVE_MODEL", 's', "model"),
     ("LIVE_RULE", 's', "rule"),
     ("SIZE_SOL", 's', "size_sol"),
@@ -274,6 +283,8 @@ const KEYS: [(&str, char, &str); 50] = [
     ("RUG_MEMORY_MIN", 's', "rug_memory_min"),
     ("RUG_MODEL", 's', "rug_model"),
     ("RUG_MODEL_THRESHOLD", 's', "rug_model_threshold"),
+    ("FAC_MODEL", 's', "fac_model"),
+    ("FAC_MODEL_THRESHOLD", 's', "fac_model_threshold"),
     ("LIVE_SEND", 'o', "live_send"),
     ("RPC_URL", 'o', "rpc_url"),
     ("SENDER_URL", 'o', "sender_url"),
@@ -415,6 +426,8 @@ pub fn load(env: &Path) -> anyhow::Result<Config> {
     // fields left out of the serialized defaults: typed defaults so `set` parses their values
     s["rug_model"] = serde_json::json!(false);
     s["rug_model_threshold"] = serde_json::json!(0.3);
+    s["fac_model"] = serde_json::json!(false);
+    s["fac_model_threshold"] = serde_json::json!(0.3);
     let mut o = serde_json::to_value(Options::default())?;
     let mut files: std::collections::HashMap<&str, String> = FILE_KEYS.iter().map(|(k, d)| (*k, d.to_string())).collect();
     for (k, v) in &pairs {
@@ -445,6 +458,12 @@ pub fn load(env: &Path) -> anyhow::Result<Config> {
     }
     if !(settings.rug_model_threshold > 0.0 && settings.rug_model_threshold <= 1.0) {
         anyhow::bail!("RUG_MODEL_THRESHOLD={}: a probability in (0, 1]", settings.rug_model_threshold);
+    }
+    if settings.fac_model && settings.model != "f1" {
+        anyhow::bail!("FAC_MODEL=1 needs LIVE_MODEL=f1 (its inputs include the F1 score)");
+    }
+    if !(settings.fac_model_threshold > 0.0 && settings.fac_model_threshold <= 1.0) {
+        anyhow::bail!("FAC_MODEL_THRESHOLD={}: a probability in (0, 1]", settings.fac_model_threshold);
     }
     if settings.size_mode != "flat" && settings.size_mode != "tiers" {
         anyhow::bail!("SIZE_MODE must be flat or tiers, not {}", settings.size_mode);
@@ -506,6 +525,8 @@ pub fn describe(c: &Config) -> String {
     s["size_tier_mult"] = serde_json::json!(c.settings.size_tier_mult);
     s["rug_model"] = serde_json::json!(c.settings.rug_model);
     s["rug_model_threshold"] = serde_json::json!(c.settings.rug_model_threshold);
+    s["fac_model"] = serde_json::json!(c.settings.fac_model);
+    s["fac_model_threshold"] = serde_json::json!(c.settings.fac_model_threshold);
     let o = serde_json::to_value(&c.opts).unwrap_or_default();
     let mut lines = Vec::new();
     for (k, sec, f) in KEYS.iter() {
@@ -684,6 +705,17 @@ mod tests {
         assert_ne!(on.fingerprint(), base);
         let thr = super::Settings { rug_model_threshold: 0.25, ..Default::default() };
         assert_ne!(thr.fingerprint(), base);
+        // the factory detector: off / 0.3 leave the fingerprint unchanged, on or another threshold change it
+        assert!(v.get("fac_model").is_none() && v.get("fac_model_threshold").is_none());
+        let off = super::Settings { fac_model: false, fac_model_threshold: 0.3, ..Default::default() };
+        assert_eq!(off.fingerprint(), base);
+        let fon = super::Settings { fac_model: true, ..Default::default() };
+        assert_ne!(fon.fingerprint(), base);
+        assert_ne!(fon.fingerprint(), on.fingerprint());
+        let both = super::Settings { fac_model: true, rug_model: true, ..Default::default() };
+        assert_ne!(both.fingerprint(), fon.fingerprint());
+        let fthr = super::Settings { fac_model_threshold: 0.25, ..Default::default() };
+        assert_ne!(fthr.fingerprint(), base);
     }
 
     #[test]
@@ -691,7 +723,7 @@ mod tests {
         let s = serde_json::to_value(super::Settings::default()).unwrap();
         let o = serde_json::to_value(super::Options::default()).unwrap();
         let mut s = s;
-        for k in ["size_mode", "size_tier_edges", "size_tier_mult", "rug_model", "rug_model_threshold"] {
+        for k in ["size_mode", "size_tier_edges", "size_tier_mult", "rug_model", "rug_model_threshold", "fac_model", "fac_model_threshold"] {
             s[k] = serde_json::json!("");
         }
         for f in s.as_object().unwrap().keys() {

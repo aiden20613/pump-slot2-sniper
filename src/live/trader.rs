@@ -302,6 +302,9 @@ pub struct Trader {
     /// LIVE_MODEL=f1: the rug model's launch index (always, for rug_p logging) and model (rug.txt/json, hot-reloaded)
     pub rugidx: Option<crate::rugmodel::RugIdx>,
     pub rugm: Option<crate::rugmodel::RugModel>,
+    /// LIVE_MODEL=f1: the factory detector's index (always, for fac_p logging) and model (fac.txt/json/state, hot-reloaded)
+    pub facidx: Option<crate::facmodel::FacIdx>,
+    pub facm: Option<crate::facmodel::FacModel>,
 }
 
 fn pct(v: &[f32], q: f64) -> Option<f64> {
@@ -385,6 +388,8 @@ impl Trader {
             f1: None,
             rugidx: None,
             rugm: None,
+            facidx: None,
+            facm: None,
             f1_missing_logged: false,
         }
     }
@@ -408,6 +413,38 @@ impl Trader {
                          m.model_day, m.trading_day, m.n_features, m.train_rows, self.settings.rug_model_threshold,
                          if self.settings.rug_model { "ON" } else { "OFF: logged only" }, &m.sha256[..12]));
         self.rugm = Some(m);
+    }
+
+    /// A (re)loaded factory model and its history state (between feed lines).
+    pub fn set_fac(&mut self, m: crate::facmodel::FacModel, st: crate::facmodel::FacState) {
+        let (w, p, t) = st.sizes();
+        let gap = self.facidx.as_ref().and_then(|x| x.first_ts()).is_some_and(|f| f > st.until + 300);
+        if let Some(ix) = self.facidx.as_mut() {
+            ix.set_state(st, &m.programs);
+        }
+        self.log(format!("factory model loaded: model day {} (trading day {}), {} inputs, trained on {} rows, veto P >= {:.2} ({}), \
+                          history to {} ({w} wallets, {p} wallet pairs, {t} launches still to show){}, sha256 {}…",
+                         m.model_day, m.trading_day, m.n_features, m.train_rows, self.settings.fac_model_threshold,
+                         if self.settings.fac_model { "ON" } else { "OFF: logged only" }, m.state_until,
+                         if gap { " WARNING: the feed index starts after the history's end (inputs miss the launches between)" } else { "" },
+                         &m.sha256[..12]));
+        self.facm = Some(m);
+    }
+
+    /// The factory index: a feed line (every line, after its decisions).
+    pub fn fac_line(&mut self, l: &[u8], h: &crate::line::Line, evs: &[Ev]) {
+        if let Some(ix) = self.facidx.as_mut() {
+            ix.on_line(l, h, evs);
+        }
+    }
+
+    /// P(factory) of an F1 pick (None: no factory model / index).
+    pub fn fac_p(&mut self, d: &DecisionRec, fast: &[f64; 16], score: f64, cut_q98: f64) -> Option<f64> {
+        let (name, symbol, creator) = self.coins.get(&d.mint).map(|c| (c.name.clone(), c.symbol.clone(), c.creator)).unwrap_or_default();
+        let m = self.facm.as_ref()?;
+        let ix = self.facidx.as_mut()?;
+        let x = ix.inputs(&d.mint, d.t0, &name, &symbol, &creator, d.feats[*DEV_I]);
+        Some(m.p(&d.feats, fast, score, score - cut_q98, &x))
     }
 
     pub fn log(&mut self, msg: impl Into<String>) {
@@ -769,6 +806,13 @@ impl Trader {
         let raw = score.is_finite() && score >= cut;
         let want = raw && !paused;
         let rug_p = match (raw, fast) { (true, Some(fi)) => self.rug_p(d, &fi, score, cut_q98), _ => None };
+        // the factory detector: before the buy only when it can veto it (FAC_MODEL=1); else logged after (same value)
+        let mut fac_p = None;
+        let mut fac_done = false;
+        if self.settings.fac_model {
+            fac_p = match (raw, fast) { (true, Some(fi)) => self.fac_p(d, &fi, score, cut_q98), _ => None };
+            fac_done = true;
+        }
         let q98 = score.is_finite() && score >= cut_q98;
         let mint_s = b58(&d.mint);
         let live = self.armed(out).is_ok();
@@ -781,6 +825,12 @@ impl Trader {
                 wn = match rug_p {
                     Some(p) => crate::rugmodel::veto(p, self.settings.rug_model_threshold),
                     None => Some("rug model: not loaded (RUG_MODEL=1 needs models-live/rug.json)".into()),
+                };
+            }
+            if wn.is_none() && self.settings.fac_model {
+                wn = match fac_p {
+                    Some(p) => crate::facmodel::veto(p, self.settings.fac_model_threshold),
+                    None => Some("factory model: not loaded (FAC_MODEL=1 needs models-live/fac.json)".into()),
                 };
             }
             match wn {
@@ -808,6 +858,9 @@ impl Trader {
                 action = "probe".into();
             }
         }
+        if !fac_done {
+            fac_p = match (raw, fast) { (true, Some(fi)) => self.fac_p(d, &fi, score, cut_q98), _ => None };
+        }
         if raw || q98 || action != "none" || want {
             let mut v = json!({
                 "at": now(), "mint": mint_s, "t0": d.t0, "c_slot": d.c_slot, "trig_slot": d.trig_slot, "model": self.settings.model,
@@ -821,6 +874,8 @@ impl Trader {
                 v["fp_cut_q98"] = json!(d.cut[mi]);
                 v["rug_p"] = json!(rug_p);
                 v["rug_model_day"] = json!(self.rugm.as_ref().map(|m| m.model_day.clone()));
+                v["fac_p"] = json!(fac_p);
+                v["fac_model_day"] = json!(self.facm.as_ref().map(|m| m.model_day.clone()));
             }
             let _ = out.writer.send(ToWriter::Decision(v));
         }
@@ -2085,6 +2140,12 @@ impl Trader {
                                 "launches_indexed": self.rugidx.as_ref().map_or(0, |x| x.launches()),
                                 "history_wallets": self.rugidx.as_ref().map_or(0, |x| x.history),
                                 "vetoed": self.stats.skipped.get("rug model").copied().unwrap_or(0)}),
+            "fac_model": json!({"on": self.settings.fac_model, "threshold": self.settings.fac_model_threshold,
+                                "loaded": self.facm.is_some(), "model_day": self.facm.as_ref().map(|m| m.model_day.clone()),
+                                "trading_day": self.facm.as_ref().map(|m| m.trading_day.clone()),
+                                "sha256": self.facm.as_ref().map(|m| m.sha256.clone()),
+                                "index": self.facidx.as_ref().map(|x| x.sizes()),
+                                "vetoed": self.stats.skipped.get("factory model").copied().unwrap_or(0)}),
             "stats": self.stats,
             "latency_us": {"decision_line_to_signed": {"p50": pct(&self.lat_build, 0.5), "p90": pct(&self.lat_build, 0.9), "p99": pct(&self.lat_build, 0.99), "max": pct(&self.lat_build, 1.0), "n": self.lat_build.len()},
                            "on_decision_to_signed": {"p50": pct(&self.lat_sign, 0.5), "p99": pct(&self.lat_sign, 0.99), "max": pct(&self.lat_sign, 1.0)}},

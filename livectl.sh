@@ -86,6 +86,11 @@ print(f"rule: {st['model']} {st['rule']} size {st['size_sol']} SOL{(' x ' + st.g
 f1 = s.get("f1")
 if st["model"] == "f1":
     print(f"F1 model: {'model day ' + str(f1.get('model_day')) + ' (trading day ' + str(f1.get('trading_day')) + '), cutoff q98 ' + format(f1.get('cutoff_q98'), '.6f') + ', ' + str(f1.get('inputs')) + ' inputs, ' + str(f1.get('fast_launches_followed')) + ' launches in the fast-input history' if f1 and f1.get('loaded') else 'NOT LOADED (no buys): ' + str((f1 or {}).get('dir'))}")
+fm = s.get("fac_model")
+if st["model"] == "f1" and fm is not None:
+    print(f"factory model: {'ON' if fm.get('on') else 'OFF (P logged only)'}, threshold {fm.get('threshold')}, "
+          + (f"model day {fm.get('model_day')} (trading day {fm.get('trading_day')}), vetoed {fm.get('vetoed', 0)}" if fm.get('loaded')
+             else 'NOT LOADED' + (' (FAC_MODEL=1: no buys)' if fm.get('on') else '')))
 print(f"session: {'ON since ' + time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(s['session']['started'])) if s.get('session') else 'none (' + s.get('session_error', '') + ')'}")
 print(f"buys paused: {s.get('paused') or 'no'}   KILL: {'YES' if s.get('kill') else 'no'}   breaker: session loss live {s['session_net_live']:+.4f} / max -{st['max_session_loss_sol']} SOL"
       + (f"   dry breaker: {s['dry_paused']}" if s.get("dry_paused") else ""))

@@ -7,6 +7,7 @@
 //                                                                        complete; pm2 also runs it once right away
 //   pm2 start /root/aiden-bot/ecosystem.config.js --only aiden-f1       nightly F1 model for aiden-live (learner/f1_daily.sh) at
 //                                                                        18:42 server time, after aiden-export (it waits for it)
+//   pm2 start /root/aiden-bot/ecosystem.config.js --only aiden-fac      nightly factory detector (learner/fac_daily.sh) at 18:52
 //   pm2 start /root/aiden-bot/ecosystem.config.js --only aiden-rugrec   log-only launch recorder (rugrec/README.md)
 //   pm2 logs aiden-paper | pm2 stop aiden-paper aiden-export | pm2 delete aiden-paper aiden-export
 // Under daylight saving (CDT) 18:40 is 23:40 UTC: daily.py then waits until 00:40 UTC by itself.
@@ -75,6 +76,22 @@ module.exports = {
       env: { OMP_NUM_THREADS: "4" },
       out_file: `${ROOT}/logs/aiden-rug.log`,
       error_file: `${ROOT}/logs/aiden-rug.err.log`,
+      time: true,
+    },
+    {
+      // Nightly factory detector (learner/fac_daily.sh) for aiden-live FAC_MODEL=1 (and its fac_p shadow log): after aiden-f1
+      // and aiden-rug, same caps. Incremental relay extraction into pipeline-fac/cache (~6 min, peak ~4.8 GB).
+      name: "aiden-fac",
+      cwd: ROOT,
+      script: "/usr/bin/systemd-run",
+      args: ["--scope", "--quiet", "-p", "CPUQuota=400%", "-p", "MemoryMax=8G", "/usr/bin/nice", "-n", "19",
+             "/bin/bash", `${ROOT}/learner/fac_daily.sh`],
+      interpreter: "none",
+      cron_restart: "52 18 * * *",
+      autorestart: false,
+      env: { OMP_NUM_THREADS: "4" },
+      out_file: `${ROOT}/logs/aiden-fac.log`,
+      error_file: `${ROOT}/logs/aiden-fac.err.log`,
       time: true,
     },
     {

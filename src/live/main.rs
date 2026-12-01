@@ -20,6 +20,10 @@
 //!                              tracker (as the start-up history), then per line: the engine's decisions, each scored
 //!                              by F1 on its 81 inputs + the tracker's 16 fast inputs, then the tracker. One JSON line per
 //!                              decision (inputs, fast inputs, F1 score, cutoff): the parity check vs learner/f1_daily.py
+//!     [--rug-dir DIR]          + the rug model's P(rug) and 59 inputs per F1 pick ("rug")
+//!     [--fac-dir DIR]          + the factory detector's P and 61 inputs per F1 pick ("fac": fac.txt/json + fac_state.bin
+//!                              of DIR; the history before the state's end comes from the state, lines before the
+//!                              engine state's end feed its index as the start-up history)
 //!
 //! ALL configuration comes from /root/aiden-bot/.env (root-owned, mode 600; see .env.example): `--env FILE` names
 //! another file (tests); `--no-catchup` skips the catch-up from the recordings.
@@ -49,6 +53,8 @@ mod textnorm;
 mod cfg;
 mod ev;
 mod f1;
+mod fac_ties;
+mod facmodel;
 mod fold_table;
 mod jup;
 mod pump;
@@ -84,12 +90,13 @@ struct Args {
     models: Option<String>,
     f1_dir: Option<String>,
     rug_dir: Option<String>,
+    fac_dir: Option<String>,
     files: Vec<String>,
 }
 
 fn args() -> Args {
     let mut a = Args { cmd: "run".into(), env: PathBuf::from(cfg::ENV_FILE), catchup: true, mint: None, amount: None, shadow: None,
-                      out: None, rug_min: 10, fast: false, state: None, models: None, f1_dir: None, rug_dir: None, files: Vec::new() };
+                      out: None, rug_min: 10, fast: false, state: None, models: None, f1_dir: None, rug_dir: None, fac_dir: None, files: Vec::new() };
     let v: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
     while i < v.len() {
@@ -110,6 +117,7 @@ fn args() -> Args {
             "--models" => a.models = Some(val()),
             "--f1-dir" => a.f1_dir = Some(val()),
             "--rug-dir" => a.rug_dir = Some(val()),
+            "--fac-dir" => a.fac_dir = Some(val()),
             "rugmem-replay" | "f1-replay" => a.cmd = s.to_string(),
             "keygen" | "pubkey" | "fingerprint" | "config" | "run" => a.cmd = s.to_string(),
             "jup-sim" => {
@@ -351,6 +359,13 @@ fn run(a: &Args) -> anyhow::Result<()> {
             Err(err) => tr.log(format!("{}rug model in {f1_dir} not loaded: {err:#}{}", if tr.settings.rug_model { "ALERT: " } else { "" },
                                        if tr.settings.rug_model { " (RUG_MODEL=1: no buys until it is)" } else { "" })),
         }
+        // the factory detector (FAC_MODEL): its index always (fac_p logging), the model + history state
+        tr.facidx = Some(facmodel::FacIdx::default());
+        match facmodel::FacModel::load(&f1_dir) {
+            Ok((m, st)) => tr.set_fac(m, st),
+            Err(err) => tr.log(format!("{}factory model in {f1_dir} not loaded: {err:#}{}", if tr.settings.fac_model { "ALERT: " } else { "" },
+                                       if tr.settings.fac_model { " (FAC_MODEL=1: no buys until it is)" } else { "" })),
+        }
     }
     tr.log(format!("aiden-live started: wallet {} ; {}", tr.wallet_b58, match tr.armed(&out) {
         Ok(()) => "ARMED (live sending)".to_string(),
@@ -381,6 +396,29 @@ fn run(a: &Args) -> anyhow::Result<()> {
         })?;
     } else {
         drop(rgtx);
+    }
+    // factory model hot-reload (fac_state.bin, fac.txt, then fac.json; sha-checked; applied between feed lines)
+    let (fctx, fcrx) = crossbeam_channel::bounded::<(facmodel::FacModel, facmodel::FacState)>(1);
+    if tr.is_f1() {
+        let dir = f1_dir.clone();
+        let mut seen = facmodel::FacModel::mtime(&dir);
+        std::thread::Builder::new().name("fac-watch".into()).spawn(move || loop {
+            std::thread::sleep(Duration::from_secs(30));
+            let m = facmodel::FacModel::mtime(&dir);
+            if m.is_some() && m != seen {
+                match facmodel::FacModel::load(&dir) {
+                    Ok(x) => {
+                        seen = m;
+                        if fctx.send(x).is_err() {
+                            return;
+                        }
+                    }
+                    Err(err) => eprintln!("factory model reload failed (keeping the current one, retrying): {err:#}"),
+                }
+            }
+        })?;
+    } else {
+        drop(fctx);
     }
     // F1 hot-reload (the nightly aiden-f1 installs f1.txt then f1.json; applied between feed lines)
     let (f1tx, f1rx) = crossbeam_channel::bounded::<f1::F1>(2);
@@ -450,12 +488,20 @@ fn run(a: &Args) -> anyhow::Result<()> {
         // the rug tracker's history: the rug memory's window + 3 min; with F1 its fast inputs' 6 h (+ 15 min)
         let rug_from_us = if tr.is_f1() { (6 * 3600 + 900) * 1_000_000 } else { (tr.settings.rug_memory_min.max(10) * 60 + 180) * 1_000_000 };
         let (from_us, end_us) = (wall_us.saturating_sub(rug_from_us), end_ts as u64 * 1_000_000);
-        if tr.rug.fast.is_some() && from_us < end_us {
-            // the history before the warm state's end (the engine doesn't need it): the tracker only
+        // the factory index: from its history state's end (counted live from there) and its 6 h windows, at most 30 h
+        let fac_from_us = if tr.facidx.is_some() {
+            let until = tr.facm.as_ref().map(|m| m.state_until);
+            facmodel::FacIdx::warm_from(until, (wall_us / 1_000_000) as i64).max(0) as u64 * 1_000_000
+        } else {
+            u64::MAX
+        };
+        if tr.rug.fast.is_some() && from_us.min(fac_from_us) < end_us {
+            // the history before the warm state's end (the engine doesn't need it): the trackers only
             let t = Instant::now();
             let w = tr.settings.rug_memory_min as i64 * 60;
-            let n = tracker_history(&frames, from_us, end_us, &wallet, &mut tr.rug, w, tr.rugidx.as_mut())?;
-            eprintln!("F1 fast inputs: {n} feed lines before the state's end read for the tracker's history ({:.1}s)", t.elapsed().as_secs_f64());
+            let n = tracker_history(&frames, from_us, end_us, &wallet, &mut tr.rug, w, tr.rugidx.as_mut(), tr.facidx.as_mut(), fac_from_us)?;
+            eprintln!("F1 fast inputs: {n} feed lines before the state's end read for the trackers' history ({:.1}s); factory index from {} ({} launches)",
+                      t.elapsed().as_secs_f64(), fac_from_us / 1_000_000, tr.facidx.as_ref().map_or(0, |x| x.launches));
         }
         loop {
             let files = relay_files(&frames, end_ts);
@@ -488,10 +534,16 @@ fn run(a: &Args) -> anyhow::Result<()> {
                         // the trader's own view of the launches still in flight (the last 15 minutes); the rug
                         // memory's from its window + 3 min (results of launches up to 130 s old)
                         let in_tr = h.recv_us + 900_000_000 >= wall_us;
-                        if in_tr || h.recv_us + rug_from_us >= wall_us {
+                        let need_rug = in_tr || h.recv_us + rug_from_us >= wall_us;
+                        if need_rug || h.recv_us >= fac_from_us {
                             evs.clear();
                             let slot = ev::read(l, &wallet, &mut evs);
-                            tr.rug_line(&evs, slot, false, h.kind == line::Kind::Logs);
+                            if need_rug {
+                                tr.rug_line(&evs, slot, false, h.kind == line::Kind::Logs);
+                            }
+                            if h.recv_us >= fac_from_us {
+                                tr.fac_line(l, &h, &evs);
+                            }
                             if !in_tr {
                                 evs.clear();
                             }
@@ -563,6 +615,7 @@ fn run(a: &Args) -> anyhow::Result<()> {
             }
             // the rug memory: after this line's decisions (its trades can't count for them: visible 2 s after the exit)
             tr.rug_line(&evs, Some(h.slot), true, h.kind == line::Kind::Logs);
+            tr.fac_line(l, &h, &evs);
             for x in evs.drain(..) {
                 if !matches!(x, ev::Ev::Create(_)) {
                     tr.on_ev(x, &out);
@@ -575,6 +628,9 @@ fn run(a: &Args) -> anyhow::Result<()> {
         }
         if let Ok(m) = rgrx.try_recv() {
             tr.set_rug(m);
+        }
+        if let Ok((m, st)) = fcrx.try_recv() {
+            tr.set_fac(m, st);
         }
         if let Ok((ms, q, d)) = mrx.try_recv() {
             tr.log(format!("models reloaded: last day {} ; {} cutoff_q99 {:.6}", ms.last_day, engine::MODEL_NAMES[tr.settings.model_index().unwrap()], q[tr.settings.model_index().unwrap()]));
@@ -731,8 +787,10 @@ fn rug_replay(a: &Args) -> anyhow::Result<()> {
 
 /// Feeds the rug tracker the recorded lines with recv time in [from_us, end_us) from the relay files of the days
 /// before end_us's day (start-up history before the warm state's end; the engine doesn't see them). Returns lines fed.
-fn tracker_history(frames: &str, from_us: u64, end_us: u64, wallet: &[u8; 32], rug: &mut rugmem::RugMem, window_s: i64,
-                   mut idx: Option<&mut rugmodel::RugIdx>) -> anyhow::Result<u64> {
+#[allow(clippy::too_many_arguments)]
+fn tracker_history(frames: &str, rug_from_us: u64, end_us: u64, wallet: &[u8; 32], rug: &mut rugmem::RugMem, window_s: i64,
+                   mut idx: Option<&mut rugmodel::RugIdx>, mut fac: Option<&mut facmodel::FacIdx>, fac_from_us: u64) -> anyhow::Result<u64> {
+    let from_us = rug_from_us.min(if fac.is_some() { fac_from_us } else { u64::MAX });
     let from_s = (from_us / 1_000_000) as i64;
     let day = |ts: i64| {
         let (y, m, d) = civil(ts.div_euclid(86400));
@@ -755,6 +813,14 @@ fn tracker_history(frames: &str, from_us: u64, end_us: u64, wallet: &[u8; 32], r
                     n += 1;
                     evs.clear();
                     let slot = ev::read(l, wallet, &mut evs);
+                    if h.recv_us >= fac_from_us {
+                        if let Some(fx) = fac.as_deref_mut() {
+                            fx.on_line(l, &h, &evs);
+                        }
+                    }
+                    if h.recv_us < rug_from_us {
+                        return true;
+                    }
                     for x in &evs {
                         rug.on_ev(x);
                     }
@@ -809,6 +875,20 @@ fn f1_replay(a: &Args) -> anyhow::Result<()> {
         None => None,
     };
     let mut rugm = rugm;
+    // --fac-dir: the factory detector (fac.txt/json + fac_state.bin) on every F1 pick, as aiden-live computes it
+    let mut facm = match &a.fac_dir {
+        Some(d) => {
+            let (m, st) = facmodel::FacModel::load(d)?;
+            eprintln!("factory model from {d}: model day {}, {} inputs, history until {}", m.model_day, m.n_features, st.until);
+            let mut ix = facmodel::FacIdx::default();
+            ix.set_state(st, &m.programs);
+            if let Ok(p) = std::env::var("FAC_DEBUG_REVEALS") {
+                ix.debug = Some(std::io::BufWriter::new(std::fs::File::create(p)?));
+            }
+            Some((m, ix))
+        }
+        None => None,
+    };
     let dev_i = engine::FEATURES.iter().position(|x| *x == "dev_sol").unwrap();
     let mut names: rustc_hash::FxHashMap<events::Key, (String, String, events::Key)> = Default::default();
     let mut evs: Vec<ev::Ev> = Vec::with_capacity(16);
@@ -821,8 +901,11 @@ fn f1_replay(a: &Args) -> anyhow::Result<()> {
             evs.clear();
             let slot = ev::read(l, &wallet, &mut evs);
             if h.recv_us < end_us {
-                // the start-up history: the tracker only
+                // the start-up history: the trackers only
                 pre += 1;
+                if let Some((_, fx)) = facm.as_mut() {
+                    fx.on_line(l, &h, &evs);
+                }
                 for x in &evs {
                     rug.on_ev(x);
                 }
@@ -857,6 +940,14 @@ fn f1_replay(a: &Args) -> anyhow::Result<()> {
                     let s = m.score(&d.feats, &fast);
                     n += 1;
                     let mut rj = serde_json::Value::Null;
+                    let mut fj = serde_json::Value::Null;
+                    if let Some((fm, fx)) = facm.as_mut() {
+                        if s >= m.cutoff {
+                            let inp = fx.inputs(&d.mint, d.t0, &name, &symbol, &creator, d.feats[dev_i]);
+                            let p = fm.p(&d.feats, &fast, s, s - m.cutoff, &inp);
+                            fj = json!({"p": p, "model_day": fm.model_day, "inputs": inp.iter().map(|x| if x.is_finite() { json!(x) } else { serde_json::Value::Null }).collect::<Vec<_>>()});
+                        }
+                    }
                     if let Some((rm, ix)) = rugm.as_mut() {
                         ix.set_dev(&d.mint, d.t0, d.feats[dev_i]);
                         if s >= m.cutoff {
@@ -871,7 +962,7 @@ fn f1_replay(a: &Args) -> anyhow::Result<()> {
                             rj = json!({"p": p, "inputs": inp.to_vec()});
                         }
                     }
-                    let _ = writeln!(o, "{}", json!({"rug": rj,"mint": events::b58(&d.mint), "t0": d.t0, "c_slot": d.c_slot, "trig_slot": d.trig_slot,
+                    let _ = writeln!(o, "{}", json!({"rug": rj, "fac": fj, "mint": events::b58(&d.mint), "t0": d.t0, "c_slot": d.c_slot, "trig_slot": d.trig_slot,
                         "immediate": d.immediate, "k_nm": fi(&name), "k_sy": fi(&symbol), "fast": fast.to_vec(), "feats": d.feats.to_vec(),
                         "score": s, "cut": m.cutoff, "cut_q99": m.cutoff_q99, "model_day": m.model_day,
                         "fp_score": d.scores[engine::MODEL_NAMES.iter().position(|x| *x == "fp").unwrap()]}));
@@ -882,6 +973,9 @@ fn f1_replay(a: &Args) -> anyhow::Result<()> {
             }
             if let Some((_, ix)) = rugm.as_mut() {
                 ix.on_line(&evs, h.kind == line::Kind::Logs);
+            }
+            if let Some((_, fx)) = facm.as_mut() {
+                fx.on_line(l, &h, &evs);
             }
             rug.advance(h.slot, 600);
             rug.new.clear();
