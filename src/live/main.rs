@@ -890,6 +890,7 @@ fn f1_replay(a: &Args) -> anyhow::Result<()> {
         None => None,
     };
     let dev_i = engine::FEATURES.iter().position(|x| *x == "dev_sol").unwrap();
+    let mut fac_us: Vec<u64> = Vec::new();
     let mut names: rustc_hash::FxHashMap<events::Key, (String, String, events::Key)> = Default::default();
     let mut evs: Vec<ev::Ev> = Vec::with_capacity(16);
     let wallet = [0u8; 32];
@@ -943,8 +944,10 @@ fn f1_replay(a: &Args) -> anyhow::Result<()> {
                     let mut fj = serde_json::Value::Null;
                     if let Some((fm, fx)) = facm.as_mut() {
                         if s >= m.cutoff {
+                            let tq = Instant::now();
                             let inp = fx.inputs(&d.mint, d.t0, &name, &symbol, &creator, d.feats[dev_i]);
                             let p = fm.p(&d.feats, &fast, s, s - m.cutoff, &inp);
+                            fac_us.push(tq.elapsed().as_micros() as u64);
                             fj = json!({"p": p, "model_day": fm.model_day, "inputs": inp.iter().map(|x| if x.is_finite() { json!(x) } else { serde_json::Value::Null }).collect::<Vec<_>>()});
                         }
                     }
@@ -990,6 +993,11 @@ fn f1_replay(a: &Args) -> anyhow::Result<()> {
                   rug.fast.as_ref().map_or(0, |x| x.creates), rug.fast.as_ref().map_or(0, |x| x.recreates));
     }
     o.flush()?;
+    if !fac_us.is_empty() {
+        fac_us.sort_unstable();
+        eprintln!("factory P per F1 pick (inputs + model): p50 {} us, p90 {} us, max {} us over {} picks", fac_us[fac_us.len() / 2],
+                  fac_us[fac_us.len() * 9 / 10], fac_us[fac_us.len() - 1], fac_us.len());
+    }
     Ok(())
 }
 
