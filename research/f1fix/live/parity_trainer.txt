@@ -1,0 +1,2 @@
+2026-12-02: 6046 research rows; trainer model day 2026-12-01: max|ds| 1.287e-01, median |ds| 1.23e-03, cut 0.014137 vs research 0.012264, cut99 0.045920 vs 0.044335; picks trainer 142 research 155 both 134, same decision 99.52%
+2026-12-01: 18311 research rows; trainer model day 2026-11-30: max|ds| 1.164e-01, median |ds| 1.31e-03, cut 0.049025 vs research 0.050039, cut99 0.093344 vs 0.088033; picks trainer 180 research 178 both 158, same decision 99.77%

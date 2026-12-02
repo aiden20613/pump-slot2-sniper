@@ -516,6 +516,11 @@ struct Live {
     b: Vec<BRow>,
     ctx: Option<Ctx>,
     resolved: bool,
+    /// f1fix: every slot 0-1 buy (wallet, SOL, is the creator) in arrival order (build_new.py's TR rows)
+    nb: Vec<(u64, f64, bool)>,
+    /// the creator's slot 0-1 buys as the engine counts dev_sol (every copy of a trade once, logs AND full-tx lines)
+    dev_keys: Vec<u64>,
+    dev_lam: u64,
 }
 
 /// Every launch since the window / history start: what the long histories and the window inputs need.
@@ -536,6 +541,11 @@ struct OEnt {
     nt: bool,
     prog: u32,
     keys: Option<Box<(String, String)>>,
+    /// f1fix amount memory: the engine's dev_sol as decided (else the creator's own slot 0-1 buys) and the largest
+    /// non-creator slot 0-1 buy trade (NaN: none)
+    dev: Option<f64>,
+    dev_own: f64,
+    tb: f64,
 }
 
 /// A visible result for the window inputs.
@@ -748,7 +758,7 @@ impl FacIdx {
         for t in &st.tail {
             self.ents.push_back(OEnt {
                 mint: [0; 32], ts: t.ts, tail: true, dead: false, wallets: t.wallets.clone(), vis: t.vis, rug: t.rug, fac: t.fac, revealed: false,
-                pk: false, nt: false, prog: NOPROG, keys: None,
+                pk: false, nt: false, prog: NOPROG, keys: None, dev: None, dev_own: 0.0, tb: f64::NAN,
             });
         }
         self.state = Some(st);
@@ -875,6 +885,9 @@ impl FacIdx {
             if let Ev::Create(c) = e {
                 self.on_create(c);
             }
+            if let Ev::Trade(t) = e {
+                self.on_dev_trade(t);
+            }
             self.tracker.on_ev(e);
         }
         self.clock = self.clock.max(self.tracker.clock);
@@ -903,11 +916,12 @@ impl FacIdx {
         let seq = self.base + self.ents.len() as u64;
         self.ents.push_back(OEnt {
             mint: c.mint, ts: c.ts, tail: false, dead: false, wallets: Vec::new(), vis: f64::INFINITY, rug: false, fac: false, revealed: false,
-            pk: false, nt: false, prog: NOPROG, keys: None,
+            pk: false, nt: false, prog: NOPROG, keys: None, dev: None, dev_own: 0.0, tb: f64::NAN,
         });
         let mut lv = Live {
             seq, ts: c.ts, c_slot: c.slot, creator: wkey(&c.creator), k_nm: fold(&c.name), k_sy: fold(&c.symbol),
             seen: FxHashSet::default(), trades: Vec::new(), b: Vec::new(), ctx: None, resolved: false,
+            nb: Vec::new(), dev_keys: Vec::new(), dev_lam: 0,
         };
         if let Some((_, x)) = self.ctx_wait.remove(&crate::events::b58(&c.mint)) {
             lv.ctx = Some(x);
@@ -962,6 +976,16 @@ impl FacIdx {
             if !lv.resolved && t.ets - lv.ts <= REVEAL_S {
                 lv.trades.push(LTr { user, is_buy: t.is_buy, slot: h.slot, recv: h.recv_us, ei, sol: t.sol as f64 / 1e9, t: t.ets - lv.ts,
                                      px: t.vsr as f64 / t.vtr as f64 });
+            }
+            if rel <= 1 && t.is_buy {
+                let sol = t.sol as f64 / 1e9;
+                let iscr = user == lv.creator;
+                lv.nb.push((user, sol, iscr));
+                if let Some(e) = lv.seq.checked_sub(self.base).and_then(|q| self.ents.get_mut(q as usize)) {
+                    if !iscr && !(e.tb >= sol) {
+                        e.tb = sol;
+                    }
+                }
             }
             if rel <= 1 && t.is_buy && user != lv.creator {
                 let new = !lv.b.iter().any(|b| b.user == user);
@@ -1304,6 +1328,175 @@ impl FacIdx {
     }
 }
 
+
+// ------------------------------------------------------------------------------------------------------------ f1fix
+pub const NNEW: usize = 18;
+/// research/f1fix prep_x.py NEW (build_new.py), in model order
+pub const NEWI: [&str; NNEW] = [
+    "nb_dev_share", "nb_dev_rnd", "nb_dev_rndraw", "nb_top_share", "nb_hhi", "nb_top_nc_sol", "nb_top_nc_share", "nb_nc_ge1",
+    "nb_big1", "nb_rnd_nc", "nb_n_w", "dv_n60", "dv_n6h", "dv_rug6h", "dv_rugsh6h", "dv_since_rug", "tb_n6h", "tb_rugsh6h",
+];
+
+/// pandas groupby sum (cython group_sum: Kahan-compensated, in row order)
+pub fn ksum(v: impl IntoIterator<Item = f64>) -> f64 {
+    let (mut s, mut c) = (0.0f64, 0.0f64);
+    for x in v {
+        if x.is_nan() {
+            continue;
+        }
+        let y = x - c;
+        let t = s + y;
+        c = t - s - y;
+        s = t;
+    }
+    s
+}
+
+/// build_new.py rnd: a round amount (multiple of 0.5 SOL) as paid incl. `fee` (|a*fee - k*0.5| / (k*0.5) < 0.3%), a >= 0.9
+pub fn rnd(a: f64, fee: f64) -> bool {
+    let v = a * fee;
+    let k = (v / 0.5).round_ties_even().max(1.0) * 0.5;
+    a >= 0.9 && (v - k).abs() / k < 0.003
+}
+
+/// np.round(x, 3)
+pub fn r3(x: f64) -> f64 {
+    (x * 1000.0).round_ties_even() / 1000.0
+}
+
+/// build_new.py's wallet inputs (nb_*, indices 0..11 of NEWI) of one launch from its slot 0-1 buys (wallet, SOL, is the
+/// creator; arrival order) and the engine's dev_sol (NaN = 0, as fillna(0)).
+pub fn nb_inputs(nb: &[(u64, f64, bool)], dev: f64) -> [f64; 11] {
+    let nan = f64::NAN;
+    let dev = if dev.is_nan() { 0.0 } else { dev };
+    // per wallet, first-appearance order (groupby sort=False)
+    let mut users: Vec<(u64, Vec<f64>, bool)> = Vec::new();
+    for &(u, x, c) in nb {
+        match users.iter_mut().find(|w| w.0 == u) {
+            Some(w) => {
+                w.1.push(x);
+                w.2 |= c;
+            }
+            None => users.push((u, vec![x], c)),
+        }
+    }
+    let per: Vec<(f64, bool)> = users.iter().map(|w| (ksum(w.1.iter().copied()), w.2)).collect();
+    let mut o = [nan; 11];
+    let (mut top_nc, mut nct, mut nb_nc_ge1, mut rnd_nc) = (nan, 0.0, nan, nan);
+    let mut top_nc_share = nan;
+    if !per.is_empty() {
+        let tot = ksum(per.iter().map(|p| p.0));
+        let sh: Vec<f64> = per.iter().map(|p| p.0 / tot).collect();
+        o[3] = sh.iter().cloned().fold(f64::NAN, |a, b| if a.is_nan() || b > a { b } else { a });
+        o[4] = ksum(sh.iter().map(|x| x * x));
+        o[10] = per.len() as f64;
+        let nc: Vec<f64> = per.iter().filter(|p| !p.1).map(|p| p.0).collect();
+        if !nc.is_empty() {
+            nct = ksum(nc.iter().copied());
+            top_nc = nc.iter().cloned().fold(f64::NAN, |a, b| if a.is_nan() || b > a { b } else { a });
+            top_nc_share = top_nc / nct;
+        }
+        nb_nc_ge1 = nc.iter().filter(|x| **x >= 1.0).count() as f64;
+        rnd_nc = nb.iter().filter(|x| !x.2 && rnd(x.1, 1.0125)).count() as f64;
+    }
+    // (nb_dev_share uses others' SOL fillna(0))
+    let oth = nct;
+    o[0] = if dev + oth > 0.0 { dev / (dev + oth).max(1e-12) } else { nan };
+    o[1] = rnd(dev, 1.0125) as u8 as f64;
+    o[2] = rnd(dev, 1.0) as u8 as f64;
+    o[5] = top_nc;
+    o[6] = top_nc_share;
+    o[7] = nb_nc_ge1;
+    o[8] = (top_nc >= 10.0 && top_nc_share >= 0.6) as u8 as f64;
+    o[9] = rnd_nc;
+    o
+}
+
+impl FacIdx {
+    /// dev_sol as the engine computes it (creator buys in slots 0-1, lamports, each trade once): the amount-memory key of
+    /// launches the engine didn't decide here (the start-up history before the engine state's end).
+    fn on_dev_trade(&mut self, t: &crate::ev::TradeEv) {
+        let base = self.base;
+        let Some(lv) = self.live.get_mut(&t.mint) else { return };
+        if !t.is_buy || t.slot < lv.c_slot || t.slot - lv.c_slot > 1 || wkey(&t.user) != lv.creator || lv.dev_keys.contains(&t.key) {
+            return;
+        }
+        lv.dev_keys.push(t.key);
+        lv.dev_lam += t.sol;
+        if let Some(e) = lv.seq.checked_sub(base).and_then(|q| self.ents.get_mut(q as usize)) {
+            e.dev_own = lv.dev_lam as f64 / 1e9;
+        }
+    }
+
+    /// The engine's decision on a launch: its dev_sol (the launch table's), the f1fix creator-amount key.
+    pub fn set_dev(&mut self, mint: &Key, t0: i64, dev: f64) {
+        let seq = self.live.get(mint).filter(|l| l.ts == t0).map(|l| l.seq);
+        if let Some(e) = seq.and_then(|s| s.checked_sub(self.base)).and_then(|q| self.ents.get_mut(q as usize)) {
+            e.dev = Some(dev);
+        }
+    }
+
+    /// The 18 f1fix inputs (NEWI order) of launch `mint` at its decision (td = t0 + 1), as research/f1fix/build_new.py.
+    pub fn new_inputs(&mut self, mint: &Key, t0: i64, dev_sol: f64) -> [f64; NNEW] {
+        self.settle(t0);
+        let nan = f64::NAN;
+        let mut o = [nan; NNEW];
+        let lv = self.live.get(mint).filter(|l| l.ts == t0);
+        let nb: Vec<(u64, f64, bool)> = lv.map(|l| l.nb.clone()).unwrap_or_default();
+        let seq = lv.map(|l| l.seq);
+        let w = nb_inputs(&nb, dev_sol);
+        o[..11].copy_from_slice(&w);
+        // amount memory: earlier launches (ts, then arrival order) with ts >= t0 - 6 h and the same exact amount
+        let tdf = (t0 + 1) as f64;
+        let dv_key = if dev_sol >= 0.5 { Some(r3(dev_sol)) } else { None };
+        let tbm = nb.iter().filter(|x| !x.2).map(|x| x.1).fold(f64::NAN, |a, b| if a.is_nan() || b > a { b } else { a });
+        let tb_key = if tbm >= 2.0 { Some(r3(tbm)) } else { None };
+        // (n6h, n60, rugs visible, results visible, latest visible rug) per key
+        let mut acc = [(0u32, 0u32, 0u32, 0u32, f64::NEG_INFINITY); 2];
+        if dv_key.is_some() || tb_key.is_some() {
+            let me = seq.unwrap_or(u64::MAX);
+            for (q, e) in self.ents.iter().enumerate().rev() {
+                let s = self.base + q as u64;
+                if e.ts < t0 - 21_600 - 3_600 {
+                    break;
+                }
+                if e.tail || e.dead || s == me || e.ts < t0 - 21_600 || !(e.ts < t0 || (e.ts == t0 && s < me)) {
+                    continue;
+                }
+                let ek = [e.dev.or(Some(e.dev_own)).filter(|d| *d >= 0.5).map(r3), (e.tb >= 2.0).then(|| r3(e.tb))];
+                for (j, key) in [dv_key, tb_key].iter().enumerate() {
+                    if key.is_some() && ek[j] == *key {
+                        let a = &mut acc[j];
+                        a.0 += 1;
+                        a.1 += (e.ts >= t0 - 3600) as u32;
+                        if e.vis < tdf {
+                            a.3 += 1;
+                            if e.rug {
+                                a.2 += 1;
+                                a.4 = a.4.max(e.vis);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if dv_key.is_some() {
+            let a = acc[0];
+            o[11] = a.1 as f64;
+            o[12] = a.0 as f64;
+            o[13] = a.2 as f64;
+            o[14] = if a.3 >= 3 { a.2 as f64 / a.3 as f64 } else { nan };
+            o[15] = if a.4.is_finite() { (tdf - a.4) / 60.0 } else { nan };
+        }
+        if tb_key.is_some() {
+            let a = acc[1];
+            o[16] = a.0 as f64;
+            o[17] = if a.3 >= 3 { a.2 as f64 / a.3 as f64 } else { nan };
+        }
+        o
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1427,7 +1620,7 @@ mod tests {
         x.set_state(st, &FxHashMap::default());
         // live: a launch A at u + 5 with wallets 5, 7 (counted live)
         x.ents.push_back(OEnt { mint: [0; 32], ts: u + 5, tail: false, dead: false, wallets: vec![5, 7], vis: f64::INFINITY, rug: false, fac: false,
-                                revealed: false, pk: false, nt: false, prog: NOPROG, keys: None });
+                                revealed: false, pk: false, nt: false, prog: NOPROG, keys: None, dev: None, dev_own: 0.0, tb: f64::NAN });
         x.rebuild();
         assert_eq!(pkey(6, 5), k);
         assert_eq!(x.wc.get(&5).copied(), Some([1, 0, 0, 0]));
@@ -1441,9 +1634,9 @@ mod tests {
         let mint = [3u8; 32];
         let seq = x.base + x.ents.len() as u64;
         x.ents.push_back(OEnt { mint: [0; 32], ts: u + 30, tail: false, dead: false, wallets: vec![], vis: f64::INFINITY, rug: false, fac: false,
-                                revealed: false, pk: false, nt: false, prog: NOPROG, keys: None });
+                                revealed: false, pk: false, nt: false, prog: NOPROG, keys: None, dev: None, dev_own: 0.0, tb: f64::NAN });
         x.live.insert(mint, Live { seq, ts: u + 30, c_slot: 50, creator: 1, k_nm: "c".into(), k_sy: "c".into(), seen: Default::default(),
-                                   trades: vec![], b: vec![], ctx: None, resolved: false });
+                                   trades: vec![], b: vec![], ctx: None, resolved: false, nb: vec![], dev_keys: vec![], dev_lam: 0 });
         x.until = u;
         for (i, w) in [5u64, 6, 7].into_iter().enumerate() {
             x.live.get_mut(&mint).unwrap().b.push(BRow { user: w, sig: 100 + i as u64, n_te: 1, sol: 1.0, outer: 0 });
@@ -1465,7 +1658,7 @@ mod tests {
         assert!((v("pr_wal_share") - 1.0).abs() < 1e-12 && (v("pr_fac_wal_share") - 1.0).abs() < 1e-12);
         // C itself and later launches never count for C
         x.ents.push_back(OEnt { mint: [0; 32], ts: u + 31, tail: false, dead: false, wallets: vec![5, 6], vis: f64::INFINITY, rug: false, fac: false,
-                                revealed: false, pk: false, nt: false, prog: NOPROG, keys: None });
+                                revealed: false, pk: false, nt: false, prog: NOPROG, keys: None, dev: None, dev_own: 0.0, tb: f64::NAN });
         x.rebuild();
         let o2 = x.inputs(&mint, u + 30, "", "", &[1u8; 32], 0.0);
         assert_eq!(o2[fi("pr_max")], 3.0);

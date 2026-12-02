@@ -85,6 +85,12 @@ pub struct Settings {
     pub stack_fp: bool,
     #[serde(skip_serializing_if = "is_default_stack_size")]
     pub stack_fp_size_sol: f64,
+    /// the F1FIX model ('V1F', research/f1fix, learner/f1fix_daily.py): F1 + 18 bait inputs + the factory detector's 31
+    /// history inputs decides the buy (its own score and q98 / q99 cutoff) instead of F1. Needs LIVE_MODEL=f1; tiers,
+    /// vetoes, the fp stack, exits and the cap are unchanged. Off: its score is only logged on F1 picks. Not serialized
+    /// while off: the fingerprint is unchanged.
+    #[serde(skip_serializing_if = "is_false")]
+    pub f1fix_model: bool,
 }
 
 fn is_false(b: &bool) -> bool {
@@ -152,6 +158,7 @@ impl Default for Settings {
             fac_model_threshold: 0.3,
             stack_fp: false,
             stack_fp_size_sol: DEFAULT_STACK_SIZE,
+            f1fix_model: false,
         }
     }
 }
@@ -279,7 +286,7 @@ impl Default for Options {
 }
 
 /// .env key -> (section, field). `s`: Settings, `o`: Options.
-const KEYS: [(&str, char, &str); 54] = [
+const KEYS: [(&str, char, &str); 55] = [
     ("LIVE_MODEL", 's', "model"),
     ("LIVE_RULE", 's', "rule"),
     ("SIZE_SOL", 's', "size_sol"),
@@ -316,6 +323,7 @@ const KEYS: [(&str, char, &str); 54] = [
     ("FAC_MODEL_THRESHOLD", 's', "fac_model_threshold"),
     ("STACK_FP", 's', "stack_fp"),
     ("STACK_FP_SIZE_SOL", 's', "stack_fp_size_sol"),
+    ("F1FIX_MODEL", 's', "f1fix_model"),
     ("LIVE_SEND", 'o', "live_send"),
     ("RPC_URL", 'o', "rpc_url"),
     ("SENDER_URL", 'o', "sender_url"),
@@ -461,6 +469,7 @@ pub fn load(env: &Path) -> anyhow::Result<Config> {
     s["fac_model_threshold"] = serde_json::json!(0.3);
     s["stack_fp"] = serde_json::json!(false);
     s["stack_fp_size_sol"] = serde_json::json!(DEFAULT_STACK_SIZE);
+    s["f1fix_model"] = serde_json::json!(false);
     let mut o = serde_json::to_value(Options::default())?;
     let mut files: std::collections::HashMap<&str, String> = FILE_KEYS.iter().map(|(k, d)| (*k, d.to_string())).collect();
     for (k, v) in &pairs {
@@ -500,6 +509,9 @@ pub fn load(env: &Path) -> anyhow::Result<Config> {
     }
     if settings.stack_fp && settings.model != "f1" {
         anyhow::bail!("STACK_FP=1 needs LIVE_MODEL=f1 (it stacks a 2nd buy on F1's picks)");
+    }
+    if settings.f1fix_model && settings.model != "f1" {
+        anyhow::bail!("F1FIX_MODEL=1 needs LIVE_MODEL=f1 (it replaces F1's score and cutoff)");
     }
     if !(settings.stack_fp_size_sol > 0.0 && settings.stack_fp_size_sol <= 0.5) {
         anyhow::bail!("STACK_FP_SIZE_SOL={}: SOL per 2nd buy, in (0, 0.5]", settings.stack_fp_size_sol);
@@ -568,6 +580,7 @@ pub fn describe(c: &Config) -> String {
     s["fac_model_threshold"] = serde_json::json!(c.settings.fac_model_threshold);
     s["stack_fp"] = serde_json::json!(c.settings.stack_fp);
     s["stack_fp_size_sol"] = serde_json::json!(c.settings.stack_fp_size_sol);
+    s["f1fix_model"] = serde_json::json!(c.settings.f1fix_model);
     let o = serde_json::to_value(&c.opts).unwrap_or_default();
     let mut lines = Vec::new();
     for (k, sec, f) in KEYS.iter() {
@@ -779,6 +792,32 @@ mod tests {
     }
 
     #[test]
+    fn f1fix_off_keeps_the_fingerprint() {
+        let v = serde_json::to_value(super::Settings::default()).unwrap();
+        assert!(v.get("f1fix_model").is_none());
+        // the running live settings (f1, tiers, factory veto off, purple on)
+        let live = super::Settings { model: "f1".into(), size_mode: "tiers".into(), stack_fp: true, ..Default::default() };
+        let off = super::Settings { f1fix_model: false, ..live.clone() };
+        assert_eq!(off.fingerprint(), live.fingerprint());
+        assert_ne!(super::Settings { f1fix_model: true, ..live.clone() }.fingerprint(), live.fingerprint());
+        let dir = std::env::temp_dir().join(format!("f1fix-env-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("env");
+        let load = |extra: &str| {
+            std::fs::write(&f, format!("WALLET_PUBKEY_EXPECTED=x\n{extra}")).unwrap();
+            std::fs::set_permissions(&f, std::os::unix::fs::PermissionsExt::from_mode(0o600)).unwrap();
+            super::load(&f)
+        };
+        let fp0 = load("LIVE_MODEL=f1\n").unwrap().settings.fingerprint();
+        assert_eq!(load("LIVE_MODEL=f1\nF1FIX_MODEL=0\n").unwrap().settings.fingerprint(), fp0);
+        let on = load("LIVE_MODEL=f1\nF1FIX_MODEL=1\n").unwrap().settings;
+        assert!(on.f1fix_model && on.fingerprint() != fp0);
+        assert!(load("F1FIX_MODEL=1\n").is_err(), "needs LIVE_MODEL=f1");
+        assert!(load("LIVE_MODEL=f1\nF1FIX_MODEL=2\n").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn stack_fp_rule() {
         use super::Settings as S;
         assert!(S::stack_fp_pick(0.0201, 0.0200).is_ok());
@@ -818,7 +857,7 @@ mod tests {
         let o = serde_json::to_value(super::Options::default()).unwrap();
         let mut s = s;
         for k in ["size_mode", "size_tier_edges", "size_tier_mult", "rug_model", "rug_model_threshold", "fac_model", "fac_model_threshold",
-                  "stack_fp", "stack_fp_size_sol"] {
+                  "stack_fp", "stack_fp_size_sol", "f1fix_model"] {
             s[k] = serde_json::json!("");
         }
         for f in s.as_object().unwrap().keys() {

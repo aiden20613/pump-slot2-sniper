@@ -338,6 +338,9 @@ pub struct Trader {
     /// LIVE_MODEL=f1: the factory detector's index (always, for fac_p logging) and model (fac.txt/json/state, hot-reloaded)
     pub facidx: Option<crate::facmodel::FacIdx>,
     pub facm: Option<crate::facmodel::FacModel>,
+    /// F1FIX (research/f1fix V1F, f1fix.txt/json, hot-reloaded): decides instead of F1 when F1FIX_MODEL=1, else logged
+    pub f1fix: Option<crate::f1fix::F1fix>,
+    f1fix_missing_logged: bool,
     /// STACK_FP counters since start: F1 buys seen, fp agreed, 2nd buys made, 2nd buys skipped by the risk gate,
     /// fp score/cut missing
     stack_n: [u64; 5],
@@ -429,6 +432,8 @@ impl Trader {
             rugm: None,
             facidx: None,
             facm: None,
+            f1fix: None,
+            f1fix_missing_logged: false,
             f1_missing_logged: false,
             stack_n: [0; 5],
             ata_open: Default::default(),
@@ -446,6 +451,25 @@ impl Trader {
                          m.model_day, m.trading_day, m.n_features, m.train_rows, m.cutoff, m.cutoff_q99, &m.sha256[..12]));
         self.f1 = Some(m);
         self.f1_missing_logged = false;
+    }
+
+    /// A (re)loaded F1FIX model (between feed lines).
+    pub fn set_f1fix(&mut self, m: crate::f1fix::F1fix) {
+        self.log(format!("F1FIX model loaded: model day {} (trading day {}), {} inputs, trained on {} rows, cutoff q98 {:.6} q99 {:.6} ({}), sha256 {}…",
+                         m.model_day, m.trading_day, m.n_features, m.train_rows, m.cutoff, m.cutoff_q99,
+                         if self.settings.f1fix_model { "ON: decides the buys" } else { "OFF: logged only" }, &m.sha256[..12]));
+        self.f1fix = Some(m);
+        self.f1fix_missing_logged = false;
+    }
+
+    /// The F1FIX score of a decision (None: no model / index): its 18 new + 31 factory inputs from the factory index.
+    pub fn f1fix_score(&mut self, d: &DecisionRec, fast: &[f64; 16]) -> Option<f64> {
+        let (name, symbol, creator) = self.coins.get(&d.mint).map(|c| (c.name.clone(), c.symbol.clone(), c.creator)).unwrap_or_default();
+        let m = self.f1fix.as_ref()?;
+        let ix = self.facidx.as_mut()?;
+        let x = ix.inputs(&d.mint, d.t0, &name, &symbol, &creator, d.feats[*DEV_I]);
+        let nw = ix.new_inputs(&d.mint, d.t0, d.feats[*DEV_I]);
+        Some(m.score(&d.feats, fast, &nw, &x))
     }
 
     /// A (re)loaded rug model (between feed lines).
@@ -819,6 +843,9 @@ impl Trader {
         if let Some(ix) = self.rugidx.as_mut() {
             ix.set_dev(&d.mint, d.t0, d.feats[*DEV_I]);
         }
+        if let Some(ix) = self.facidx.as_mut() {
+            ix.set_dev(&d.mint, d.t0, d.feats[*DEV_I]);
+        }
         if self.is_f1() {
             // F1: fp's 81 engine inputs (this decision's) + the 16 fast inputs from the rug tracker as of now
             let (name, symbol) = self.coins.get(&d.mint).map(|c| (c.name.clone(), c.symbol.clone())).unwrap_or_default();
@@ -844,6 +871,31 @@ impl Trader {
                 }
             }
         }
+        // F1FIX_MODEL=1: the f1fix score / cutoff decide instead of F1's (rug / factory models keep F1's score as trained)
+        let (f1_score, f1_cut_q98) = (score, cut_q98);
+        let mut fix_score: Option<f64> = None;
+        if self.is_f1() && self.settings.f1fix_model {
+            let fx = match fast { Some(fi) => self.f1fix_score(d, &fi), None => None };
+            match (fx, self.f1fix.as_ref()) {
+                (Some(x), Some(m)) => {
+                    fix_score = Some(x);
+                    score = x;
+                    cut = m.cut(&self.settings.rule);
+                    cut_q98 = m.cutoff;
+                    model_day = m.model_day.clone();
+                }
+                _ => {
+                    score = f64::NAN;
+                    cut = f64::NAN;
+                    cut_q98 = f64::NAN;
+                    if !self.f1fix_missing_logged {
+                        self.f1fix_missing_logged = true;
+                        self.note_error("F1FIX_MODEL=1 but no F1FIX model / factory index loaded (models-live/f1fix.json): no buys");
+                        self.log("ALERT: F1FIX_MODEL=1 but no F1FIX model is loaded: no buys until learner/f1fix_daily.py installs one");
+                    }
+                }
+            }
+        }
         // the weather pause: as the engine decided it (meta.json theta), or WEATHER_THETA, or off (WEATHER_PAUSE=0)
         let paused = if !self.settings.weather_pause {
             false
@@ -855,12 +907,12 @@ impl Trader {
         self.weather = (d.wx.0, d.wx.1, paused, d.wx.2);
         let raw = score.is_finite() && score >= cut;
         let want = raw && !paused;
-        let rug_p = match (raw, fast) { (true, Some(fi)) => self.rug_p(d, &fi, score, cut_q98), _ => None };
+        let rug_p = match (raw, fast) { (true, Some(fi)) => self.rug_p(d, &fi, f1_score, f1_cut_q98), _ => None };
         // the factory detector: before the buy only when it can veto it (FAC_MODEL=1); else logged after (same value)
         let mut fac_p = None;
         let mut fac_done = false;
         if self.settings.fac_model {
-            fac_p = match (raw, fast) { (true, Some(fi)) => self.fac_p(d, &fi, score, cut_q98), _ => None };
+            fac_p = match (raw, fast) { (true, Some(fi)) => self.fac_p(d, &fi, f1_score, f1_cut_q98), _ => None };
             fac_done = true;
         }
         let q98 = score.is_finite() && score >= cut_q98;
@@ -916,7 +968,13 @@ impl Trader {
             }
         }
         if !fac_done {
-            fac_p = match (raw, fast) { (true, Some(fi)) => self.fac_p(d, &fi, score, cut_q98), _ => None };
+            fac_p = match (raw, fast) { (true, Some(fi)) => self.fac_p(d, &fi, f1_score, f1_cut_q98), _ => None };
+        }
+        // F1FIX shadow (off): its score on every F1 pick, after the buy
+        if self.is_f1() && !self.settings.f1fix_model && raw {
+            if let Some(fi) = fast {
+                fix_score = self.f1fix_score(d, &fi);
+            }
         }
         if raw || q98 || action != "none" || want {
             let mut v = json!({
@@ -933,6 +991,11 @@ impl Trader {
                 v["rug_model_day"] = json!(self.rugm.as_ref().map(|m| m.model_day.clone()));
                 v["fac_p"] = json!(fac_p);
                 v["fac_model_day"] = json!(self.facm.as_ref().map(|m| m.model_day.clone()));
+                v["f1_score"] = json!(f1_score);
+                v["f1fix"] = json!({"on": self.settings.f1fix_model, "score": fix_score,
+                    "cut": self.f1fix.as_ref().map(|m| m.cut(&self.settings.rule)), "cut_q98": self.f1fix.as_ref().map(|m| m.cutoff),
+                    "pick": fix_score.zip(self.f1fix.as_ref()).map(|(x, m)| x >= m.cut(&self.settings.rule)),
+                    "model_day": self.f1fix.as_ref().map(|m| m.model_day.clone())});
                 if raw {
                     // the fp stack on every F1 pick: fp agrees? and what the 2nd buy did (shadow when STACK_FP=0)
                     let pick = crate::cfg::Settings::stack_fp_pick(d.scores[mi], d.cut[mi]);
@@ -2397,6 +2460,10 @@ impl Trader {
                                 "launches_indexed": self.rugidx.as_ref().map_or(0, |x| x.launches()),
                                 "history_wallets": self.rugidx.as_ref().map_or(0, |x| x.history),
                                 "vetoed": self.stats.skipped.get("rug model").copied().unwrap_or(0)}),
+            "f1fix_model": json!({"on": self.settings.f1fix_model, "loaded": self.f1fix.is_some(),
+                                "model_day": self.f1fix.as_ref().map(|m| m.model_day.clone()),
+                                "cutoff": self.f1fix.as_ref().map(|m| m.cut(&self.settings.rule)),
+                                "sha256": self.f1fix.as_ref().map(|m| m.sha256.clone())}),
             "fac_model": json!({"on": self.settings.fac_model, "threshold": self.settings.fac_model_threshold,
                                 "loaded": self.facm.is_some(), "model_day": self.facm.as_ref().map(|m| m.model_day.clone()),
                                 "trading_day": self.facm.as_ref().map(|m| m.trading_day.clone()),

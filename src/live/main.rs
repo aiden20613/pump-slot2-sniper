@@ -26,6 +26,8 @@
 //!     [--fac-dir DIR]          + the factory detector's P and 61 inputs per F1 pick ("fac": fac.txt/json + fac_state.bin
 //!                              of DIR; the history before the state's end comes from the state, lines before the
 //!                              engine state's end feed its index as the start-up history)
+//!     [--f1fix-dir DIR]        (needs --fac-dir) + the F1FIX score, cutoffs, its 18 new and 61 factory inputs on EVERY
+//!                              decision ("f1fix": f1fix.txt/json of DIR), as F1FIX_MODEL=1 computes them
 //!
 //! ALL configuration comes from /root/aiden-bot/.env (root-owned, mode 600; see .env.example): `--env FILE` names
 //! another file (tests); `--no-catchup` skips the catch-up from the recordings.
@@ -55,6 +57,7 @@ mod textnorm;
 mod cfg;
 mod ev;
 mod f1;
+mod f1fix;
 mod fac_ties;
 mod facmodel;
 mod fold_table;
@@ -93,12 +96,13 @@ struct Args {
     f1_dir: Option<String>,
     rug_dir: Option<String>,
     fac_dir: Option<String>,
+    f1fix_dir: Option<String>,
     files: Vec<String>,
 }
 
 fn args() -> Args {
     let mut a = Args { cmd: "run".into(), env: PathBuf::from(cfg::ENV_FILE), catchup: true, mint: None, amount: None, shadow: None,
-                      out: None, rug_min: 10, fast: false, state: None, models: None, f1_dir: None, rug_dir: None, fac_dir: None, files: Vec::new() };
+                      out: None, rug_min: 10, fast: false, state: None, models: None, f1_dir: None, rug_dir: None, fac_dir: None, f1fix_dir: None, files: Vec::new() };
     let v: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
     while i < v.len() {
@@ -120,6 +124,7 @@ fn args() -> Args {
             "--f1-dir" => a.f1_dir = Some(val()),
             "--rug-dir" => a.rug_dir = Some(val()),
             "--fac-dir" => a.fac_dir = Some(val()),
+            "--f1fix-dir" => a.f1fix_dir = Some(val()),
             "rugmem-replay" | "f1-replay" => a.cmd = s.to_string(),
             "keygen" | "pubkey" | "fingerprint" | "config" | "run" => a.cmd = s.to_string(),
             "jup-sim" => {
@@ -371,6 +376,12 @@ fn run(a: &Args) -> anyhow::Result<()> {
             Err(err) => tr.log(format!("{}factory model in {f1_dir} not loaded: {err:#}{}", if tr.settings.fac_model { "ALERT: " } else { "" },
                                        if tr.settings.fac_model { " (FAC_MODEL=1: no buys until it is)" } else { "" })),
         }
+        // F1FIX (F1FIX_MODEL): uses the factory index above; logged only while off
+        match f1fix::F1fix::load(&f1_dir) {
+            Ok(m) => tr.set_f1fix(m),
+            Err(err) => tr.log(format!("{}F1FIX model in {f1_dir} not loaded: {err:#}{}", if tr.settings.f1fix_model { "ALERT: " } else { "" },
+                                       if tr.settings.f1fix_model { " (F1FIX_MODEL=1: no buys until it is)" } else { "" })),
+        }
     }
     tr.log(format!("aiden-live started: wallet {} ; {}", tr.wallet_b58, match tr.armed(&out) {
         Ok(()) => "ARMED (live sending)".to_string(),
@@ -424,6 +435,30 @@ fn run(a: &Args) -> anyhow::Result<()> {
         })?;
     } else {
         drop(fctx);
+    }
+    // F1FIX hot-reload (f1fix.txt then f1fix.json, sha-checked; applied between feed lines)
+    let (fxtx, fxrx) = crossbeam_channel::bounded::<f1fix::F1fix>(2);
+    if tr.is_f1() {
+        let dir = f1_dir.clone();
+        let mut seen = f1fix::F1fix::mtime(&dir);
+        std::thread::Builder::new().name("f1fix-watch".into()).spawn(move || loop {
+            std::thread::sleep(Duration::from_secs(5));
+            let m = f1fix::F1fix::mtime(&dir);
+            if m.is_some() && m != seen {
+                std::thread::sleep(Duration::from_millis(500));
+                match f1fix::F1fix::load(&dir) {
+                    Ok(x) => {
+                        seen = m;
+                        if fxtx.send(x).is_err() {
+                            return;
+                        }
+                    }
+                    Err(err) => eprintln!("F1FIX reload failed (keeping the current model, retrying): {err:#}"),
+                }
+            }
+        })?;
+    } else {
+        drop(fxtx);
     }
     // F1 hot-reload (the nightly aiden-f1 installs f1.txt then f1.json; applied between feed lines)
     let (f1tx, f1rx) = crossbeam_channel::bounded::<f1::F1>(2);
@@ -630,6 +665,9 @@ fn run(a: &Args) -> anyhow::Result<()> {
         });
         if let Ok(m) = f1rx.try_recv() {
             tr.set_f1(m);
+        }
+        if let Ok(m) = fxrx.try_recv() {
+            tr.set_f1fix(m);
         }
         if let Ok(m) = rgrx.try_recv() {
             tr.set_rug(m);
@@ -894,6 +932,16 @@ fn f1_replay(a: &Args) -> anyhow::Result<()> {
         }
         None => None,
     };
+    // --f1fix-dir (needs --fac-dir: its index): the F1FIX score + its 18 new inputs on EVERY decision (as F1FIX_MODEL=1 runs)
+    let fixm = match &a.f1fix_dir {
+        Some(d) => {
+            anyhow::ensure!(facm.is_some(), "--f1fix-dir needs --fac-dir (the factory index computes its inputs)");
+            let m = f1fix::F1fix::load(d)?;
+            eprintln!("F1FIX from {d}: model day {}, {} inputs, cutoff {:.6}", m.model_day, m.n_features, m.cutoff);
+            Some(m)
+        }
+        None => None,
+    };
     let dev_i = engine::FEATURES.iter().position(|x| *x == "dev_sol").unwrap();
     let mut fac_us: Vec<u64> = Vec::new();
     let mut names: rustc_hash::FxHashMap<events::Key, (String, String, events::Key)> = Default::default();
@@ -947,6 +995,17 @@ fn f1_replay(a: &Args) -> anyhow::Result<()> {
                     n += 1;
                     let mut rj = serde_json::Value::Null;
                     let mut fj = serde_json::Value::Null;
+                    let mut xj = serde_json::Value::Null;
+                    if let Some((_, fx)) = facm.as_mut() {
+                        fx.set_dev(&d.mint, d.t0, d.feats[dev_i]);
+                    }
+                    if let (Some(xm), Some((_, fx))) = (fixm.as_ref(), facm.as_mut()) {
+                        let inp = fx.inputs(&d.mint, d.t0, &name, &symbol, &creator, d.feats[dev_i]);
+                        let nw = fx.new_inputs(&d.mint, d.t0, d.feats[dev_i]);
+                        let sx = xm.score(&d.feats, &fast, &nw, &inp);
+                        let nn = |v: &[f64]| v.iter().map(|x| if x.is_finite() { json!(x) } else { serde_json::Value::Null }).collect::<Vec<_>>();
+                        xj = json!({"s": sx, "cut": xm.cutoff, "cut_q99": xm.cutoff_q99, "model_day": xm.model_day, "new": nn(&nw), "fac": nn(&inp)});
+                    }
                     if let Some((fm, fx)) = facm.as_mut() {
                         if s >= m.cutoff {
                             let tq = Instant::now();
@@ -973,7 +1032,7 @@ fn f1_replay(a: &Args) -> anyhow::Result<()> {
                     // the fp stack (STACK_FP): fp agrees with this F1 pick? (the trader's own rule; risk gate / max open not modelled)
                     let fpi = engine::MODEL_NAMES.iter().position(|x| *x == "fp").unwrap();
                     let fp_pick = cfg::Settings::stack_fp_pick(d.scores[fpi], d.cut[fpi]).is_ok();
-                    let _ = writeln!(o, "{}", json!({"rug": rj, "fac": fj, "fp_cut": d.cut[fpi], "fp_pick": fp_pick, "mint": events::b58(&d.mint), "t0": d.t0, "c_slot": d.c_slot, "trig_slot": d.trig_slot,
+                    let _ = writeln!(o, "{}", json!({"rug": rj, "fac": fj, "f1fix": xj, "fp_cut": d.cut[fpi], "fp_pick": fp_pick, "mint": events::b58(&d.mint), "t0": d.t0, "c_slot": d.c_slot, "trig_slot": d.trig_slot,
                         "immediate": d.immediate, "k_nm": fi(&name), "k_sy": fi(&symbol), "fast": fast.to_vec(), "feats": d.feats.to_vec(),
                         "score": s, "cut": m.cutoff, "cut_q99": m.cutoff_q99, "model_day": m.model_day,
                         "fp_score": d.scores[engine::MODEL_NAMES.iter().position(|x| *x == "fp").unwrap()]}));

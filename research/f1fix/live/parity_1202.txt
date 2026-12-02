@@ -1,0 +1,11 @@
+2026-12-02: research rows 6046, in replay 6046 (100.00%); replay decisions (first per mint) 7977
+all 146 inputs equal: 5865 / 6046 (97.006%)
+  fp81: rows all equal 100.000%
+  fast16: rows all equal 100.000%
+  new18: rows all equal 100.000%
+  fac31: rows all equal 97.006%
+    mb_sol_share: 179 rows differ, max |d| 3.3306690738754696e-16
+    x_payer_is_creator: 2 rows differ, max |d| 0.0
+score: replay vs python model on the SAME inputs (rows with all inputs equal): max |ds| 0.000e+00; over all rows max |ds| 0.000e+00
+picks (model 2026-12-01, cut 0.014137): replay 142, model on research inputs 142, both 142, only replay 0, only research-inputs 0
+vs research V1F seed-1 (its own model, cut 0.012264): research picks 155, replay picks 142, both 134, same decision 99.52%
