@@ -1,0 +1,69 @@
+RECORDER WINDOW: real live trades opened 28 Nov 06:56 UTC -> 30 Nov 12:57 UTC: 536 trades, actual net +1.066 SOL, max DD -0.453; rugs (ret<-0.4) 134: factory 115, other 22; winners 320
+columns: net, saved vs actual, max DD | skipped (F factory rugs, O other rugs, W winners) | sold early (same, gain vs real) | TUNE 28-29 Nov net/DD, TEST 30 Nov net/DD
+  A2 detector >=0.3 (s1) + TUNE-best recorder signal [B2 twitter  +0.694  -0.372  -0.078 | skip 363 (102F  9O 219W) sold  51 (11F  3O  25W -0.307) | tune +0.599/-0.078 test +0.095/-0.069
+* B2 twitter reused (any) 24h | skip, else sell on arrival        +0.776  -0.291  -0.084 | skip 328 ( 89F  9O 201W) sold  74 (21F  3O  36W -0.421) | tune +0.681/-0.084 test +0.095/-0.069
+  A1 rug veto 0.3 + TUNE-best recorder signal [B2 twitter reused  +0.691  -0.375  -0.116 | skip 378 (107F 12O 227W) sold  36 ( 5F  1O  19W -0.236) | tune +0.651/-0.078 test +0.040/-0.111
+  B5 tells >= 1 (img/twitter rug, funder, fresh creator, fan-out  +0.392  -0.674  -0.130 | skip 139 ( 40F  2O  77W) sold 243 (68F 13O 155W -0.827) | tune +0.304/-0.124 test +0.089/-0.017
+  B3 funder created a busy coin before | skip at any time (NOT c  +1.162  +0.096  -0.136 | skip 286 ( 94F 11O 181W) sold   0 ( 0F  0O   0W +0.000) | tune +0.961/-0.136 test +0.201/-0.048
+  B2 twitter reused (any) 24h | skip only (causal)                +1.197  +0.131  -0.136 | skip 328 ( 89F  9O 201W) sold   0 ( 0F  0O   0W +0.000) | tune +1.076/-0.136 test +0.121/-0.087
+  B3 funded <= 5 s before, >= 5 SOL | skip at any time (NOT caus  +1.173  +0.107  -0.146 | skip 234 ( 84F  1O 151W) sold   0 ( 0F  0O   0W +0.000) | tune +1.087/-0.146 test +0.086/-0.119
+* B3 funded <= 5 s before, >= 5 SOL | skip, else sell on arrival  +0.954  -0.112  -0.154 | skip   0 (  0F  0O   0W) sold 233 (83F  1O 151W -0.112) | tune +0.875/-0.154 test +0.079/-0.119
+  B3 funder created a busy coin before | skip, else sell on arri  +0.886  -0.180  -0.156 | skip   0 (  0F  0O   0W) sold 285 (93F 11O 181W -0.180) | tune +0.704/-0.156 test +0.182/-0.054
+  B3 funded <= 5 s before, >= 1 SOL | skip at any time (NOT caus  +0.653  -0.413  -0.159 | skip 297 ( 87F  8O 201W) sold   0 ( 0F  0O   0W +0.000) | tune +0.568/-0.159 test +0.086/-0.119
+* B1 image reused (any launch) 6h | skip, else sell on arrival    +0.291  -0.776  -0.165 | skip 194 ( 59F  5O 125W) sold 234 (52F 10O 134W -0.845) | tune +0.340/-0.067 test -0.049/-0.119
+  B1 image reused (any launch) 24h | skip, else sell on arrival   +0.232  -0.834  -0.174 | skip 196 ( 59F  5O 127W) sold 244 (53F 10O 138W -0.890) | tune +0.295/-0.067 test -0.064/-0.120
+  A2 factory detector >=0.1 (4-seed mean)                         +0.819  -0.247  -0.175 | skip 300 (103F  3O 192W) sold   0 ( 0F  0O   0W +0.000) | tune +0.901/-0.105 test -0.082/-0.175
+  A2 factory detector >=0.1 (s1)                                  +0.808  -0.258  -0.175 | skip 301 (103F  3O 193W) sold   0 ( 0F  0O   0W +0.000) | tune +0.890/-0.116 test -0.082/-0.175
+  B3 creator last tx <= 5 s before create | skip at any time (NO  +0.800  -0.266  -0.175 | skip 306 (103F  4O 194W) sold   0 ( 0F  0O   0W +0.000) | tune +0.645/-0.175 test +0.155/-0.076
+  B3 funded <= 5 s before, >= 10 SOL | skip at any time (NOT cau  +1.113  +0.047  -0.186 | skip 186 ( 64F  1O 121W) sold   0 ( 0F  0O   0W +0.000) | tune +1.027/-0.186 test +0.086/-0.119
+  B3 creator last tx <= 5 s before create | skip, else sell on a  +0.528  -0.538  -0.207 | skip   0 (  0F  0O   0W) sold 304 (102F  4O 193W -0.538) | tune +0.392/-0.201 test +0.136/-0.080
+  B3 funded <= 5 s before, >= 10 SOL | skip, else sell on arriva  +0.942  -0.124  -0.209 | skip   0 (  0F  0O   0W) sold 185 (63F  1O 121W -0.124) | tune +0.863/-0.209 test +0.079/-0.119
+  B1 image reused (any launch) 6h | skip only (causal)            +1.135  +0.069  -0.215 | skip 194 ( 59F  5O 125W) sold   0 ( 0F  0O   0W +0.000) | tune +1.054/-0.215 test +0.081/-0.119
+  B1 image reused (any launch) 24h | skip only (causal)           +1.121  +0.055  -0.215 | skip 196 ( 59F  5O 127W) sold   0 ( 0F  0O   0W +0.000) | tune +1.040/-0.215 test +0.081/-0.119
+* B5 tells >= 2 (img/twitter rug, funder, fresh creator, fan-out  +0.686  -0.380  -0.216 | skip  55 ( 20F  1O  33W) sold 260 (82F  3O 157W -0.619) | tune +0.649/-0.150 test +0.037/-0.122
+  B5 tells >= 3 (img/twitter rug, funder, fresh creator, fan-out  +1.048  -0.018  -0.244 | skip   0 (  0F  0O   0W) sold 190 (69F  3O 114W -0.018) | tune +0.924/-0.244 test +0.125/-0.083
+  B3 funded <= 5 s before, >= 20 SOL | skip at any time (NOT cau  +1.014  -0.052  -0.267 | skip 131 ( 41F  1O  88W) sold   0 ( 0F  0O   0W +0.000) | tune +0.928/-0.267 test +0.086/-0.119
+  B3 funded <= 5 s before, >= 20 SOL | skip, else sell on arriva  +0.876  -0.190  -0.286 | skip   0 (  0F  0O   0W) sold 130 (40F  1O  88W -0.190) | tune +0.797/-0.286 test +0.079/-0.119
+  B2 any link reused by a rug | skip, else sell on arrival        +1.339  +0.273  -0.297 | skip 136 ( 41F  2O  71W) sold  39 (15F  3O  17W -0.144) | tune +1.301/-0.203 test +0.038/-0.131
+  B2 any link reused by a rug | skip only (causal)                +1.482  +0.416  -0.298 | skip 136 ( 41F  2O  71W) sold   0 ( 0F  0O   0W +0.000) | tune +1.419/-0.246 test +0.064/-0.087
+  B2 website reused (any) 24h | skip, else sell on arrival        +1.061  -0.005  -0.299 | skip 114 ( 24F  4O  58W) sold  36 ( 9F  2O  19W -0.117) | tune +1.120/-0.299 test -0.059/-0.151
+  B2 website reused (any) 24h | skip only (causal)                +1.179  +0.113  -0.301 | skip 114 ( 24F  4O  58W) sold   0 ( 0F  0O   0W +0.000) | tune +1.264/-0.299 test -0.085/-0.151
+  B2 twitter reused by a rug 24h | skip, else sell on arrival     +1.264  +0.198  -0.324 | skip 117 ( 36F  1O  61W) sold  38 (15F  3O  16W -0.130) | tune +1.226/-0.244 test +0.038/-0.131
+  B2 twitter reused by a rug 24h | skip only (causal)             +1.394  +0.328  -0.339 | skip 117 ( 36F  1O  61W) sold   0 ( 0F  0O   0W +0.000) | tune +1.330/-0.286 test +0.064/-0.087
+  B1 image reused by a rug 24h | skip only (causal)               +1.130  +0.064  -0.346 | skip  77 ( 24F  2O  49W) sold   0 ( 0F  0O   0W +0.000) | tune +1.127/-0.281 test +0.003/-0.119
+  B1 image reused by a rug 6h | skip only (causal)                +1.110  +0.044  -0.346 | skip  72 ( 23F  1O  47W) sold   0 ( 0F  0O   0W +0.000) | tune +1.107/-0.281 test +0.003/-0.119
+  B3 funded <= 5 s before, >= 1 SOL | skip, else sell on arrival  +0.354  -0.712  -0.352 | skip   0 (  0F  0O   0W) sold 296 (86F  8O 201W -0.712) | tune +0.275/-0.347 test +0.079/-0.119
+  B1 image reused by a rug 6h | skip, else sell on arrival        +0.866  -0.200  -0.357 | skip  72 ( 23F  1O  47W) sold  76 (26F  2O  39W -0.245) | tune +0.833/-0.241 test +0.033/-0.131
+  A2 factory detector >=0.3 (4-seed mean)                         +1.161  +0.095  -0.363 | skip  74 ( 29F  1O  40W) sold   0 ( 0F  0O   0W +0.000) | tune +1.242/-0.313 test -0.082/-0.175
+  A2 factory detector >=0.3 (s1)                                  +1.051  -0.015  -0.377 | skip  84 ( 32F  0O  48W) sold   0 ( 0F  0O   0W +0.000) | tune +1.133/-0.292 test -0.082/-0.175
+  B3 funder = earlier rug creator | skip at any time (NOT causal  +1.122  +0.056  -0.397 | skip  46 ( 19F  1O  26W) sold   0 ( 0F  0O   0W +0.000) | tune +1.005/-0.342 test +0.117/-0.079
+  B1 image reused by a rug 24h | skip, else sell on arrival       +0.918  -0.148  -0.399 | skip  77 ( 24F  2O  49W) sold  95 (27F  3O  43W -0.212) | tune +0.898/-0.269 test +0.020/-0.144
+  B4 fan-out >= 10 transfers to non-buyers | skip at any time (N  +0.864  -0.202  -0.404 | skip  87 ( 26F  0O  60W) sold   0 ( 0F  0O   0W +0.000) | tune +0.946/-0.404 test -0.082/-0.175
+* B4 fan-out >= 10 transfers to non-buyers | skip, else sell on   +0.928  -0.138  -0.404 | skip   0 (  0F  0O   0W) sold  75 (22F  0O  52W -0.138) | tune +1.010/-0.404 test -0.082/-0.175
+  B3 funder = earlier rug creator | skip, else sell on arrival    +1.083  +0.017  -0.404 | skip   0 (  0F  0O   0W) sold  46 (19F  1O  26W +0.017) | tune +0.973/-0.347 test +0.111/-0.082
+  B4 fan-out >= 1 transfers to non-buyers | skip at any time (NO  +0.732  -0.334  -0.414 | skip 139 ( 39F  3O  96W) sold   0 ( 0F  0O   0W +0.000) | tune +0.814/-0.414 test -0.082/-0.175
+  B4 fan-out >= 5 transfers to non-buyers | skip at any time (NO  +0.823  -0.244  -0.419 | skip 106 ( 32F  1O  72W) sold   0 ( 0F  0O   0W +0.000) | tune +0.904/-0.419 test -0.082/-0.175
+  B4 fan-out >= 3 transfers to non-buyers | skip at any time (NO  +0.883  -0.184  -0.426 | skip 112 ( 35F  1O  75W) sold   0 ( 0F  0O   0W +0.000) | tune +0.964/-0.426 test -0.082/-0.175
+  B4 fan-out >= 5 transfers to non-buyers | skip, else sell on a  +0.879  -0.187  -0.433 | skip   0 (  0F  0O   0W) sold  95 (29F  1O  64W -0.187) | tune +0.961/-0.433 test -0.082/-0.175
+  B4 fan-out >= 3 transfers to non-buyers | skip, else sell on a  +0.961  -0.105  -0.433 | skip   0 (  0F  0O   0W) sold 101 (32F  1O  67W -0.105) | tune +1.043/-0.433 test -0.082/-0.175
+  B4 fan-out >= 1 transfers to non-buyers | skip, else sell on a  +0.950  -0.116  -0.434 | skip   0 (  0F  0O   0W) sold 109 (33F  2O  73W -0.116) | tune +1.031/-0.434 test -0.082/-0.175
+  B2 website reused by a rug 24h | skip, else sell on arrival     +1.228  +0.162  -0.438 | skip  60 ( 13F  1O  28W) sold  21 ( 8F  2O   7W +0.053) | tune +1.254/-0.287 test -0.026/-0.175
+  B2 telegram reused by a rug 24h | skip, else sell on arrival    +1.028  -0.038  -0.453 | skip   3 (  0F  0O   3W) sold   8 ( 3F  1O   3W -0.001) | tune +1.057/-0.301 test -0.029/-0.175
+  B2 telegram reused (any) 24h | skip, else sell on arrival       +1.028  -0.038  -0.453 | skip   3 (  0F  0O   3W) sold   8 ( 3F  1O   3W -0.001) | tune +1.057/-0.301 test -0.029/-0.175
+  ACTUAL (live, no change)                                        +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B3 funder created a busy coin before | skip only (causal)       +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B3 funder = earlier rug creator | skip only (causal)            +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B3 creator last tx <= 5 s before create | skip only (causal)    +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B3 funded <= 5 s before, >= 1 SOL | skip only (causal)          +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B3 funded <= 5 s before, >= 5 SOL | skip only (causal)          +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B3 funded <= 5 s before, >= 10 SOL | skip only (causal)         +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B3 funded <= 5 s before, >= 20 SOL | skip only (causal)         +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B4 fan-out >= 1 transfers to non-buyers | skip only (causal)    +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B4 fan-out >= 3 transfers to non-buyers | skip only (causal)    +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B4 fan-out >= 5 transfers to non-buyers | skip only (causal)    +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B4 fan-out >= 10 transfers to non-buyers | skip only (causal)   +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B2 telegram reused by a rug 24h | skip only (causal)            +1.029  -0.037  -0.453 | skip   3 (  0F  0O   3W) sold   0 ( 0F  0O   0W +0.000) | tune +1.110/-0.301 test -0.082/-0.175
+  B2 telegram reused (any) 24h | skip only (causal)               +1.029  -0.037  -0.453 | skip   3 (  0F  0O   3W) sold   0 ( 0F  0O   0W +0.000) | tune +1.110/-0.301 test -0.082/-0.175
+  A1 rug veto P>=0.3                                              +0.960  -0.106  -0.463 | skip 136 ( 47F  6O  81W) sold   0 ( 0F  0O   0W +0.000) | tune +0.996/-0.270 test -0.037/-0.205
+  B2 website reused by a rug 24h | skip only (causal)             +1.175  +0.109  -0.465 | skip  60 ( 13F  1O  28W) sold   0 ( 0F  0O   0W +0.000) | tune +1.253/-0.313 test -0.078/-0.175
+* = chosen on TUNE (28-29 Nov) per signal group by net/|DD|; TEST = 30 Nov (45 trades, partial day)

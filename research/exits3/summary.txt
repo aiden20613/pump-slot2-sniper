@@ -1,0 +1,19 @@
+EXITS3 - TIGHTER exits for the live F1 bot (30 Nov 2026). SIMULATED, pump-feed relay data only. Live bot untouched.
+Grid: TP +15/+20/+25/+30/+40 x SL -10/-15/-20/-30 x hold 30/60/120 s (60 exits).
+Pipeline: xall.py (TradeEvents for all 940k launches 9 Oct-29 Nov, 1,238 relay files, <=130 s) -> cover.py (same 20 corrupt
+relay hours as exits2, 7,362 launches not trained on) -> sim3.py (60 exits per launch, ~3 min) -> gate.py -> build_f1.py
+(rugwave FAST inputs extended to 29 Nov; 100% equal to rugwave/feats.parquet to 25 Nov) -> wf3.py (rugwave F1, y = exit's
+own result; STORED parity vs rugwave scores max |ds| 9e-10, picks 100% equal) -> eval3.py (base / stage1 / stage2) ->
+mech.py (mechanics + example coins) -> plot3.py.
+Gates: baseline reproduced exactly (stored ret, tiers, no cap: TEST +0.844 DD -0.557 worst seed -0.683; TUNE +0.798 DD -0.501);
+sim +30/-20/120 = stored ret on 99.94% of F1 picks (<0.1 pt 99.97%), mean +3.52% both.
+Outputs: STAGE_1.txt (stage1_*.csv), STAGE_2.txt (stage2_*.csv, picks2.parquet, 2-seed version STAGE_2_2seeds.txt),
+mech.txt, gate.txt, base_summary.csv, pnl_exits_tight.png.
+Cache kept: cache/sim (per-launch results, 60 exits), cache/scores (wf3 scores), feats/targets/cover/wf_meta.
+Deleted to save disk: cache/tr (2.3 GB TradeEvents; rerun run_x.sh ~25 min) and cache/wf_X.npy (rerun `wf3.py prep`, 20 s).
+
+Verdict: no tighter exit passes the honest check (smaller DD than now on TUNE AND TEST in >= 3/4 seeds with >= 90% profit).
+Stage 1 (current picks): only +25/-15/120 s passes on means (TUNE DD -0.46 vs -0.50, TEST -0.55 vs -0.56, 91-92% profit) -
+the TEST DD gain is 0.01 SOL (2/4 seeds) = noise. Stage 2 (retrained, 4 seeds): TUNE choice +25/-10/30 s cut TUNE DD
+-0.50 -> -0.41 (4/4) but TEST DD got WORSE -0.56 -> -0.68 (1/4 seeds) with -25% profit; on the unseen 26-29 Nov it was
+better (+0.53/d DD -0.49 vs +0.30/d DD -0.57, 4/4 seeds) - regime-dependent, 4 days only. Keep +30/-20/120 s.

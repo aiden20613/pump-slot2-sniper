@@ -1,0 +1,23 @@
+REAL live trades 2026-11-24 03:46:00 -> 27 Nov 23:59 UTC: 1523 closed, models {'f1': 1523}, actual net +1.144 SOL, max DD -0.526, rugs 310
+seed 1 check: F1 replay buys 99.2% of live coins
+F1 (live)                                seeds 1      : net +1.097 SOL, max DD -0.526 | live coins kept 99.2%, skipped 12 (their real net +0.046, rugs 1) | option-only picks not valued: 142
+    per day option {'2026-11-24': 0.372, '2026-11-25': 0.53, '2026-11-26': 0.322, '2026-11-27': -0.127} | actual {'2026-11-24': 0.372, '2026-11-25': 0.56, '2026-11-26': 0.326, '2026-11-27': -0.114}
+F1 (live)                                seeds 1,2,3,4: net +1.631 SOL, max DD -0.438 | live coins kept 84.7%, skipped 124 (their real net -0.225, rugs 31) | option-only picks not valued: 355
+A live edges                             seeds 1      : net +3.137 SOL, max DD -0.638 | live coins kept 68.7%, skipped 476 (their real net -1.399, rugs 128) | option-only picks not valued: 571
+    per day option {'2026-11-24': 0.478, '2026-11-25': 0.702, '2026-11-26': 0.626, '2026-11-27': 1.331} | actual {'2026-11-24': 0.372, '2026-11-25': 0.56, '2026-11-26': 0.326, '2026-11-27': -0.114}
+A live edges                             seeds 1,2,3,4: net +3.338 SOL, max DD -0.546 | live coins kept 70.2%, skipped 375 (their real net -1.539, rugs 110) | option-only picks not valued: 596
+F1 + rug VETO 0.5                        seeds 1      : net +1.300 SOL, max DD -0.448 | live coins kept 97.4%, skipped 39 (their real net -0.156, rugs 17) | option-only picks not valued: 142
+    per day option {'2026-11-24': 0.35, '2026-11-25': 0.477, '2026-11-26': 0.444, '2026-11-27': 0.028} | actual {'2026-11-24': 0.372, '2026-11-25': 0.56, '2026-11-26': 0.326, '2026-11-27': -0.114}
+F1 + rug VETO 0.5                        seeds 1,2,3,4: net +1.739 SOL, max DD -0.406 | live coins kept 83.5%, skipped 145 (their real net -0.448, rugs 44) | option-only picks not valued: 355
+A + rug NODBL 0.5                        seeds 1      : net +3.119 SOL, max DD -0.638 | live coins kept 68.7%, skipped 476 (their real net -1.399, rugs 128) | option-only picks not valued: 571
+    per day option {'2026-11-24': 0.466, '2026-11-25': 0.688, '2026-11-26': 0.634, '2026-11-27': 1.331} | actual {'2026-11-24': 0.372, '2026-11-25': 0.56, '2026-11-26': 0.326, '2026-11-27': -0.114}
+A + rug NODBL 0.5                        seeds 1,2,3,4: net +3.330 SOL, max DD -0.546 | live coins kept 70.2%, skipped 375 (their real net -1.539, rugs 110) | option-only picks not valued: 596
+F1 + rug VETO 0.3                        seeds 1      : net +2.039 SOL, max DD -0.481 | live coins kept 82.2%, skipped 271 (their real net -0.895, rugs 120) | option-only picks not valued: 142
+    per day option {'2026-11-24': 0.8, '2026-11-25': 0.372, '2026-11-26': 0.708, '2026-11-27': 0.159} | actual {'2026-11-24': 0.372, '2026-11-25': 0.56, '2026-11-26': 0.326, '2026-11-27': -0.114}
+F1 + rug VETO 0.3                        seeds 1,2,3,4: net +2.167 SOL, max DD -0.435 | live coins kept 70.4%, skipped 367 (their real net -1.279, rugs 146) | option-only picks not valued: 355
+F1 + rug VETO 0.2                        seeds 1      : net +1.997 SOL, max DD -0.213 | live coins kept 58.4%, skipped 633 (their real net -0.853, rugs 238) | option-only picks not valued: 142
+    per day option {'2026-11-24': 0.376, '2026-11-25': 0.468, '2026-11-26': 0.546, '2026-11-27': 0.607} | actual {'2026-11-24': 0.372, '2026-11-25': 0.56, '2026-11-26': 0.326, '2026-11-27': -0.114}
+F1 + rug VETO 0.2                        seeds 1,2,3,4: net +1.984 SOL, max DD -0.193 | live coins kept 50.2%, skipped 695 (their real net -1.040, rugs 248) | option-only picks not valued: 355
+F1+wallet own edges                      seeds 1      : net +1.535 SOL, max DD -0.480 | live coins kept 75.2%, skipped 377 (their real net -0.694, rugs 97) | option-only picks not valued: 481
+    per day option {'2026-11-24': 0.485, '2026-11-25': 0.173, '2026-11-26': 0.662, '2026-11-27': 0.214} | actual {'2026-11-24': 0.372, '2026-11-25': 0.56, '2026-11-26': 0.326, '2026-11-27': -0.114}
+F1+wallet own edges                      seeds 1,2,3,4: net +2.032 SOL, max DD -0.399 | live coins kept 75.5%, skipped 285 (their real net -0.649, rugs 69) | option-only picks not valued: 462

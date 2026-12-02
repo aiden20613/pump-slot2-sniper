@@ -1,0 +1,52 @@
+== busy_full: gain share by group
+g
+F1 fp inputs                      37.3
+NEW factory wallet history        24.8
+NEW wallet-pair co-occurrence     11.3
+trace amtcu                        8.6
+trace wallet                       6.2
+NEW multi-buy wallets/program      3.6
+trace tipfee                       2.4
+NEW market factory share           2.1
+trace packed                       1.2
+F1 fast name/symbol rug memory     1.1
+NEW name/symbol factory memory     0.8
+F1 score/margin                    0.6
+NEW payer==creator                 0.0
+top 15 inputs: fw_frugshare 22.9%, c_w_prev_rugshare 4.9%, k_full_crash6h 3.1%, pr_max 2.6%, pr_seen_share 2.6%, max_buy 2.5%, mb_outer_fac6h 2.5%, s_buy_sol 2.2%, s_rsr_sol 2.1%, pr_fac_max 2.0%, w_min 1.7%, pr_fac_share 1.6%, c_creator_pre_sol 1.4%, dev_sol 1.3%, c_b01_top_share 1.3%
+== busy_nonew: gain share by group
+g
+F1 fp inputs                      50.5
+trace wallet                      24.0
+trace amtcu                       14.5
+trace packed                       4.5
+trace tipfee                       3.8
+F1 fast name/symbol rug memory     1.8
+F1 score/margin                    0.9
+top 15 inputs: c_w_prev_rugshare 19.3%, k_full_crash6h 5.4%, c_ata_first_share 3.1%, max_buy 2.6%, w_min 2.5%, c_b01_top_share 2.5%, s_rsr_sol 2.4%, dev_sol 2.4%, s_buy_sol 2.3%, k_ix_crash6h 2.1%, c_w_known_share 2.0%, c_creator_pre_sol 1.7%, c_b01_med 1.7%, w_mean 1.7%, c_creator_left_sol 1.5%
+== top10_full: gain share by group
+g
+F1 fp inputs                      65.7
+trace amtcu                        8.6
+NEW factory wallet history         4.8
+trace packed                       4.5
+NEW wallet-pair co-occurrence      3.5
+NEW market factory share           3.4
+trace wallet                       2.8
+trace tipfee                       2.0
+F1 fast name/symbol rug memory     1.5
+NEW multi-buy wallets/program      1.5
+F1 score/margin                    1.2
+NEW name/symbol factory memory     0.5
+NEW payer==creator                 0.0
+top 15 inputs: s_buy_sol 16.1%, s_rsr_sol 16.0%, fw_frugshare 3.4%, c_max_te_tx 2.5%, c_b01_n_ge1 2.5%, c_w_prev_rugshare 1.4%, max_buy 1.3%, c_b01_med 1.2%, c_creator_left_sol 1.2%, cp_first_age_m 1.1%, csh_ret_6h 1.0%, pr_seen_share 1.0%, nm_prev_ret 1.0%, k_full_crash6h 1.0%, c_b01_top_share 0.9%
+== top10_nonew: gain share by group
+g
+F1 fp inputs                      73.5
+trace amtcu                        9.3
+trace wallet                       6.1
+trace packed                       5.2
+trace tipfee                       2.5
+F1 fast name/symbol rug memory     2.0
+F1 score/margin                    1.4
+top 15 inputs: s_rsr_sol 17.9%, s_buy_sol 15.6%, c_w_prev_rugshare 3.6%, c_max_te_tx 2.5%, c_b01_n_ge1 2.1%, max_buy 1.7%, c_b01_med 1.4%, c_creator_left_sol 1.4%, cp_first_age_m 1.2%, k_full_crash6h 1.2%, csh_ret_6h 1.1%, nm_prev_ret 1.1%, c_b01_top_share 1.1%, k_ix_crash6h 1.1%, k_ix_ret1h 1.0%

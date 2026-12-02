@@ -1,0 +1,265 @@
+== COUNTS ==
+grp          dead  fast  mid  slow    All
+day                                      
+2026-11-20  11980  1315   96    16  13407
+2026-11-21  11143  1368   84    21  12616
+2026-11-22  11342  1107  110    17  12576
+2026-11-23  15306  1614  136    21  17077
+2026-11-24  14901  1782  143    28  16854
+All         64672  7186  569   103  72530
+grp          dead   fast   mid  slow
+day                                 
+2026-11-20  89.36   9.81  0.72  0.12
+2026-11-21  88.32  10.84  0.67  0.17
+2026-11-22  90.19   8.80  0.87  0.14
+2026-11-23  89.63   9.45  0.80  0.12
+2026-11-24  88.41  10.57  0.85  0.17
+reached 50 / graduated, by group:
+          n   r50  grad  med_t25_min  med_t50_min  med_tgrad_min  med_js25
+grp                                                                       
+dead  64672     0     0          NaN          NaN            NaN       NaN
+fast   7186  2707  1304         0.15         0.92           2.40      0.62
+mid     569   179    75         4.53        12.85          37.75      0.34
+slow    103    28    10        22.92        51.91          76.15      0.20
+slow defined at 50 SOL: 141  slow at graduation: 193  all grads: 1389
+slow25 that are also slow50: 24  slow25 that graduated: 10
+launches with no recorded trade: 7299
+
+== MEDIANS (mean for 0/1) by group ==
+grp                   dead     fast      mid    slow  slow_vs_rest    rest
+dev_sol              0.010    0.992    0.800   0.494         0.494   0.020
+s_buy_sol            0.049   12.009    6.000   1.916         1.916   0.198
+s_rsr_sol            0.543   19.122    7.901   3.727         3.727   1.000
+n_buyers01           1.000    7.000    4.000   3.000         3.000   1.000
+max_buy              0.048    2.926    2.420   1.131         1.131   0.168
+w_known              1.000    4.000    3.000   2.000         2.000   1.000
+w_mean              -0.070   -0.066   -0.068  -0.060        -0.060  -0.070
+cr_prev              1.000    0.000    0.000   0.000         0.000   0.000
+cr_prev_ret         -0.038   -0.053   -0.060  -0.032        -0.032  -0.038
+k_full_n6h          59.000   68.000   48.000  47.000        47.000  60.000
+k_full_ret6h        -0.041   -0.085   -0.063  -0.041        -0.041  -0.043
+k_full_crash6h       0.000    0.091    0.002   0.000         0.000   0.000
+nm_prev              3.000    9.000    2.000   1.000         1.000   4.000
+cp_n_1h              0.000    1.000    0.000   0.000         0.000   0.000
+th_n_1h              1.000    2.000    0.000   0.000         0.000   1.000
+name_len            11.000   10.000   10.000   9.000         9.000  11.000
+creator_sold_by_s1   0.000    0.000    0.000   0.000         0.000   0.000
+ub_60                3.000   92.000   41.000  12.000        12.000   3.000
+nb_60                3.000  120.000   48.000  12.000        12.000   4.000
+ns_60                1.000   86.000   30.000   5.000         5.000   2.000
+rep_60               0.000   10.000    4.000   0.000         0.000   0.000
+ub_300               3.000  128.500  100.000  33.000        33.000   4.000
+nb_300               4.000  177.000  155.000  37.000        37.000   5.000
+ns_300               2.000  157.000  108.000  17.000        17.000   3.000
+rep_300              0.000   21.000   25.000   2.000         2.000   0.000
+bsol_300             1.000   87.215   71.584  14.446        14.446   1.817
+ssol_300             0.612   69.475   52.207   7.481         7.481   1.116
+rs_300               0.000    1.978   18.901   5.732         5.732   0.002
+mx_60                0.950   32.122   13.868   6.137         6.137   1.516
+
+means:
+grp            dead     fast      mid     slow
+dev_sol       0.790    5.318    1.613    1.091
+s_buy_sol     2.553   13.539    6.216    2.514
+n_buyers01    1.943    7.060    4.424    2.893
+w_known       1.629    4.705    3.838    2.398
+cr_prev     154.374  130.574   82.496  126.155
+ub_60        10.422  106.137   44.677   19.126
+ub_300       12.034  170.864  112.847   40.243
+share w_known>0: {'dead': 0.511, 'fast': 0.874, 'mid': 0.898, 'slow': 0.825}
+share cr_prev==0 (new creator): {'dead': 0.499, 'fast': 0.731, 'mid': 0.75, 'slow': 0.816}
+share dev_sol==0: {'dead': 0.399, 'fast': 0.239, 'mid': 0.376, 'slow': 0.388}
+
+== BUCKETS (base slow rate 0.14%) ==
+
+-- dev_sol buckets --
+                         n  slow_pct  fast_pct  dead_pct  share_of_slow
+dev_sol                                                                
+[0.0, 1e-09)         27756      0.14      6.20     92.88          38.83
+[1e-09, 0.5)         21644      0.06      2.18     97.55          11.65
+[0.5, 1.01)           8410      0.32     20.69     77.93          26.21
+[1.01, 2.0)           2965      0.27      5.70     92.28           7.77
+[2.0, 5.0)            8424      0.15     22.66     75.65          12.62
+[5.0, 1000000000.0)   3331      0.09     35.27     63.46           2.91
+
+-- s_buy_sol buckets --
+                          n  slow_pct  fast_pct  dead_pct  share_of_slow
+s_buy_sol                                                               
+[0.0, 1e-09)          28602      0.03      0.83     99.01           8.74
+[1e-09, 0.5)          10999      0.15      2.61     96.95          15.53
+[0.5, 2.0)             5878      0.49      3.86     94.50          28.16
+[2.0, 5.0)             6578      0.49      4.80     93.05          31.07
+[5.0, 10.0)           10654      0.16     16.02     81.83          16.50
+[10.0, 20.0)           8555      0.00     38.68     59.99           0.00
+[20.0, 1000000000.0)   1264      0.00     87.18     12.82           0.00
+
+-- n_buyers01 buckets --
+                          n  slow_pct  fast_pct  dead_pct  share_of_slow
+n_buyers01                                                              
+[0.0, 1.0)            28602      0.03      0.83     99.01           8.74
+[1.0, 2.0)            12503      0.18      2.30     97.14          21.36
+[2.0, 4.0)            10735      0.34      7.21     90.95          34.95
+[4.0, 7.0)            11352      0.27     15.48     82.57          30.10
+[7.0, 11.0)            7268      0.07     40.27     58.02           4.85
+[11.0, 1000000000.0)   2070      0.00     58.07     41.16           0.00
+
+-- max_buy buckets --
+                         n  slow_pct  fast_pct  dead_pct  share_of_slow
+max_buy                                                                
+[0.0, 1e-09)         28602      0.03      0.83     99.01           8.74
+[1e-09, 0.5)         12008      0.14      3.23     96.22          16.50
+[0.5, 1.0)            3184      0.57      4.18     93.84          17.48
+[1.0, 2.0)            7938      0.34      9.08     89.20          26.21
+[2.0, 5.0)           14697      0.20     24.39     73.86          29.13
+[5.0, 1000000000.0)   6101      0.03     34.78     63.50           1.94
+
+-- w_known buckets --
+                         n  slow_pct  fast_pct  dead_pct  share_of_slow
+w_known                                                                
+[0.0, 1.0)           32592      0.06      2.78     96.98          17.48
+[1.0, 2.0)           12693      0.14      6.70     92.71          17.48
+[2.0, 4.0)           11007      0.40     13.34     84.60          42.72
+[4.0, 1000000000.0)  16238      0.14     24.39     73.80          22.33
+
+-- cr_prev buckets --
+                          n  slow_pct  fast_pct  dead_pct  share_of_slow
+cr_prev                                                                 
+[0.0, 1.0)            38066      0.22     13.81     84.85          81.55
+[1.0, 2.0)             4462      0.18      4.71     94.62           7.77
+[2.0, 5.0)             5602      0.02      3.39     96.29           0.97
+[5.0, 20.0)            6949      0.06      5.70     93.96           3.88
+[20.0, 1000000000.0)  17451      0.03      6.50     92.99           5.83
+
+-- ub_60 buckets --
+                          n  slow_pct  fast_pct  dead_pct  share_of_slow
+ub_60                                                                   
+[0.0, 2.0)            22899      0.02      0.65     99.30           4.85
+[2.0, 5.0)            16997      0.08      0.37     99.39          13.59
+[5.0, 10.0)            8097      0.25      2.37     96.79          19.42
+[10.0, 20.0)           7796      0.30      6.61     92.24          22.33
+[20.0, 40.0)           6498      0.43     14.16     83.49          27.18
+[40.0, 1000000000.0)  10243      0.13     52.21     44.78          12.62
+
+-- ub_300 buckets --
+                          n  slow_pct  fast_pct  dead_pct  share_of_slow
+ub_300                                                                  
+[0.0, 2.0)            21370      0.01      0.68     99.28           2.91
+[2.0, 5.0)            16751      0.01      0.26     99.69           1.94
+[5.0, 10.0)            8482      0.19      1.53     98.13          15.53
+[10.0, 20.0)           7681      0.17      4.99     94.48          12.62
+[20.0, 40.0)           6524      0.37     11.08     87.66          23.30
+[40.0, 80.0)           4821      0.68     20.51     76.87          32.04
+[80.0, 1000000000.0)   6901      0.17     69.15     25.37          11.65
+
+-- hr buckets --
+              n  slow_pct  fast_pct  dead_pct  share_of_slow
+hr                                                          
+[0, 4)    11703      0.14      9.38     89.81          15.53
+[4, 8)     8567      0.15      9.14     89.68          12.62
+[8, 12)    8255      0.24      8.56     89.88          19.42
+[12, 16)  11900      0.16      9.66     89.34          18.45
+[16, 20)  16989      0.11     10.34     88.97          17.48
+[20, 24)  15116      0.11     11.20     88.06          16.50
+
+w_mean (known only) median by grp: {'dead': -0.0704, 'fast': -0.0658, 'mid': -0.0683, 'slow': -0.0599}
+cr_prev_ret (cr_prev>0) median by grp: {'dead': -0.0379, 'fast': -0.053, 'mid': -0.0604, 'slow': -0.0323}
+k_full_ret6h (n6h>0) median by grp: {'dead': -0.0415, 'fast': -0.0846, 'mid': -0.0628, 'slow': -0.041}
+
+share with creator who already had a slow grower (in window): {'dead': 0.0054, 'fast': 0.0075, 'mid': 0.0035, 'slow': 0.0194}
+slow rate if creator had prior slow: 0.49 % n= 409
+distinct creators among slow: 101 of 103
+
+== NAME WORDS among slow growers (>=5) ==
+word  n_slow  n_all  slow_pct
+ cat       8   2013       0.4
+ the       6   6239       0.1
+slow names sample: ['Frankenhamster', 'MY FRIEND', 'Toys For Tots', 'FX DESKS', 'Shrick', 'NFL Horse Girls', 'Lil Goku', 'Suspicious Cat', 'shitten', 'teethcat', 'Claimer', 'Mastercoin', 'stonksgiving', 'Liqi', 'fat chud', 'Sus cat', 'GTA 7 Already?', 'Apu Apustaja ', 'cuckulus', 'PepeRex', 'Bigfoot', 'ANSEM HACKED', 'you lowkey just got farmed ', 'Speed Never Sleeps', 'Grand Theft Liquidity', 'The Black Bear', 'Starve Filter', 'PEPELIVE', 'cl◡nk', 'SolHero', 'Fionawifhat', 'Pfänderwesen', 'The Grinch', 'xoxa', 'Wow cat', 'Fireball Cat', 'Bones', 'Akilah', 'Shiba Inu', 'Agesic']
+share whose name appears >1 time in window: {'dead': 0.702, 'fast': 0.909, 'mid': 0.808, 'slow': 0.592}
+
+== LightGBM slow vs rest, launch inputs (94) ==
+launch inputs (train 20-22, test 23-24): AUC 0.847  base 0.14%  top1% 1.2%  top5% 1.0%  n_test 33931
+top gain %: {'s_rsr_sol': 8.7, 'tpl_ret_1h': 3.8, 'k_full_fast6h': 3.3, 'k_full_ret6h': 3.0, 'k_lay_ret6h': 3.0, 'csh_ret_6h': 3.0, 'wx_n': 2.8, 'k_ix_ret1h': 2.8, 'k_lay_ret1h': 2.7, 'csh_n_1h': 2.6, 'dev_sol': 2.6, 'k_ix_fast6h': 2.3}
+launch inputs, busy launches only: AUC 0.806  base 0.25%  top1% 1.1%  top5% 1.0%  n_test 18818
+logistic core-8 AUC 0.702; coefs {'dev_sol': np.float64(0.6), 's_buy_sol': np.float64(-1.63), 's_rsr_sol': np.float64(-1.2), 'n_buyers01': np.float64(0.89), 'max_buy': np.float64(1.23), 'w_known': np.float64(0.23), 'cr_prev': np.float64(-0.01), 'k_full_n6h': np.float64(0.28)}
+
+== EARLY-MINUTE PREDICTION (train 20-22, test 23-24) ==
+1 min, early-only, all launches: AUC 0.857  base 0.14%  top1% 1.5%  top5% 1.0%  n_test 33931
+1 min, launch+early, all launches: AUC 0.876  base 0.14%  top1% 2.4%  top5% 1.1%  n_test 33931
+1 min, launch+early, not yet at 25 SOL: AUC 0.877  base 0.16%  top1% 1.3%  top5% 1.3%  n_test 31039
+   top gain %: {'rs_60': 5.9, 'k_full_known6h': 5.5, 'sellratio_60': 5.3, 'k_full_ret1h': 4.3, 's_rsr_sol': 4.0, 'k_lay_ret6h': 3.3, 'k_ix_n1h': 2.6, 's_sell_sol': 2.3}
+   medians: {'dead': {'ub_60': 3.0, 'nb_60': 3.0, 'ns_60': 1.0, 'rep_60': 0.0, 'rs_60': 0.07, 'sellratio_60': 0.66}, 'fast': {'ub_60': 92.0, 'nb_60': 120.0, 'ns_60': 86.0, 'rep_60': 10.0, 'rs_60': 21.97, 'sellratio_60': 0.72}, 'mid': {'ub_60': 41.0, 'nb_60': 48.0, 'ns_60': 30.0, 'rep_60': 4.0, 'rs_60': 10.49, 'sellratio_60': 0.63}, 'slow': {'ub_60': 12.0, 'nb_60': 12.0, 'ns_60': 5.0, 'rep_60': 0.0, 'rs_60': 3.82, 'sellratio_60': 0.44}}
+3 min, early-only, all launches: AUC 0.891  base 0.14%  top1% 2.9%  top5% 1.6%  n_test 33931
+3 min, launch+early, all launches: AUC 0.899  base 0.14%  top1% 3.8%  top5% 1.8%  n_test 33931
+3 min, launch+early, not yet at 25 SOL: AUC 0.923  base 0.16%  top1% 3.9%  top5% 1.8%  n_test 30596
+   top gain %: {'rs_180': 8.8, 'shp_ret_6h': 7.9, 's_rsr_sol': 5.6, 'k_full_known6h': 5.3, 'k_lay_ret1h': 4.3, 'k_full_ret6h': 4.3, 'mx_180': 3.7, 'crash30': 2.8}
+   medians: {'dead': {'ub_180': 3.0, 'nb_180': 3.0, 'ns_180': 2.0, 'rep_180': 0.0, 'rs_180': 0.0, 'sellratio_180': 0.93}, 'fast': {'ub_180': 122.0, 'nb_180': 168.0, 'ns_180': 143.0, 'rep_180': 19.0, 'rs_180': 7.67, 'sellratio_180': 0.87}, 'mid': {'ub_180': 76.0, 'nb_180': 101.0, 'ns_180': 68.0, 'rep_180': 15.0, 'rs_180': 16.19, 'sellratio_180': 0.69}, 'slow': {'ub_180': 24.0, 'nb_180': 25.0, 'ns_180': 12.0, 'rep_180': 1.0, 'rs_180': 5.09, 'sellratio_180': 0.54}}
+5 min, early-only, all launches: AUC 0.856  base 0.14%  top1% 3.8%  top5% 1.6%  n_test 33931
+5 min, launch+early, all launches: AUC 0.932  base 0.14%  top1% 5.6%  top5% 1.9%  n_test 33931
+5 min, launch+early, not yet at 25 SOL: AUC 0.917  base 0.16%  top1% 3.3%  top5% 2.0%  n_test 30482
+   top gain %: {'k_ix_crash6h': 7.7, 'k_full_ret1h': 7.2, 'rs_300': 7.0, 'ub_300': 5.8, 'k_full_ret6h': 5.3, 'shp_ret_6h': 3.4, 'csh_ret_6h': 3.3, 'max_buy': 3.1}
+   medians: {'dead': {'ub_300': 3.0, 'nb_300': 4.0, 'ns_300': 2.0, 'rep_300': 0.0, 'rs_300': 0.0, 'sellratio_300': 0.97}, 'fast': {'ub_300': 128.5, 'nb_300': 177.0, 'ns_300': 157.0, 'rep_300': 21.0, 'rs_300': 1.98, 'sellratio_300': 0.93}, 'mid': {'ub_300': 100.0, 'nb_300': 155.0, 'ns_300': 108.0, 'rep_300': 25.0, 'rs_300': 18.9, 'sellratio_300': 0.74}, 'slow': {'ub_300': 33.0, 'nb_300': 37.0, 'ns_300': 17.0, 'rep_300': 2.0, 'rs_300': 5.73, 'sellratio_300': 0.6}}
+
+== CAUSAL early pick at 5 min (test days 23-24, entry at 5-min price, gross price change, no fees) ==
+top 1%: n=253 slow share 4.0% | +30/-20/2m -0.8% | +100/-20/30m -0.3% | hold 30m -3.1% (median -9.6%)
+top 2%: n=506 slow share 3.2% | +30/-20/2m -0.6% | +100/-20/30m +0.6% | hold 30m -3.3% (median -6.9%)
+top 5%: n=1264 slow share 2.4% | +30/-20/2m -0.8% | +100/-20/30m -0.4% | hold 30m -2.5% (median -4.6%)
+all alive-at-5min (>=1 SOL) coins n=14913: +30/-20/2m -0.4% | +100/-20/30m -1.6% | hold30m -1.9%
+
+== OUR BOT (F1) ==
+F1 coverage: {'2026-11-20': 1.0, '2026-11-21': 1.0, '2026-11-22': 1.0, '2026-11-23': 1.0, '2026-11-24': 0.899}
+agree check: corr(ret, x_now) = 0.865  sign agree 0.872
+          n  f1_pick_pct  f1_score_pctile  ret_mean  ret_med  tp_hit
+grp                                                                 
+dead  64672         1.16             0.53     -8.81    -3.71    6.46
+fast   7186         8.38             0.28     22.18    26.21   59.73
+mid     569         1.48             0.31      7.23     3.27   43.94
+slow    103         2.02             0.38      9.33     3.31   39.81
+slow-grower share of F1 picks: 0.15 %; of all launches 0.14 %
+F1 picks among slow (expected #): 2.0 of 103
+
+HOLD-LONGER (gross price change from slot-2 entry, no fees; HINDSIGHT for groups):
+      x_now  x_tp100_sl20_30m  x_tp100_30m  x_hold30m  x_hold6h
+grp                                                            
+dead   -5.7              -9.8        -15.0      -16.2     -16.7
+fast   17.7              36.1         38.4       28.4      29.5
+mid     7.5              41.5         82.5       95.2     104.4
+slow   11.8              63.8         79.6      118.6     156.1
+medians:
+      x_now  x_tp100_sl20_30m  x_tp100_30m  x_hold30m  x_hold6h
+grp                                                            
+dead   -0.9              -6.3         -6.3       -6.3      -6.3
+fast   30.6               0.0        100.2      -51.5     -54.6
+mid     6.3              44.7        101.7       -5.8     -25.9
+slow    7.7             100.9        101.1       82.3       2.4
+
+CAUSAL: F1 picks (weighted by seed pick share), n_eff=1327:
+  x_now: +10.43%
+  x_tp100_sl20_30m: +7.45%
+  x_tp100_30m: -3.57%
+  x_hold30m: -9.45%
+  x_hold6h: -9.93%
+  ret: +4.66%
+  by day x_now vs x_tp100_sl20_30m vs hold30m:
+   2026-11-20 n=417 x_now=+13.8% x_tp100_sl20_30m=+19.0% x_hold30m=-1.8%
+   2026-11-21 n=129 x_now=+15.2% x_tp100_sl20_30m=+6.8% x_hold30m=-7.8%
+   2026-11-22 n=134 x_now=+12.6% x_tp100_sl20_30m=-12.4% x_hold30m=-33.7%
+   2026-11-23 n=280 x_now=+5.4% x_tp100_sl20_30m=+3.1% x_hold30m=-5.0%
+   2026-11-24 n=367 x_now=+8.0% x_tp100_sl20_30m=+5.1% x_hold30m=-13.3%
+
+LIVE trades in window by group (filled only):
+        n     ret     net
+grp                      
+dead  542 -0.1615 -4.6617
+fast  405  0.2033  3.8694
+mid     4 -0.0015 -0.0003
+slow    2  0.2069  0.0192
+live slow growers: [{'name': 'Kangaroo Dad', 'day': '2026-11-23', 'lret': 0.07322576666666666}, {'name': 'Claimer', 'day': '2026-11-24', 'lret': 0.34056455999999996}]
+
+== EXAMPLES (slow, graduated) ==
+                                               mint             name         day  hr     t10     t25     t50    tgrad   js25  dev_sol  s_buy_sol  n_buyers01  max_buy  w_known  cr_prev  k_full_n6h  ub_60  ub_300    ret          why  f1_pick  f1_pct  x_hold30m  x_hold6h
+51159  DsuztYTs2PnXRy4NrcVRzQRK1jbvvntPGSjCbdpMpump             Pepe  2026-11-23  19    12.0  1221.0  1324.0   1539.0  0.225    0.840      0.889         1.0    0.889      1.0      0.0       348.0   49.0    60.0  0.309  take profit      0.0   0.375     12.520    12.520
+36993  6FUsdyjaGrBoG8UNbpWwTp9qu6ehL3SCeHRc1fnepump  Immortal Humans  2026-11-22  21   784.0   936.0  1521.0   1714.0  0.116    0.000      1.676         3.0    1.330      3.0      0.0        40.0    6.0    20.0  0.001   time limit      0.0   0.927     12.182    12.182
+8326    ei5DwkdJy6ewCW4tgxmiRfoJjU3CyXJdEtL23uHpump  The Sentient AI  2026-11-20  17  1318.0  1523.0  2719.0   3591.0  0.185    0.000      1.000         1.0    1.000      1.0      0.0       241.0    1.0     1.0 -0.098   time limit      0.0   0.397      2.677    12.763
+35895  9M4PDviTGpG41e7SeKyJqwv71Nnq9EUwgC2ib1bppump         Lil Goku  2026-11-22  19   549.0   936.0  3820.0   5535.0  0.204    0.000      2.200         2.0    1.916      1.0      0.0        50.0   12.0    32.0  0.033   time limit      0.0   0.270      1.593    11.757
+65001  5Mjo3Y76ek44tUk9NGSiziQEU13t9E21VrsCjX2Bpump        Flute Cat  2026-11-24  15  1947.0  3240.0  4532.0  10205.0  0.151    0.049      2.122         2.0    2.112      2.0      5.0        38.0    6.0    10.0  0.011   time limit      0.0   0.401      0.428    11.779
+21488  BCTwG3LDhNcthcK374aWQfAzLYGRXDu1apmrqw3Tpump        SANTA INU  2026-11-21  17    69.0  2991.0  7151.0  20594.0  0.191    1.407      0.000         0.0    0.000      0.0      1.0        40.0    4.0    48.0  0.463  take profit      0.0   0.897      1.093    12.409

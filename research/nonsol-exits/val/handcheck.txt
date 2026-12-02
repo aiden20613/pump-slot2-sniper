@@ -1,0 +1,36 @@
+== 75DY1euf 11-20 1.3 0.8 120
+hand: entry after slot 0 (trade 2/56), entry price 3.106775e-05 SOL-eq/token, exit take profit at +114s price x1.3877, fee bps 195/195, ret +0.319699
+engine: ret +0.319699 why take profit secs 114.0 init_vqr 15683301.0 (hand 15683301) quote TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo
+rule tp30_sl20_120: hand ret +0.319699 take profit; sim ret +0.319699 why 0 secs 114.0
+MATCH sim
+MATCH engine
+== 75DY1euf 11-20 1.3 0.8 30
+56 trade events decoded, 56 distinct; quote tails present 56; quote mints {'TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo'}
+hand: entry after slot 0 (trade 2/56), entry price 3.106775e-05 SOL-eq/token, exit time limit at +5s price x0.9940, fee bps 195/195, ret -0.055948
+engine: ret +0.319699 why take profit secs 114.0 init_vqr 15683301.0 (hand 15683301) quote TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo
+rule tp30_sl20_30: hand ret -0.055948 time limit; sim ret -0.055948 why 2 secs 30.0
+MATCH sim
+== 75DY1euf 11-20 1.2 0.8 120
+56 trade events decoded, 56 distinct; quote tails present 56; quote mints {'TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo'}
+hand: entry after slot 0 (trade 2/56), entry price 3.106775e-05 SOL-eq/token, exit take profit at +87s price x1.2704, fee bps 195/195, ret +0.207806
+engine: ret +0.319699 why take profit secs 114.0 init_vqr 15683301.0 (hand 15683301) quote TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo
+rule tp20_sl20_120: hand ret +0.207806 take profit; sim ret +0.207806 why 0 secs 87.0
+MATCH sim
+== A5S83MXb 11-20 1.3 0.8 120
+Traceback (most recent call last):
+  File "/root/aiden-bot/research/nonsol-exits/handcheck.py", line 116, in <module>
+    e = max(k for k, t in enumerate(out) if t['rel'] <= 2)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: max() iterable argument is empty
+== A5S83MXb 11-20 2.0 0.7 600
+Traceback (most recent call last):
+  File "/root/aiden-bot/research/nonsol-exits/handcheck.py", line 116, in <module>
+    e = max(k for k, t in enumerate(out) if t['rel'] <= 2)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: max() iterable argument is empty
+== A5S83MXb 11-20 1.5 0.8 300
+Traceback (most recent call last):
+  File "/root/aiden-bot/research/nonsol-exits/handcheck.py", line 116, in <module>
+    e = max(k for k, t in enumerate(out) if t['rel'] <= 2)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: max() iterable argument is empty

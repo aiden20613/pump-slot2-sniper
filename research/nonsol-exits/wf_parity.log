@@ -1,0 +1,7 @@
+[11:03:00      4s] all-scope rows 1418188 (non-SOL 479074, established 304464); rules ['BASE_parity']; BASE_parity mean y NS -0.0570
+[11:03:09     13s] BASE_parity B s11 2026-11-24: train 440178 rows (..2026-11-23 excl), cut98 0.01015 (LAST est 5702), picks q98 247 q99.8 83
+[11:03:31     35s] BASE_parity C s11 2026-11-24: train 1269183 rows (..2026-11-23 excl), cut98 -0.00105 (LAST est 5702), picks q98 348 q99.8 121
+[11:03:31     35s] done
+36.89 s wall, peak RSS 6783652 KB: /root/skadoosh-pump/.venv/bin/python wf.py BASE_parity B,C 11
+B_s11_2026-11-24.parquet: rows 5289 same order True; max |s diff| 1.39e-17; cut98 np.float64(0.010154054314586698) vs np.float64(0.010154054314586698); q98 picks 247 vs 247 (common 247), q99.8 picks 83 vs 83 (common 83)
+C_s11_2026-11-24.parquet: rows 5289 same order True; max |s diff| 1.60e-15; cut98 np.float64(-0.0010545135191201368) vs np.float64(-0.0010545135191202485); q98 picks 348 vs 348 (common 348), q99.8 picks 121 vs 121 (common 121)

@@ -31,3 +31,9 @@ parity/
 *.gz
 __pycache__/
 *.pyc
+
+# --- big numeric caches (research) ---
+*.npy
+*.npz
+*.cache
+cache/

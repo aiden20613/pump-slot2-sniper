@@ -1,0 +1,2 @@
+B_s11_2026-11-24.parquet: rows 5289 same order True; max |s diff| 1.39e-17; cut98 np.float64(0.010154054314586698) vs np.float64(0.010154054314586698); q98 picks 247 vs 247 (common 247), q99.8 picks 83 vs 83 (common 83)
+C_s11_2026-11-24.parquet: rows 5289 same order True; max |s diff| 6.94e-18; cut98 np.float64(-0.0010545135191202485) vs np.float64(-0.0010545135191202485); q98 picks 348 vs 348 (common 348), q99.8 picks 121 vs 121 (common 121)

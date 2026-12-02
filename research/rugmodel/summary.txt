@@ -1,0 +1,35 @@
+rugmodel: separate rug-factory classifier P(rug) on F1 candidates, used as veto / size-down on the LIVE F1 rule (tiers).
+4 seeds, walk-forward daily retrain. TUNE 30 Oct-16 Nov (model active from 2 Nov), TEST 17-26 Nov (26 Nov export included).
+
+Pipeline (outputs in /root/.hermes/cache/scratch/rugmodel, scratch is pruned after 24 h idle; key tables copied here):
+  ebx.py + targets.py   slot 0-1 TradeEvents from pump-feed relay logs (10-28..11-27 00h), 30 s for 700 files at 4 procs.
+                        Parity vs pf/early_buyers 11-18: 97.6% of pairs (misses create-tx-only buys), SOL equal 100%.
+  build_f1.py / wf_f1.py  copies of rugwave build/wf; feats == rugwave feats 100%; F1 scores for 26 Nov (4 seeds).
+  nov27.py              27 Nov 00:00-00:45 rows from paper data/decisions.jsonl (fp 81 inputs), outcomes.jsonl, relay
+                        CreateEvents (names), live decisions (F1 score/cut/fast inputs) - read-only.
+  build_rm.py           59 rug-model inputs (34 name-burst/creator, 25 factory-wallet) for candidates (EXTRA27=1 adds 27 Nov).
+  train.py              LightGBM binary per F1 seed, train on candidates (F1 score >= day q90) of all earlier days.
+                        variants: full (F1 97 + s/margin + burst + wallet), nowal (no wallet), f1in, sonly, burstlab (label rug&burst).
+  eval.py -> show.py, auc.py, perday.py, episodes.py, plot.py (pnl_rugmodel.png).
+
+Checks: baseline = rugwave exactly (TEST17-25 +0.844/-0.557, TUNE +0.798/-0.501); R1 TEST17-25 +0.736/-0.459 = namecap.
+
+AUC (TEST 17-26 Nov): candidates full 0.925 / nowal 0.922 / F1 score alone 0.757; F1 picks full 0.774 / nowal 0.765 / F1 0.567.
+Gain: s_rsr_sol 49%, k_full_crash6h 10%; groups fp 89%, wallet 6.0%, name burst 2.9%, F1 fast 1.3%, score 0.8%.
+
+Grid (4 seeds, tiers)                 TEST SOL/d  DD     worst seed | TUNE2-16 SOL/d DD   | removed/day net
+  base                                 +0.777   -0.558  -0.683      | +0.874  -0.461      |
+  full VETO 0.3                        +0.862   -0.416  -0.456      | +0.832  -0.439      | 52  -0.085 (TEST)
+  nowal VETO 0.3                       +0.799   -0.410  -0.427      | +0.836  -0.431      | 52  -0.022
+  full HALF 0.3                        +0.804   -0.459  -0.529      | +0.845  -0.449      |
+  full VETO 0.3 + R1                   +0.750   -0.355  -0.366      | +0.712  -0.371      |
+  R1 no-double repeat 1h               +0.661   -0.535  -0.740      | +0.752  -0.401      |
+  C10 / C30 rug memory                 +0.609/0.626 -0.525/-0.512   | +0.774/0.748 -0.400/-0.406
+Removed buys (full VETO 0.3): TEST rug 39%, -2.2%/buy (losers); TUNE 2-16 rug 29%, +3.6%/buy (winners) -> regime-dependent;
+TEST gain is mostly 23-26 Nov.
+Episodes: MANTLE 26 Nov (12 closed live buys, -0.093): model vetoes 1 (a TP) -> no help (late copies dumped ~-25%, P~0.001);
+C10 cut backtest MANTLE loss -0.069 -> -0.020/seed. NIGGY 27 Nov (7 buys, -0.163): full VETO 0.3 vetoes 4 (incl. the double)
+-> -0.029; nowal VETO 0.3 vetoes 6 -> +0.011.
+Look-ahead notes: early-buyer decode includes slot 0-1 trades that may arrive after the decision (pf: 0 such on 11-18);
+'new wallet' history starts 27 Oct; candidate q90 is same-day but only selects TRAINING rows; burst label uses later copies
+(label only); thresholds/variants were viewed on TEST too; NIGGY was known before the study (not trained on).

@@ -1,0 +1,5 @@
+[11:15:03      4s] all-scope rows 1418188 (non-SOL 479074, established 304464); rules ['BASE_parity']; BASE_parity mean y NS -0.0570
+[11:15:11     13s] BASE_parity B s11 2026-11-24: train 440178 rows (..2026-11-23 excl), cut98 0.01015 (LAST est 5702), picks q98 247 q99.8 83
+[11:15:32     33s] BASE_parity C s11 2026-11-24: train 1269183 rows (..2026-11-23 excl), cut98 -0.00105 (LAST est 5702), picks q98 348 q99.8 121
+[11:15:32     33s] done
+35.03 s wall, peak RSS 3346160 KB

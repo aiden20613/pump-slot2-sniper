@@ -1,0 +1,33 @@
+
+===== MANTLE 2026-11-26: our LIVE buys (12) =====
+           utc   name  size  margin    ret    net      reason  p_full_s1  p_full_mean  p_nowal_s1  nm_c10  nm_vrug30  nm_vtp30  fw_nm60  eb_n  veto_full03
+11-26 18:19:55 Mantle 0.042   0.048  0.281  0.012 take profit      0.314        0.291       0.262     5.0        0.0       2.0      1.0   9.0         True
+11-26 18:26:35 Mantle 0.085   0.070 -0.088 -0.007  time limit      0.001        0.001       0.001     8.0        0.0       6.0      2.0   2.0        False
+11-26 18:27:55 Mantle 0.085   0.097 -0.633 -0.054   stop loss      0.215        0.204       0.165    10.0        0.0       7.0      3.0   9.0        False
+11-26 18:28:11 Mantle 0.085   0.063  0.299  0.025 take profit      0.202        0.212       0.178    10.0        1.0       7.0      3.0   9.0        False
+11-26 18:30:10 Mantle 0.042   0.017 -0.634 -0.027   stop loss      0.128        0.151       0.162    10.0        1.0       8.0      4.0   8.0        False
+11-26 18:35:47 Mantle 0.042   0.015 -0.242 -0.010   stop loss      0.001        0.001       0.001    12.0        2.0      13.0      3.0   3.0        False
+11-26 18:35:56 Mantle 0.042   0.009 -0.039 -0.002  time limit      0.001        0.001       0.000    13.0        2.0      13.0      3.0   3.0        False
+11-26 18:36:09 Mantle 0.042   0.024 -0.236 -0.010   stop loss      0.001        0.001       0.001    13.0        2.0      13.0      2.0   2.0        False
+11-26 18:36:58 Mantle 0.042   0.034 -0.246 -0.010   stop loss      0.001        0.001       0.001    11.0        2.0      13.0      3.0   3.0        False
+11-26 18:37:14 Mantle 0.042   0.022 -0.244 -0.010   stop loss      0.001        0.001       0.001    12.0        2.0      13.0      2.0   3.0        False
+11-26 18:37:25 Mantle 0.042   0.031 -0.252 -0.011   stop loss      0.001        0.001       0.001    13.0        2.0      13.0      3.0   3.0        False
+11-26 18:37:51 Mantle 0.042   0.010  0.275  0.012 take profit      0.001        0.001       0.001    14.0        2.0      13.0      0.0   0.0        False
+live net -0.0927 SOL; with full VETO 0.3 (seed-1 model): -0.1047 (vetoed 1/12, their net +0.0120); with full HALF 0.3 (approx): -0.0988; with nowal VETO 0.3: -0.0927 (vetoed 0); no P(rug) for 0 buys
+
+===== NIGGY 2026-11-27: our LIVE buys (7) =====
+           utc  name  size  margin    ret    net      reason  p_full_s1  p_full_mean  p_nowal_s1  nm_c10  nm_vrug30  nm_vtp30  fw_nm60  eb_n  veto_full03
+11-27 00:20:36 niggy 0.042   0.024  0.267  0.011 take profit      0.293        0.280       0.239     1.0        0.0       0.0      0.0   6.0        False
+11-27 00:21:03 niggy 0.042   0.041 -0.651 -0.028   stop loss      0.358        0.372       0.378     2.0        0.0       1.0      0.0   9.0         True
+11-27 00:21:45 niggy 0.042   0.016 -0.659 -0.028   stop loss      0.298        0.350       0.363     4.0        2.0       1.0      0.0   7.0        False
+11-27 00:23:25 niggy 0.085   0.065 -0.631 -0.054   stop loss      0.368        0.376       0.400     7.0        4.0       2.0      0.0   9.0         True
+11-27 00:24:37 niggy 0.042   0.030 -0.652 -0.028   stop loss      0.362        0.401       0.386    11.0        7.0       3.0      0.0   8.0         True
+11-27 00:25:09 niggy 0.042   0.036 -0.586 -0.025   stop loss      0.490        0.501       0.430    14.0       10.0       3.0      1.0   7.0         True
+11-27 00:25:25 niggy 0.042   0.044 -0.293 -0.012   stop loss      0.249        0.288       0.334    15.0       10.0       3.0      3.0   7.0        False
+live net -0.1630 SOL; with full VETO 0.3 (seed-1 model): -0.0291 (vetoed 4/7, their net -0.1339); with full HALF 0.3 (approx): -0.0965; with nowal VETO 0.3: +0.0114 (vetoed 6); no P(rug) for 0 buys
+backtest MANTLE 26 Nov, base                        : picks/seed 14.0, bought/seed 14.0, SOL/seed -0.0689 (base -0.0689)
+backtest MANTLE 26 Nov, full VETO 0.3               : picks/seed 14.0, bought/seed 13.8, SOL/seed -0.0717 (base -0.0689)
+backtest MANTLE 26 Nov, full HALF 0.3               : picks/seed 14.0, bought/seed 14.0, SOL/seed -0.0704 (base -0.0689)
+backtest MANTLE 26 Nov, nowal VETO 0.3              : picks/seed 14.0, bought/seed 14.0, SOL/seed -0.0689 (base -0.0689)
+backtest MANTLE 26 Nov, R1 no-double repeat name 1h : picks/seed 14.0, bought/seed 14.0, SOL/seed -0.0548 (base -0.0689)
+backtest MANTLE 26 Nov, C10 rug memory              : picks/seed 14.0, bought/seed 5.0, SOL/seed -0.0195 (base -0.0689)

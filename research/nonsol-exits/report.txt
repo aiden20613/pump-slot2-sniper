@@ -1,0 +1,406 @@
+NON-SOL EXIT RULES (exit grid + F1 retrained on each exit's own result). PAPER RESEARCH ONLY, nothing live was changed. 2026-11-30
+RESULTS ARE 2 SEEDS (11, 22) for every retrained and headline number (Aiden's call: seeds 33/44 not run). The fixed-picks grid
+was also run with 4 seeds (select_fixed_4seeds.txt); the 3 non-SOL exits picked for retraining were chosen from that 4-seed TUNE grid.
+Data: pump-feed relay-HH recordings 10-09..11-29 (+11-30 relay-00 up to 00:20 UTC); own engine copy (./engine = nonsol-live engine
++ a --paths side table); no skadoosh data/code. Established quotes only; 0.05 SOL a buy, P&L = 0.05*(ret+0.006)-0.00066, swap cost 0.
+TUNE 10-30..11-16 (all choices made here), TEST 11-17..11-24, EXT 11-25..11-29 (new unseen days). DD = max drawdown at 0.05.
+
+== HEADLINE (2 seeds; SOL/day at 0.05, DD; TUNE | TEST | EXT)
+option / exit                         TUNE            TEST            EXT             buys/d(TEST)  %/buy TEST
+C q99.8 +30/-20/30s retrained (CHOSEN) +0.018 DD-0.12 | -0.008 DD-0.18 | +0.005 DD-0.06   11      -0.84
+C q99.8 now +30/-20/2m                 +0.013 DD-0.16 | +0.001 DD-0.14 | +0.005 DD-0.07    9      +0.85
+C q98 now                              +0.039 DD-0.35 | -0.045 DD-0.48 | -0.064 DD-0.35  102      -0.2
+B q98 now                              +0.044 DD-0.49 | -0.046 DD-0.59 | -0.017 DD-0.22   98      -0.2
+B q98 +100/-60/2m retrained (B pick)   +0.288 DD-0.38 | -0.069 DD-1.03 | -0.044 DD-0.49   94      -0.8
+B q99 +100/-60/2m retrained (B pick)   +0.210 DD-0.22 | -0.022 DD-0.57 | -0.019 DD-0.30   45      -0.3
+C q99 +30/-20/5m retrained (C q99 pick) +0.021 DD-0.34 | -0.007 DD-0.24 | -0.030 DD-0.17  49      +0.4
+SOL F1 q98 (live SOL bot, same days)   +0.606 DD-0.73 | +0.578 DD-0.53 | +0.287 DD-0.68  302      +4.54
+
+TUNE choice per option (money on TUNE, then best TUNE DD rounded to 0.01, then SOL/day): B q98/q99/q99.8 -> +100/-60/2m retrained;
+C q98 -> now; C q99 -> +30/-20/5m retrained; C q99.8 -> +30/-20/30s retrained. Overall (same rule) -> C q99.8 +30/-20/30s retrained:
+TEST -0.008 SOL/day (seeds -0.014..-0.002), DD -0.18 (both seeds), worst day 11-18 -0.155; EXT +0.005, TEST+EXT -0.003/day.
+The current exit on the same option: TEST +0.001, EXT +0.005, TEST+EXT +0.002/day DD -0.14 -> the TUNE choice did NOT beat 'now'.
+
+VERDICT
+- No exit makes non-SOL coins worth trading. Every option is within about +-0.01 SOL/day of zero on TEST+EXT at its best
+  (q99.8, ~10 buys/day) and loses at q98/q99 (-0.01..-0.07 SOL/day); with a 0.0005 SOL swap cost per trade only 5 of ~100
+  option/exit combos stay > 0 on TEST+EXT. The live SOL bot makes +0.47 SOL/day on the same TEST+EXT days.
+- Best TEST+EXT result (NOT the TUNE choice, chosen afterwards would be cheating): C q99.8 +100/-60/5m retrained, positive in all three
+  periods (TUNE +0.026 DD -0.23, TEST +0.024, EXT +0.011, TEST+EXT +0.019/day, DD -0.22, crash 9%, 2 seeds) - still ~1/25 of the SOL bot
+  and on ~11 buys/day; worth at most a longer paper look, not money.
+- The non-SOL-specific "bleed" exits (tight stops, short holds) do not help: +30/-20/30s cuts hold time 72 s -> 18 s and crash share,
+  but avg loss stays -14%, win% ~33%: same or slightly worse than +30/-20/2m on TEST. +15/-10/1m and +20/-10/2m are the worst on TUNE
+  (fees: a ~3% round trip eats a 10% stop). Wide exits (+100/-30/10m, +100/-60/5m) are worst on fixed picks (DD 2-3x now).
+- Retraining on +100/-60 again "fixes" it on TUNE (B q98 TUNE +0.29/day vs +0.08 on old picks, DD halved) but it collapses on TEST/EXT
+  (-0.07/-0.04, DD -1.03): the same pattern as the SOL study, plus regime change after 11-16. Not tradable.
+- Per quote (chosen C q99.8): only TTWO/xStocks/SPCX were positive on TUNE, TTWO turned negative on TEST (-4.3%/buy, largest group);
+  nothing is stable across TUNE/TEST/EXT. Keep: do NOT add non-SOL coins to aiden-live.
+
+VALIDATION
+- GATE: sim +30/-20/120 s == stored engine ret on 479,683 / 479,848 non-SOL first copies = 99.966% (>= 99.9% PASS); the 165
+  mismatches are all re-created mints (138: two creates of one mint in the same second; the side table holds the re-creation's path)
+  or no path (27) -> they use the stored ret. Sim == the engine's own dumped ret for 100% of dumped launches. SOL rows 99.965%.
+- Overlap: the old nonsol-live launches.jsonl (1,319,164 lines) is an identical prefix of the new replay; table.parquet rows <= 11-24
+  (1,319,027) equal in all 124 columns. Parity: wf.py BASE on 11-24 (B, C seed 11) = nonsol-live scores (same picks, |s diff| <= 1e-15).
+- Hand checks from raw relay lines (independent decoder): TTWO 75DY1euf..pump 11-20 under +30/-20/2m, +30/-20/30s, +20/-20/2m and
+  TTWO CUKG8SPo..pump 11-20 under +30/-20/2m, +100/-30/10m, +50/-20/5m, +30/-20/5m: all 7 equal the sim exactly (2m also = engine).
+- Leak gate: y shuffled within day (B, seed 22) for +100/-60/2m and +30/-20/30s: -6.0..-15.3 %/buy, -0.04..-0.56 SOL/day -> all lose (PASS).
+  C shuffled control not run (time).
+- New data caveat: from ~11-29 pump.fun's TradeEvent tail grew by 8 bytes (133/167/201); the engine copy prices those non-SOL trades
+  with the k = vq0*vtr0 fallback (402k trades vs 6.5k before). Checked: the real virtual quote reserves in the new tail equal the fallback
+  within 7e-8 median (p90 2e-5) (val/tail_layout.txt).
+Files: report.txt, report_tables.txt, select_fixed_4seeds.txt, interim_B_s11.txt, grid*.csv, picks.parquet, gate.txt, val/, charts
+pnl_nonsol_exits.png, pnl_nonsol_exits_grid.png.
+
+DEVIATIONS / NOTES
+- 2 seeds (11, 22) for all retrained exits and the headline (Aiden's call); fixed-picks grid also with 4 seeds (select_fixed_4seeds.txt).
+- Fixed picks for 10-30..11-24 = the nonsol-live B/C scores (imported; q99.8 cut from scores_tight); 11-25..11-29 trained here (4 threads).
+- Retrains ran as 2 processes x 2 LightGBM threads (only float summation order differs); memory-lean wf.py (same picks, checked on 11-24).
+- Variant C retrains change y for SOL rows too (every launch's ret under that exit, from the SOL paths dumped by the same engine run).
+- Entry = the engine's (hole check uses only trades the engine had at its 150 s finalize); late trades with ts-t0 <= 150 s left out;
+  later trades (arrived after finalize) used for the longer exits. Paths up to 610 s, so +100/-30/10m is covered.
+- Re-created mints: no simulated path (0.08% of non-SOL first copies) -> stored +30/-20/2m ret used for every exit.
+- Leak gate: B shuffled (seed 22) for +100/-60/2m and +30/-20/30s only; C shuffled not run.
+- Live safety brakes, weather pause, max-open cap not simulated (as nonsol-live). Quote's own SOL price move ignored (SOL-eq scale).
+
+RUN TIMES / PEAK MEMORY (all under systemd-run CPUQuota<=400%, MemoryMax<=8G, nice 19)
+engine build 11 s; cold replay --scope all + --paths 10-09..11-30 00:20 (1,237 files): 40 min, 347 MB RSS (paths.csv.gz 3.6 GB, 98M rows);
+convert 216 s / 1.3 GB; split 128 s / 3.8 GB; build_fast 104 s / 7.2 GB; sim (15 exits, 1.42M launches) 70 s / 1.3 GB; gate 11 s / 2.2 GB;
+wf BASE 11-25..29 (40 models) 11 min / 6.8 GB; SOL F1 11-25..29 ~6 min; retrains: B 41-47 min per seed, C 144-150 min per seed
+(7 exits x 31 days, 2 workers, ~3.3-4.3 GB each); B shuffle 6 min; eval 46 s / 4.0 GB. Total wall ~5 h.
+
+== GATE
+non-SOL: sim +30/-20/120 vs table.parquet ret (first copies, 10-09..11-29): {'n': 479821, 'exact': 0.9997123927464617, 'lt1e9': 0.9997123927464617, 'gt1pt': 121, 'both_nan': 0, 'one_nan': 27}
+non-SOL: dumped engine ret vs table.parquet ret: {'n': 479821, 'exact': 0.9997123927464617, 'lt1e9': 0.9997123927464617, 'gt1pt': 121, 'both_nan': 0, 'one_nan': 27}
+non-SOL mismatches (|diff| > 1e-9 or missing): 165 of 479848 = 0.0344%; missing path 27, table ret NaN 0
+                                                     day       ret  ret_tp30_sl20_120          why  why_tp30_sl20_120    gap
+mint                                                                                                                        
+non-SOL why equal 0.999783, secs equal 0.999783
+SOL: sim +30/-20/120 vs table.parquet ret (first copies, 10-09..11-29): {'n': 940405, 'exact': 0.9996533408478262, 'lt1e9': 0.9996597210776208, 'gt1pt': 268, 'both_nan': 0, 'one_nan': 48}
+SOL: dumped engine ret vs table.parquet ret: {'n': 940405, 'exact': 0.9996544042194586, 'lt1e9': 0.9996607844492532, 'gt1pt': 267, 'both_nan': 0, 'one_nan': 48}
+non-SOL: nonsol-live (old replay) table ret vs this replay table ret: {'n': 453904, 'exact': 1.0, 'lt1e9': 1.0, 'gt1pt': 0, 'both_nan': 0, 'one_nan': 0}
+non-SOL: nonsol-live (old replay) table ret vs sim +30/-20/120: {'n': 453877, 'exact': 0.999695952868288, 'lt1e9': 0.999695952868288, 'gt1pt': 121, 'both_nan': 0, 'one_nan': 27}
+SOL: nonsol-live (old replay) table ret vs this replay table ret: {'n': 864275, 'exact': 1.0, 'lt1e9': 1.0, 'gt1pt': 0, 'both_nan': 0, 'one_nan': 0}
+SOL: nonsol-live (old replay) table ret vs sim +30/-20/120: {'n': 864227, 'exact': 0.9996227842916271, 'lt1e9': 0.9996297269120266, 'gt1pt': 268, 'both_nan': 0, 'one_nan': 48}
+worst days (non-SOL exact share):        day     n    exact  gt1pt
+2026-10-29 11940 0.996566     36
+2026-10-31  8333 0.996760     24
+2026-10-30 10510 0.996860     29
+2026-10-27 12147 0.998683     12
+2026-10-26 13330 0.999250     10
+missing path = re-created mint whose first copy's path was replaced by the re-creation (side table keyed by mint): those fall back to the stored ret
+late trades in the dumped paths (arrived after the 150 s finalize; only ts - t0 > 150 kept): launches with any 0.3948
+
+== 75DY1euf 11-20 1.3 0.8 120
+rule tp30_sl20_120: hand ret +0.319699 take profit; sim ret +0.319699 why 0 secs 114.0
+MATCH sim
+MATCH engine
+== 75DY1euf 11-20 1.3 0.8 30
+rule tp30_sl20_30: hand ret -0.055948 time limit; sim ret -0.055948 why 2 secs 30.0
+MATCH sim
+== 75DY1euf 11-20 1.2 0.8 120
+rule tp20_sl20_120: hand ret +0.207806 take profit; sim ret +0.207806 why 0 secs 87.0
+MATCH sim
+== A5S83MXb 11-20 1.3 0.8 120
+== A5S83MXb 11-20 2.0 0.7 600
+== A5S83MXb 11-20 1.5 0.8 300
+== CUKG8SPo 11-20 1.3 0.8 120
+rule tp30_sl20_120: hand ret -0.047114 time limit; sim ret -0.047114 why 2 secs 120.0
+MATCH sim
+MATCH engine
+== CUKG8SPo 11-20 2.0 0.7 600
+rule tp100_sl30_600: hand ret -0.307831 stop loss; sim ret -0.307831 why 1 secs 405.0
+MATCH sim
+== CUKG8SPo 11-20 1.5 0.8 300
+rule tp50_sl20_300: hand ret +0.008682 time limit; sim ret +0.008682 why 2 secs 300.0
+MATCH sim
+== CUKG8SPo 11-20 1.3 0.8 300
+rule tp30_sl20_300: hand ret +0.008682 time limit; sim ret +0.008682 why 2 secs 300.0
+MATCH sim
+
+launches.jsonl: old file 1319164 lines; identical prefix of the new file: True
+table rows <= 11-24: old 1319027 new 1319027; new rows 11-25..11-29: 102122
+columns old 124 new 124 same order: True
+columns with any difference on days <= 11-24: none (124 columns compared)
+B_s11_2026-11-24.parquet: rows 5289 same order True; max |s diff| 1.39e-17; cut98 np.float64(0.010154054314586698) vs np.float64(0.010154054314586698); q98 picks 247 vs 247 (common 247), q99.8 picks 83 vs 83 (common 83)
+C_s11_2026-11-24.parquet: rows 5289 same order True; max |s diff| 6.94e-18; cut98 np.float64(-0.0010545135191202485) vs np.float64(-0.0010545135191202485); q98 picks 348 vs 348 (common 348), q99.8 picks 121 vs 121 (common 121)
+2026-11-20 relay-14 (first 400k lines): non-SOL trade tails by length {125: 20897, 159: 11}; unknown-layout trades 0, closest u64 in their tail vs the k-fallback quote reserves: median rel. diff nan, p90 nan
+2026-11-24 relay-14 (first 400k lines): non-SOL trade tails by length {125: 10615, 159: 36}; unknown-layout trades 0, closest u64 in their tail vs the k-fallback quote reserves: median rel. diff nan, p90 nan
+2026-11-25 relay-14 (first 400k lines): non-SOL trade tails by length {125: 10399, 159: 3}; unknown-layout trades 0, closest u64 in their tail vs the k-fallback quote reserves: median rel. diff nan, p90 nan
+2026-11-27 relay-14 (first 400k lines): non-SOL trade tails by length {125: 24940}; unknown-layout trades 0, closest u64 in their tail vs the k-fallback quote reserves: median rel. diff nan, p90 nan
+2026-11-29 relay-14 (first 400k lines): non-SOL trade tails by length {133: 14281, 167: 23, 201: 14}; unknown-layout trades 14318, closest u64 in their tail vs the k-fallback quote reserves: median rel. diff 7.00e-08, p90 2.14e-05
+
+== RETRAINED TABLES (2 seeds)
+RETRAINED: B/C walk-forward retrained on each exit's own ret (y = clip(ret_rule)); 'old picks' = the same exit on the current model's picks. Seeds per retrained rule: +100/-60/2m 2, +100/-60/5m 2, +20/-20/2m 2, +30/-20/30s 2, +30/-20/5m 2, +30/-20/1m 2, +50/-30/5m 2
+
+== B q98
+exit                   |  TUNE/d    DD   wDD   %/b |  TEST/d    DD   wDD   wDay  b/d   %/b win aWin aLos  cr% hold  ce% |   EXT/d    DD |   T+E/d    DD
+ 1 +100/-60/2m retr    |  +0.288 -0.38 -0.40  +5.1 |  -0.069 -1.03 -1.11 -0.354   94  -0.8  28  +44  -18  6.9  113  0.9 |  -0.044 -0.49 |  -0.060 -1.21
+     old picks         |  +0.083 -0.79 -0.88  +2.0 |  -0.108 -0.93 -0.95 -0.288   98  -1.5  25  +44  -16  4.5  113  1.4 |  -0.053 -0.50 |  -0.086 -1.24
+ 2 +30/-20/2m (now)    |  +0.044 -0.49 -0.51  +1.4 |  -0.046 -0.59 -0.62 -0.173   98  -0.2  34  +27  -14  1.4   73  1.4 |  -0.017 -0.22 |  -0.035 -0.62
+ 3 +100/-60/5m retr    |  +0.163 -0.55 -0.64  +3.2 |  -0.060 -0.88 -1.03 -0.266  100  -0.5  27  +50  -19  9.7  277  1.1 |  -0.092 -0.55 |  -0.072 -1.39
+     old picks         |  -0.048 -1.33 -1.35  -0.0 |  -0.180 -1.52 -1.58 -0.538   98  -3.0  23  +55  -20 10.0  276  1.4 |  -0.091 -0.57 |  -0.146 -2.04
+ 4 +30/-20/5m retr     |  +0.025 -0.61 -0.63  +1.1 |  -0.057 -0.74 -0.76 -0.287  101  -0.4  34  +29  -15  1.6  161  1.4 |  -0.051 -0.30 |  -0.055 -0.86
+     old picks         |  +0.022 -0.51 -0.58  +1.1 |  -0.060 -0.67 -0.72 -0.196   98  -0.5  34  +29  -16  1.5  160  1.4 |  -0.041 -0.26 |  -0.053 -0.83
+ 5 +30/-20/1m retr     |  +0.004 -0.74 -0.75  +0.8 |  -0.056 -0.70 -0.76 -0.204   99  -0.4  34  +27  -15  1.3   36  1.8 |  -0.019 -0.22 |  -0.042 -0.77
+     old picks         |  +0.007 -0.59 -0.64  +0.8 |  -0.058 -0.68 -0.69 -0.170   98  -0.5  33  +26  -13  1.3   40  1.4 |  -0.016 -0.20 |  -0.042 -0.72
+ 6 +50/-30/5m retr     |  +0.032 -0.80 -0.86  +1.2 |  -0.072 -0.87 -0.99 -0.295   96  -0.8  28  +39  -16  1.8  218  0.8 |  -0.091 -0.58 |  -0.079 -1.28
+     old picks         |  +0.020 -0.66 -0.75  +1.0 |  -0.119 -1.02 -1.06 -0.291   98  -1.7  28  +40  -18  2.7  208  1.4 |  -0.075 -0.50 |  -0.102 -1.45
+ 7 +20/-20/2m retr     |  -0.008 -0.53 -0.53  +0.6 |  -0.059 -0.74 -0.79 -0.171  104  -0.4  40  +22  -15  1.7   61  1.3 |  -0.037 -0.31 |  -0.050 -0.92
+     old picks         |  -0.013 -0.52 -0.56  +0.5 |  -0.051 -0.62 -0.67 -0.181   98  -0.3  38  +21  -14  1.3   67  1.4 |  -0.014 -0.22 |  -0.037 -0.69
+ 8 +30/-20/30s retr    |  -0.015 -0.75 -0.84  +0.5 |  -0.066 -0.76 -0.80 -0.213   97  -0.6  35  +25  -15  1.4   19  1.1 |  -0.031 -0.24 |  -0.052 -0.96
+     old picks         |  -0.006 -0.64 -0.66  +0.6 |  -0.050 -0.60 -0.63 -0.175   98  -0.3  33  +23  -12  1.0   22  1.4 |  -0.039 -0.25 |  -0.046 -0.77
+TUNE choice for B q98: +100/-60/2m (TUNE +0.288/day DD -0.38)
+
+== B q99
+exit                   |  TUNE/d    DD   wDD   %/b |  TEST/d    DD   wDD   wDay  b/d   %/b win aWin aLos  cr% hold  ce% |   EXT/d    DD |   T+E/d    DD
+ 1 +100/-60/2m retr    |  +0.210 -0.22 -0.23  +7.1 |  -0.022 -0.57 -0.63 -0.166   45  -0.3  30  +47  -21 10.6  111  1.1 |  -0.019 -0.30 |  -0.021 -0.66
+     old picks         |  +0.065 -0.61 -0.71  +2.7 |  -0.067 -0.66 -0.85 -0.333   52  -1.9  25  +46  -18  5.7  112  1.0 |  -0.043 -0.44 |  -0.058 -0.86
+ 2 +20/-20/2m retr     |  +0.024 -0.27 -0.28  +1.5 |  -0.042 -0.58 -0.64 -0.129   54  -0.8  40  +22  -16  2.6   60  1.6 |  -0.020 -0.20 |  -0.034 -0.67
+     old picks         |  +0.014 -0.32 -0.36  +1.1 |  -0.028 -0.38 -0.42 -0.139   52  -0.4  40  +22  -15  1.9   64  1.0 |  +0.001 -0.12 |  -0.017 -0.39
+ 3 +30/-20/5m retr     |  +0.021 -0.34 -0.35  +1.4 |  -0.041 -0.49 -0.59 -0.175   50  -0.9  35  +28  -16  1.9  156  1.5 |  -0.016 -0.20 |  -0.032 -0.60
+     old picks         |  +0.046 -0.35 -0.43  +2.1 |  -0.033 -0.39 -0.45 -0.170   52  -0.5  36  +29  -17  2.4  151  1.0 |  -0.007 -0.12 |  -0.023 -0.41
+ 4 +100/-60/5m retr    |  +0.133 -0.35 -0.37  +4.8 |  -0.017 -0.50 -0.55 -0.203   48  +0.0  29  +52  -22 12.4  271  0.8 |  -0.057 -0.38 |  -0.032 -0.80
+     old picks         |  -0.027 -0.82 -0.86  -0.1 |  -0.110 -0.99 -1.25 -0.540   52  -3.5  24  +53  -21 10.9  274  1.0 |  -0.060 -0.49 |  -0.091 -1.32
+ 5 +30/-20/2m (now)    |  +0.047 -0.37 -0.43  +2.2 |  -0.025 -0.32 -0.38 -0.157   52  -0.2  35  +29  -16  2.2   70  1.0 |  +0.001 -0.11 |  -0.015 -0.32
+ 6 +30/-20/1m retr     |  +0.027 -0.38 -0.39  +1.5 |  -0.030 -0.43 -0.52 -0.173   52  -0.4  36  +26  -15  1.5   35  1.1 |  -0.002 -0.11 |  -0.019 -0.45
+     old picks         |  +0.026 -0.37 -0.43  +1.5 |  -0.032 -0.38 -0.46 -0.156   52  -0.5  34  +27  -14  1.9   38  1.0 |  +0.012 -0.09 |  -0.015 -0.38
+ 7 +30/-20/30s retr    |  +0.007 -0.49 -0.49  +0.9 |  -0.037 -0.41 -0.42 -0.137   52  -0.7  37  +25  -16  1.6   18  0.7 |  -0.015 -0.19 |  -0.028 -0.51
+     old picks         |  +0.016 -0.35 -0.40  +1.2 |  -0.027 -0.29 -0.33 -0.096   52  -0.3  34  +24  -13  1.5   21  1.0 |  -0.002 -0.10 |  -0.018 -0.34
+ 8 +50/-30/5m retr     |  +0.052 -0.60 -0.73  +2.3 |  -0.020 -0.43 -0.53 -0.202   50  -0.1  30  +40  -17  2.6  210  1.0 |  -0.049 -0.37 |  -0.031 -0.61
+     old picks         |  +0.038 -0.55 -0.63  +1.9 |  -0.079 -0.69 -0.76 -0.249   52  -2.3  29  +40  -20  4.0  204  1.0 |  -0.038 -0.37 |  -0.063 -0.93
+TUNE choice for B q99: +100/-60/2m (TUNE +0.210/day DD -0.22)
+
+== B q99.8
+exit                   |  TUNE/d    DD   wDD   %/b |  TEST/d    DD   wDD   wDay  b/d   %/b win aWin aLos  cr% hold  ce% |   EXT/d    DD |   T+E/d    DD
+ 1 +100/-60/2m retr    |  +0.057 -0.14 -0.15  +9.0 |  -0.023 -0.38 -0.47 -0.112   10  -3.7  34  +41  -27 15.6  111  0.0 |  -0.028 -0.15 |  -0.025 -0.43
+     old picks         |  -0.001 -0.31 -0.34  +0.5 |  -0.020 -0.22 -0.25 -0.085   11  -3.0  25  +41  -18  5.7  110  2.3 |  +0.000 -0.07 |  -0.012 -0.25
+ 2 +20/-20/2m retr     |  +0.002 -0.14 -0.18  +1.0 |  -0.017 -0.15 -0.17 -0.067   11  -2.4  38  +21  -17  3.5   72  2.9 |  +0.006 -0.05 |  -0.008 -0.15
+     old picks         |  -0.003 -0.21 -0.22  +0.4 |  -0.006 -0.13 -0.14 -0.085   11  -0.4  40  +25  -17  4.0   72  2.3 |  +0.012 -0.04 |  +0.001 -0.15
+ 3 +30/-20/5m retr     |  +0.014 -0.16 -0.16  +2.7 |  -0.013 -0.17 -0.19 -0.090   13  -1.4  36  +28  -18  3.5  178  2.0 |  +0.001 -0.08 |  -0.008 -0.17
+     old picks         |  +0.008 -0.20 -0.20  +1.9 |  -0.010 -0.18 -0.21 -0.091   11  -1.2  36  +30  -19  4.6  178  2.3 |  +0.017 -0.05 |  +0.000 -0.18
+ 4 +50/-30/5m retr     |  +0.030 -0.20 -0.24  +4.8 |  -0.016 -0.18 -0.22 -0.069   10  -2.6  26  +45  -19  4.5  211  0.0 |  -0.006 -0.13 |  -0.012 -0.29
+     old picks         |  +0.006 -0.26 -0.30  +1.6 |  -0.023 -0.26 -0.30 -0.123   11  -3.6  27  +39  -20  5.7  233  2.3 |  +0.018 -0.06 |  -0.007 -0.26
+ 5 +30/-20/2m (now)    |  +0.006 -0.20 -0.20  +1.6 |  -0.008 -0.16 -0.18 -0.087   11  -0.8  35  +31  -18  4.6   81  2.3 |  +0.015 -0.05 |  +0.001 -0.17
+ 6 +30/-20/30s retr    |  +0.000 -0.23 -0.24  +0.8 |  -0.014 -0.15 -0.19 -0.053   11  -1.8  32  +24  -14  1.6   20  2.2 |  -0.005 -0.10 |  -0.011 -0.20
+     old picks         |  +0.006 -0.18 -0.21  +1.6 |  +0.007 -0.10 -0.12 -0.042   11  +1.9  35  +26  -11  1.7   23  2.3 |  +0.005 -0.04 |  +0.006 -0.11
+ 7 +100/-60/5m retr    |  +0.018 -0.43 -0.56  +3.4 |  -0.011 -0.34 -0.37 -0.114   12  -1.2  28  +68  -29 19.7  256  0.0 |  -0.039 -0.22 |  -0.022 -0.49
+     old picks         |  -0.007 -0.44 -0.45  -0.3 |  -0.025 -0.27 -0.29 -0.122   11  -4.0  23  +52  -20  9.1  265  2.3 |  +0.011 -0.11 |  -0.011 -0.32
+ 8 +30/-20/1m retr     |  -0.013 -0.34 -0.36  -1.2 |  -0.015 -0.19 -0.21 -0.123   12  -1.9  31  +30  -16  3.2   39  1.6 |  +0.011 -0.06 |  -0.005 -0.19
+     old picks         |  +0.002 -0.20 -0.21  +1.0 |  -0.002 -0.15 -0.17 -0.086   11  +0.3  33  +31  -15  4.0   43  2.3 |  +0.013 -0.04 |  +0.004 -0.15
+TUNE choice for B q99.8: +100/-60/2m (TUNE +0.057/day DD -0.14)
+
+== C q98
+exit                   |  TUNE/d    DD   wDD   %/b |  TEST/d    DD   wDD   wDay  b/d   %/b win aWin aLos  cr% hold  ce% |   EXT/d    DD |   T+E/d    DD
+ 1 +30/-20/2m (now)    |  +0.039 -0.35 -0.37  +1.3 |  -0.045 -0.48 -0.49 -0.231  102  -0.2  31  +27  -13  0.9   77  0.0 |  -0.064 -0.35 |  -0.052 -0.74
+ 2 +30/-20/1m retr     |  +0.024 -0.49 -0.64  +1.1 |  -0.057 -0.58 -0.66 -0.178   97  -0.4  31  +26  -13  0.6   40  0.0 |  -0.064 -0.34 |  -0.059 -0.88
+     old picks         |  +0.007 -0.64 -0.70  +0.8 |  -0.066 -0.59 -0.60 -0.220  102  -0.6  30  +26  -12  0.9   41  0.0 |  -0.064 -0.33 |  -0.065 -0.88
+ 3 +20/-20/2m retr     |  +0.004 -0.51 -0.58  +0.8 |  -0.062 -0.64 -0.75 -0.418  101  -0.5  37  +20  -13  0.7   69  0.0 |  -0.044 -0.28 |  -0.055 -0.80
+     old picks         |  -0.008 -0.58 -0.67  +0.6 |  -0.056 -0.50 -0.59 -0.320  102  -0.4  36  +21  -12  0.8   71  0.0 |  -0.046 -0.26 |  -0.052 -0.72
+ 4 +30/-20/5m retr     |  +0.003 -0.53 -0.58  +0.8 |  -0.020 -0.36 -0.40 -0.202  100  +0.3  32  +29  -13  0.9  179  0.0 |  -0.080 -0.42 |  -0.043 -0.62
+     old picks         |  +0.020 -0.53 -0.63  +1.0 |  -0.045 -0.50 -0.50 -0.228  102  -0.2  32  +28  -14  0.9  173  0.0 |  -0.071 -0.37 |  -0.055 -0.81
+ 5 +100/-60/2m retr    |  +0.251 -0.55 -0.57  +4.4 |  +0.007 -0.44 -0.51 -0.162   95  +0.9  30  +41  -16  4.6  114  0.3 |  -0.087 -0.58 |  -0.029 -0.77
+     old picks         |  +0.097 -0.58 -0.69  +2.2 |  -0.150 -1.32 -1.36 -0.672  102  -2.2  22  +41  -15  3.7  115  0.0 |  -0.153 -0.80 |  -0.152 -2.02
+ 6 +50/-30/5m retr     |  +0.071 -0.74 -0.82  +1.8 |  -0.032 -0.51 -0.52 -0.257   96  +0.0  27  +38  -14  0.8  229  0.0 |  -0.125 -0.64 |  -0.068 -1.11
+     old picks         |  +0.034 -0.58 -0.69  +1.2 |  -0.111 -1.02 -1.05 -0.276  102  -1.4  27  +38  -16  1.8  218  0.0 |  -0.150 -0.78 |  -0.126 -1.74
+ 7 +100/-60/5m retr    |  +0.099 -0.78 -1.00  +2.2 |  +0.044 -0.54 -0.61 -0.201   99  +1.6  26  +50  -16  5.5  278  0.5 |  -0.064 -0.36 |  +0.002 -0.71
+     old picks         |  -0.001 -1.14 -1.28  +0.7 |  -0.197 -1.73 -1.75 -0.895  102  -3.1  21  +50  -17  7.6  282  0.0 |  -0.190 -0.95 |  -0.194 -2.60
+ 8 +30/-20/30s retr    |  -0.010 -0.69 -0.77  +0.6 |  -0.059 -0.59 -0.66 -0.169   98  -0.5  35  +24  -14  0.9   20  0.0 |  -0.049 -0.29 |  -0.055 -0.81
+     old picks         |  -0.010 -0.74 -0.82  +0.6 |  -0.064 -0.56 -0.56 -0.153  102  -0.5  30  +24  -11  0.7   22  0.0 |  -0.076 -0.38 |  -0.068 -0.90
+TUNE choice for C q98: +30/-20/2m (now) (TUNE +0.039/day DD -0.35)
+
+== C q99
+exit                   |  TUNE/d    DD   wDD   %/b |  TEST/d    DD   wDD   wDay  b/d   %/b win aWin aLos  cr% hold  ce% |   EXT/d    DD |   T+E/d    DD
+ 1 +30/-20/5m retr     |  +0.021 -0.34 -0.37  +1.3 |  -0.007 -0.24 -0.28 -0.139   49  +0.4  35  +27  -14  0.4  175  0.0 |  -0.030 -0.17 |  -0.016 -0.30
+     old picks         |  +0.015 -0.40 -0.44  +1.2 |  -0.021 -0.27 -0.32 -0.123   49  -0.1  35  +28  -15  0.9  163  0.0 |  -0.018 -0.13 |  -0.020 -0.37
+ 2 +20/-20/2m retr     |  +0.007 -0.35 -0.36  +0.9 |  -0.012 -0.26 -0.26 -0.152   48  +0.2  40  +21  -14  0.4   65  0.0 |  -0.017 -0.14 |  -0.014 -0.31
+     old picks         |  -0.002 -0.36 -0.46  +0.7 |  -0.017 -0.23 -0.26 -0.125   49  +0.0  40  +21  -14  0.8   65  0.0 |  -0.009 -0.09 |  -0.014 -0.28
+ 3 +100/-60/2m retr    |  +0.195 -0.38 -0.41  +6.4 |  +0.011 -0.42 -0.61 -0.176   47  +1.2  31  +42  -17  5.0  114  0.1 |  -0.103 -0.51 |  -0.033 -0.71
+     old picks         |  +0.041 -0.53 -0.59  +2.0 |  -0.068 -0.59 -0.76 -0.278   49  -2.0  25  +39  -16  3.8  115  0.0 |  -0.057 -0.40 |  -0.064 -0.89
+ 4 +30/-20/2m (now)    |  +0.022 -0.38 -0.44  +1.4 |  -0.014 -0.24 -0.27 -0.084   49  +0.2  34  +27  -14  0.9   72  0.0 |  -0.015 -0.11 |  -0.014 -0.28
+ 5 +100/-60/5m retr    |  +0.092 -0.40 -0.46  +3.4 |  +0.018 -0.39 -0.44 -0.148   51  +1.4  27  +50  -17  6.4  278  0.2 |  -0.056 -0.34 |  -0.010 -0.52
+     old picks         |  -0.001 -0.86 -0.98  +0.7 |  -0.085 -0.80 -0.89 -0.373   49  -2.7  24  +48  -19  8.0  281  0.0 |  -0.068 -0.44 |  -0.078 -1.18
+ 6 +30/-20/1m retr     |  +0.020 -0.42 -0.47  +1.3 |  -0.031 -0.34 -0.35 -0.180   46  -0.6  34  +26  -15  0.7   37  0.0 |  -0.017 -0.16 |  -0.025 -0.45
+     old picks         |  +0.012 -0.36 -0.42  +1.1 |  -0.025 -0.26 -0.29 -0.103   49  -0.3  33  +26  -13  0.9   39  0.0 |  -0.011 -0.10 |  -0.019 -0.31
+ 7 +30/-20/30s retr    |  +0.016 -0.47 -0.49  +1.2 |  -0.020 -0.34 -0.40 -0.170   51  -0.1  37  +24  -15  0.7   19  0.0 |  -0.027 -0.17 |  -0.023 -0.39
+     old picks         |  +0.010 -0.34 -0.41  +1.0 |  -0.021 -0.22 -0.25 -0.086   49  -0.1  33  +24  -12  0.6   21  0.0 |  -0.013 -0.12 |  -0.018 -0.29
+ 8 +50/-30/5m retr     |  +0.058 -0.49 -0.55  +2.4 |  -0.014 -0.34 -0.35 -0.147   49  +0.1  28  +38  -14  0.9  230  0.0 |  -0.056 -0.35 |  -0.030 -0.59
+     old picks         |  +0.028 -0.44 -0.49  +1.6 |  -0.033 -0.40 -0.55 -0.119   49  -0.6  30  +39  -17  1.8  209  0.0 |  -0.069 -0.43 |  -0.046 -0.75
+TUNE choice for C q99: +30/-20/5m (TUNE +0.021/day DD -0.34)
+
+== C q99.8
+exit                   |  TUNE/d    DD   wDD   %/b |  TEST/d    DD   wDD   wDay  b/d   %/b win aWin aLos  cr% hold  ce% |   EXT/d    DD |   T+E/d    DD
+ 1 +30/-20/30s retr    |  +0.018 -0.12 -0.12  +3.2 |  -0.008 -0.18 -0.18 -0.155   11  -0.8  33  +27  -15  0.0   18  0.0 |  +0.005 -0.06 |  -0.003 -0.18
+     old picks         |  +0.009 -0.13 -0.15  +1.9 |  +0.002 -0.09 -0.09 -0.079    9  +1.1  33  +25  -11  0.0   22  0.0 |  +0.007 -0.05 |  +0.003 -0.09
+ 2 +20/-20/2m retr     |  +0.009 -0.12 -0.12  +1.9 |  -0.007 -0.15 -0.18 -0.128   10  -0.6  38  +22  -14  1.2   67  0.0 |  -0.002 -0.07 |  -0.005 -0.15
+     old picks         |  +0.004 -0.14 -0.15  +1.2 |  +0.002 -0.10 -0.11 -0.081    9  +1.1  41  +23  -15  1.4   62  0.0 |  +0.009 -0.05 |  +0.005 -0.10
+ 3 +30/-20/2m (now)    |  +0.013 -0.16 -0.16  +2.4 |  +0.001 -0.14 -0.15 -0.126    9  +0.8  35  +29  -15  1.4   73  0.0 |  +0.005 -0.07 |  +0.002 -0.14
+ 4 +30/-20/1m retr     |  +0.004 -0.17 -0.17  +1.2 |  +0.007 -0.12 -0.12 -0.102   10  +2.3  37  +30  -14  0.7   37  0.0 |  +0.009 -0.04 |  +0.008 -0.12
+     old picks         |  +0.007 -0.18 -0.20  +1.6 |  +0.003 -0.12 -0.13 -0.108    9  +1.4  36  +27  -13  1.4   40  0.0 |  +0.008 -0.05 |  +0.005 -0.12
+ 5 +30/-20/5m retr     |  +0.010 -0.19 -0.20  +2.1 |  -0.009 -0.15 -0.18 -0.114    9  -1.4  33  +26  -15  1.4  167  0.0 |  +0.000 -0.06 |  -0.006 -0.16
+     old picks         |  +0.017 -0.16 -0.17  +3.0 |  -0.001 -0.14 -0.15 -0.126    9  +0.4  36  +28  -15  1.4  161  0.0 |  +0.003 -0.08 |  +0.000 -0.14
+ 6 +100/-60/5m retr    |  +0.026 -0.23 -0.26  +4.2 |  +0.024 -0.22 -0.23 -0.069   11  +5.0  31  +61  -20  9.3  263  0.6 |  +0.011 -0.08 |  +0.019 -0.22
+     old picks         |  +0.006 -0.29 -0.30  +1.5 |  +0.003 -0.18 -0.19 -0.111    9  +1.5  23  +63  -17  5.7  268  0.0 |  -0.010 -0.22 |  -0.002 -0.22
+ 7 +50/-30/5m retr     |  +0.006 -0.23 -0.24  +1.5 |  +0.012 -0.11 -0.11 -0.071   11  +2.9  31  +41  -14  0.6  227  0.0 |  -0.011 -0.12 |  +0.003 -0.14
+     old picks         |  +0.015 -0.20 -0.20  +2.8 |  -0.007 -0.13 -0.15 -0.081    9  -0.8  27  +43  -17  2.8  213  0.0 |  -0.026 -0.21 |  -0.014 -0.23
+ 8 +100/-60/2m retr    |  +0.017 -0.28 -0.28  +3.1 |  +0.011 -0.14 -0.15 -0.070   11  +2.6  35  +43  -20  6.6  113  0.0 |  -0.017 -0.10 |  +0.000 -0.19
+     old picks         |  +0.012 -0.23 -0.26  +2.3 |  +0.005 -0.15 -0.16 -0.100    9  +2.0  26  +52  -15  3.5  111  0.0 |  -0.019 -0.19 |  -0.004 -0.20
+TUNE choice for C q99.8: +30/-20/30s (TUNE +0.018/day DD -0.12)
+
+OVERALL TUNE CHOICE (same rule across the 6 options): C q99.8 with +30/-20/30s (retrained)
+
+== CHOSEN C q99.8 +30/-20/30s (retrained) vs now (+30/-20/2m) on the same option, seed mean (min..max seed)
+period    | chosen: b/d  %/buy   SOL/d           (seeds)    DD   wDD win% | now: b/d  %/buy   SOL/d    DD
+TUNE      |        14.5  +3.24  +0.018 (+0.017..+0.019) -0.12 -0.12   48 |     15.1  +2.39  +0.013 -0.16
+TEST      |        11.2  -0.84  -0.008 (-0.014..-0.002) -0.18 -0.18   33 |      8.8  +0.85  +0.001 -0.14
+EXT       |         7.8  +2.00  +0.005 (+0.005..+0.005) -0.06 -0.06   38 |      7.9  +1.84  +0.005 -0.07
+TEST+EXT  |         9.9  +0.04  -0.003 (-0.007..+0.001) -0.18 -0.18   34 |      8.5  +1.26  +0.002 -0.14
+11-17     |        10.5  +0.15  -0.003 (-0.010..+0.004) -0.05 -0.06   33 |      5.5  -4.56  -0.013 -0.04
+11-18     |        31.5  -9.45  -0.155 (-0.167..-0.143) -0.17 -0.17   21 |     21.0 -11.20  -0.126 -0.13
+11-19     |         9.5 +13.96  +0.063 (+0.060..+0.065) -0.01 -0.01   74 |      8.5 +18.74  +0.075 -0.01
+11-20     |         7.0  -1.25  -0.002 (-0.017..+0.012) -0.02 -0.03   17 |      9.5  -1.13  -0.009 -0.02
+11-21     |         7.5 +10.51  +0.037 (+0.032..+0.042) -0.02 -0.02   46 |      4.0 +22.73  +0.040 -0.01
+11-22     |         4.0  -4.97  -0.009 (-0.009..-0.008) -0.02 -0.02   17 |      2.5  +7.25  +0.011 -0.00
+11-23     |        12.0  +2.05  +0.008 (+0.008..+0.008) -0.03 -0.04   29 |      9.5  +7.50  +0.032 -0.02
+11-24     |         7.5  -0.24  -0.005 (-0.020..+0.010) -0.04 -0.04   34 |     10.0  -1.07  -0.006 -0.04
+11-25     |         6.5  -2.17  -0.011 (-0.022..-0.001) -0.03 -0.03   32 |      5.5  +2.18  -0.001 -0.02
+11-26     |         9.0 +10.42  +0.041 (+0.023..+0.059) -0.02 -0.02   56 |      7.0  +3.88  +0.010 -0.03
+11-27     |        14.5  -3.66  -0.031 (-0.031..-0.031) -0.04 -0.05   24 |     14.5  -0.03  -0.003 -0.03
+11-28     |         0.0   +nan  +0.000 (+0.000..+0.000) +0.00 +0.00  nan |      1.0 +11.94  +0.006 -0.00
+11-29     |         9.0  +6.61  +0.027 (+0.022..+0.032) -0.01 -0.01   50 |     11.5  +2.96  +0.015 -0.02
+
+Swap-cost scenarios at 0.05 (SOL/day): swap 0 | -0.0005 SOL per trade | 0.5% per leg; and at 0.1 SOL (swap 0)
+  chosen TUNE    : +0.0183 | +0.0110 | +0.0109 | @0.1 +0.0470; curve-completed exits 0.0% of buys, P&L share 0%; crash 2.1%, hold 18s, avg win +25.0% / loss -16.7%, worst day -0.043 (worst seed-day -0.053)
+  chosen TEST    : -0.0082 | -0.0138 | -0.0138 | @0.1 -0.0084; curve-completed exits 0.0% of buys, P&L share nan%; crash 0.0%, hold 18s, avg win +27.3% / loss -14.6%, worst day -0.155 (worst seed-day -0.167)
+  chosen EXT     : +0.0050 | +0.0011 | +0.0010 | @0.1 +0.0156; curve-completed exits 0.0% of buys, P&L share 0%; crash 0.0%, hold 21s, avg win +25.6% / loss -12.8%, worst day -0.031 (worst seed-day -0.031)
+  chosen TEST+EXT: -0.0031 | -0.0081 | -0.0081 | @0.1 +0.0008; curve-completed exits 0.0% of buys, P&L share 0%; crash 0.0%, hold 19s, avg win +26.7% / loss -14.0%, worst day -0.155 (worst seed-day -0.167)
+  now    TUNE    : +0.0126 | +0.0050 | +0.0049 | @0.1 +0.0360; curve-completed exits 0.0% of buys, P&L share 0%; crash 2.0%, hold 72s, avg win +25.8% / loss -14.9%, worst day -0.080 (worst seed-day -0.092)
+  now    TEST    : +0.0005 | -0.0039 | -0.0039 | @0.1 +0.0074; curve-completed exits 0.0% of buys, P&L share 0%; crash 1.4%, hold 73s, avg win +29.1% / loss -14.6%, worst day -0.126 (worst seed-day -0.142)
+  now    EXT     : +0.0052 | +0.0012 | +0.0012 | @0.1 +0.0161; curve-completed exits 0.0% of buys, P&L share 0%; crash 0.0%, hold 74s, avg win +22.2% / loss -13.9%, worst day -0.005 (worst seed-day -0.024)
+  now    TEST+EXT: +0.0023 | -0.0019 | -0.0020 | @0.1 +0.0107; curve-completed exits 0.0% of buys, P&L share 0%; crash 0.9%, hold 73s, avg win +26.3% / loss -14.5%, worst day -0.126 (worst seed-day -0.142)
+
+Per quote group, chosen C q99.8 +30/-20/30s (retrained) | now on the same option: buys/day, %/buy, SOL/day@0.05, DD
+  TUNE: other 5.8/d +0.4% -0.0009 DD -0.17 (now +3.3% +0.0079) | TTWO 2.5/d +7.9% +0.0090 DD -0.05 (now +7.6% +0.0104) | xStocks 1.9/d +5.6% +0.0045 DD -0.04 (now +0.2% -0.0005) | memecoin-quote 1.7/d -1.7% -0.0021 DD -0.08 (now +1.4% +0.0009) | PUMP 1.6/d +1.5% +0.0007 DD -0.07 (now -9.6% -0.0068) | SPCX 0.8/d +14.5% +0.0051 DD -0.03 (now +9.2% +0.0017) | USDC 0.3/d +12.3% +0.0019 DD -0.01 (now -11.4% -0.0010)
+  TEST: TTWO 5.8/d -4.3% -0.0145 DD -0.16 (now -2.9% -0.0064) | other 2.7/d +8.6% +0.0106 DD -0.02 (now +10.1% +0.0142) | PUMP 0.9/d -7.8% -0.0041 DD -0.04 (now -3.8% -0.0020) | USDC 0.6/d -3.4% -0.0013 DD -0.02 (now -24.1% -0.0062) | xStocks 0.6/d +8.2% +0.0021 DD -0.01 (now +8.4% +0.0025) | SPCX 0.4/d -0.5% -0.0000 DD -0.01 (now -15.2% -0.0014) | memecoin-quote 0.2/d -8.5% -0.0010 DD -0.01 (now -1.0% -0.0003)
+  EXT: other 4.6/d +1.0% +0.0006 DD -0.04 (now +2.8% +0.0052) | SPCX 0.8/d +18.8% +0.0062 DD -0.01 (now +5.9% +0.0041) | PUMP 0.8/d -6.2% -0.0028 DD -0.02 (now -16.8% -0.0070) | memecoin-quote 0.7/d +4.3% +0.0011 DD -0.01 (now +9.7% +0.0027) | USDC 0.4/d +6.9% +0.0012 DD -0.00 (now +3.6% +0.0007) | xStocks 0.4/d -6.1% -0.0007 DD -0.01 (now -9.0% -0.0005) | TTWO 0.2/d -11.7% -0.0012 DD -0.01
+
+SOL F1 q98 (live SOL bot rule, +30/-20/2m, pipeline tables, seeds mean): TUNE 318 b/d +4.53%/buy +0.606 SOL/d DD -0.73; TEST 302 b/d +4.54%/buy +0.578 SOL/d DD -0.53; EXT 345 b/d +2.38%/buy +0.287 SOL/d DD -0.68; TEST+EXT 319 b/d +3.64%/buy +0.466 SOL/d DD -0.68
+  per day: 11-17 +0.935, 11-18 -0.100, 11-19 +1.112, 11-20 +1.454, 11-21 +0.312, 11-22 +0.572, 11-23 -0.036, 11-24 +0.373, 11-25 +0.034, 11-26 +0.268, 11-27 +0.189, 11-28 +0.274, 11-29 +0.668
+
+LEAK GATE (y shuffled within day, seed 22): B q98 +100/-60/2m TEST+EXT: -11.72%/buy -0.563 SOL/d; B q98 +100/-60/2m TUNE: -6.68%/buy -0.473 SOL/d; B q99 +100/-60/2m TEST+EXT: -10.78%/buy -0.246 SOL/d; B q99 +100/-60/2m TUNE: -6.93%/buy -0.248 SOL/d; B q99.8 +100/-60/2m TEST+EXT: -15.31%/buy -0.086 SOL/d; B q99.8 +100/-60/2m TUNE: -6.60%/buy -0.052 SOL/d; B q98 +30/-20/30s TEST+EXT: -6.68%/buy -0.309 SOL/d; B q98 +30/-20/30s TUNE: -6.32%/buy -0.462 SOL/d; B q99 +30/-20/30s TEST+EXT: -7.18%/buy -0.170 SOL/d; B q99 +30/-20/30s TUNE: -6.48%/buy -0.247 SOL/d; B q99.8 +30/-20/30s TEST+EXT: -5.88%/buy -0.036 SOL/d; B q99.8 +30/-20/30s TUNE: -6.03%/buy -0.051 SOL/d
+
+Seed-unstable positives on TEST+EXT (flag): fixed C q99.8 +100/-30/10m (mean +0.0009, seeds -0.002, +0.003); fixed C q99.8 +20/-10/2m (mean +0.0022, seeds -0.001, +0.005); fixed B q99.8 +20/-20/2m (mean +0.0008, seeds -0.006, +0.007); fixed B q99.8 +30/-20/2m (now) (mean +0.0007, seeds -0.007, +0.008); fixed B q99.8 +30/-20/30s (mean +0.0059, seeds -0.001, +0.013); fixed B q99.8 +30/-20/5m (mean +0.0004, seeds -0.008, +0.009); fixed C q99.8 +30/-20/5m (mean +0.0003, seeds -0.002, +0.002); fixed B q99.8 +30/-20/1m (mean +0.0040, seeds -0.003, +0.011); retrained C q99.8 +100/-60/2m (mean +0.0001, seeds +0.007, -0.007); retrained C q98 +100/-60/5m (mean +0.0024, seeds -0.024, +0.029)
+
+== FIXED-PICKS GRID (4 seeds)
+FIXED PICKS (current B/C models, not retrained): every exit simulated on the same picks. Seed mean (4 seeds); DD/wDD = mean / worst seed max drawdown at 0.05 SOL; TUNE 10-30..11-16, TEST 11-17..11-24, EXT 11-25..11-29.
+
+== B q98 (fixed picks)
+exit                   |  TUNE/d    DD   wDD   %/b |  TEST/d    DD   wDD   wDay  b/d   %/b win aWin aLos  cr% hold  ce% |   EXT/d    DD |   T+E/d    DD
+ 1 +30/-20/2m (now)    |  +0.045 -0.49 -0.53  +1.4 |  -0.050 -0.59 -0.62 -0.160  100  -0.3  34  +28  -15  1.4   71  1.5 |  -0.033 -0.28 |  -0.044 -0.70
+ 2 +30/-20/5m          |  +0.025 -0.51 -0.58  +1.1 |  -0.063 -0.68 -0.72 -0.202  100  -0.5  35  +29  -16  1.5  155  1.5 |  -0.056 -0.34 |  -0.060 -0.90
+ 3 +30/-20/1m          |  +0.009 -0.55 -0.64  +0.9 |  -0.056 -0.63 -0.69 -0.155  100  -0.4  33  +26  -13  1.2   39  1.5 |  -0.030 -0.25 |  -0.046 -0.74
+ 4 +50/-20/5m          |  +0.031 -0.61 -0.68  +1.2 |  -0.076 -0.84 -0.95 -0.196  100  -0.8  28  +41  -16  1.6  178  1.5 |  -0.086 -0.55 |  -0.080 -1.25
+ 5 +50/-30/5m          |  +0.034 -0.67 -0.75  +1.2 |  -0.121 -1.12 -1.30 -0.325  100  -1.7  28  +41  -18  2.8  203  1.5 |  -0.092 -0.57 |  -0.110 -1.57
+ 6 +50/-50/5m          |  +0.021 -0.71 -0.80  +1.1 |  -0.130 -1.20 -1.46 -0.335  100  -1.9  29  +41  -19  8.2  241  1.5 |  -0.108 -0.64 |  -0.122 -1.71
+ 7 +100/-60/2m         |  +0.099 -0.78 -0.88  +2.3 |  -0.104 -1.00 -1.12 -0.306  100  -1.3  25  +46  -17  4.9  112  1.5 |  -0.071 -0.60 |  -0.091 -1.34
+ 8 +30/-20/30s         |  -0.005 -0.57 -0.66  +0.6 |  -0.050 -0.58 -0.65 -0.166  100  -0.3  33  +24  -12  1.0   21  1.5 |  -0.048 -0.29 |  -0.049 -0.79
+ 9 +20/-20/2m          |  -0.010 -0.49 -0.56  +0.6 |  -0.058 -0.63 -0.67 -0.173  100  -0.4  39  +21  -14  1.3   65  1.5 |  -0.024 -0.25 |  -0.045 -0.73
+10 +30/-10/2m          |  -0.013 -0.73 -0.97  +0.5 |  -0.059 -0.66 -0.75 -0.250  100  -0.4  30  +28  -12  1.0   57  1.5 |  -0.051 -0.32 |  -0.056 -0.85
+11 +20/-15/2m          |  -0.023 -0.69 -0.77  +0.4 |  -0.060 -0.66 -0.69 -0.206  100  -0.5  37  +21  -13  1.0   61  1.5 |  -0.032 -0.27 |  -0.049 -0.82
+12 +100/-60/5m         |  -0.031 -1.24 -1.35  +0.3 |  -0.191 -1.70 -2.01 -0.620  100  -3.1  23  +55  -20 10.4  275  1.5 |  -0.115 -0.68 |  -0.162 -2.28
+13 +20/-10/2m          |  -0.054 -1.09 -1.18  -0.1 |  -0.079 -0.75 -0.85 -0.247  100  -0.9  33  +21  -12  1.0   53  1.5 |  -0.050 -0.30 |  -0.068 -0.98
+14 +100/-30/10m        |  -0.106 -2.07 -2.48  -0.9 |  -0.236 -2.09 -2.30 -0.769  100  -4.0  19  +63  -20  3.1  427  1.5 |  -0.143 -0.82 |  -0.200 -2.81
+15 +15/-10/1m          |  -0.108 -2.01 -2.14  -0.9 |  -0.088 -0.76 -0.88 -0.237  100  -1.0  36  +17  -11  0.8   28  1.5 |  -0.061 -0.33 |  -0.078 -1.06
+
+== B q99 (fixed picks)
+exit                   |  TUNE/d    DD   wDD   %/b |  TEST/d    DD   wDD   wDay  b/d   %/b win aWin aLos  cr% hold  ce% |   EXT/d    DD |   T+E/d    DD
+ 1 +20/-20/2m          |  +0.012 -0.30 -0.36  +1.1 |  -0.019 -0.35 -0.42 -0.116   52  -0.0  41  +22  -15  1.7   62  1.0 |  -0.009 -0.14 |  -0.015 -0.36
+ 2 +20/-15/2m          |  +0.007 -0.30 -0.37  +0.9 |  -0.022 -0.35 -0.41 -0.105   52  -0.1  39  +22  -14  1.3   58  1.0 |  -0.016 -0.16 |  -0.019 -0.40
+ 3 +30/-10/2m          |  +0.013 -0.34 -0.47  +1.1 |  -0.016 -0.32 -0.41 -0.116   52  +0.1  31  +29  -13  1.3   53  1.0 |  -0.017 -0.16 |  -0.016 -0.33
+ 4 +30/-20/30s         |  +0.014 -0.35 -0.42  +1.1 |  -0.014 -0.27 -0.33 -0.088   52  +0.2  35  +24  -13  1.1   21  1.0 |  -0.011 -0.14 |  -0.013 -0.30
+ 5 +30/-20/2m (now)    |  +0.043 -0.37 -0.43  +2.0 |  -0.013 -0.29 -0.38 -0.132   52  +0.2  36  +29  -16  1.8   68  1.0 |  -0.008 -0.13 |  -0.011 -0.29
+ 6 +30/-20/5m          |  +0.041 -0.37 -0.43  +2.0 |  -0.019 -0.34 -0.45 -0.146   52  -0.0  37  +29  -17  2.0  147  1.0 |  -0.021 -0.17 |  -0.020 -0.36
+ 7 +30/-20/1m          |  +0.020 -0.37 -0.43  +1.3 |  -0.018 -0.33 -0.46 -0.141   52  +0.0  35  +27  -14  1.6   38  1.0 |  +0.002 -0.11 |  -0.011 -0.33
+ 8 +50/-20/5m          |  +0.042 -0.44 -0.49  +2.0 |  -0.051 -0.58 -0.69 -0.180   52  -1.2  28  +40  -18  2.2  174  1.0 |  -0.047 -0.37 |  -0.049 -0.78
+ 9 +50/-30/5m          |  +0.038 -0.54 -0.63  +1.9 |  -0.079 -0.75 -0.93 -0.275   52  -2.3  29  +40  -20  3.7  200  1.0 |  -0.050 -0.40 |  -0.068 -1.00
+10 +100/-60/2m         |  +0.070 -0.58 -0.71  +2.9 |  -0.065 -0.67 -0.85 -0.270   52  -1.8  25  +47  -18  5.6  112  1.0 |  -0.050 -0.48 |  -0.059 -0.90
+11 +50/-50/5m          |  +0.030 -0.58 -0.69  +1.6 |  -0.085 -0.78 -0.96 -0.262   52  -2.6  30  +40  -21  9.3  238  1.0 |  -0.061 -0.45 |  -0.076 -1.09
+12 +20/-10/2m          |  -0.005 -0.42 -0.50  +0.6 |  -0.031 -0.38 -0.44 -0.129   52  -0.5  35  +22  -13  1.3   50  1.0 |  -0.023 -0.16 |  -0.028 -0.45
+13 +100/-60/5m         |  -0.016 -0.81 -0.97  +0.2 |  -0.112 -1.01 -1.25 -0.485   52  -3.6  24  +54  -22 11.6  273  1.0 |  -0.074 -0.55 |  -0.097 -1.42
+14 +15/-10/1m          |  -0.038 -0.75 -0.80  -0.4 |  -0.039 -0.40 -0.52 -0.124   52  -0.8  37  +18  -12  1.0   27  1.0 |  -0.032 -0.20 |  -0.037 -0.53
+15 +100/-30/10m        |  -0.059 -1.18 -1.41  -1.1 |  -0.121 -1.14 -1.33 -0.542   52  -4.0  21  +61  -21  4.2  420  1.0 |  -0.087 -0.59 |  -0.108 -1.56
+
+== B q99.8 (fixed picks)
+exit                   |  TUNE/d    DD   wDD   %/b |  TEST/d    DD   wDD   wDay  b/d   %/b win aWin aLos  cr% hold  ce% |   EXT/d    DD |   T+E/d    DD
+ 1 +30/-20/2m (now)    |  +0.003 -0.18 -0.20  +1.1 |  -0.011 -0.15 -0.18 -0.086   11  -1.3  34  +31  -18  4.4   81  2.3 |  +0.010 -0.06 |  -0.003 -0.17
+ 2 +30/-20/30s         |  +0.002 -0.18 -0.21  +1.1 |  +0.003 -0.10 -0.12 -0.039   11  +1.3  35  +25  -11  1.5   24  2.3 |  +0.004 -0.04 |  +0.004 -0.11
+ 3 +30/-20/5m          |  +0.003 -0.19 -0.20  +1.2 |  -0.012 -0.17 -0.21 -0.090   11  -1.6  35  +30  -19  4.4  179  2.3 |  +0.011 -0.06 |  -0.003 -0.17
+ 4 +50/-20/5m          |  +0.007 -0.21 -0.24  +1.7 |  -0.022 -0.22 -0.28 -0.116   11  -3.3  26  +41  -19  5.5  207  2.3 |  +0.008 -0.10 |  -0.010 -0.25
+ 5 +50/-30/5m          |  +0.001 -0.25 -0.30  +0.9 |  -0.024 -0.24 -0.30 -0.119   11  -3.7  26  +41  -20  5.5  233  2.3 |  +0.014 -0.08 |  -0.009 -0.25
+ 6 +50/-50/5m          |  -0.000 -0.25 -0.27  +0.6 |  -0.024 -0.24 -0.32 -0.123   11  -3.8  27  +41  -20  7.6  244  2.3 |  +0.013 -0.08 |  -0.010 -0.25
+ 7 +30/-20/1m          |  -0.001 -0.19 -0.21  +0.6 |  -0.005 -0.14 -0.17 -0.086   11  -0.2  32  +30  -15  3.8   44  2.3 |  +0.010 -0.04 |  +0.001 -0.14
+ 8 +30/-10/2m          |  -0.002 -0.18 -0.21  +0.4 |  -0.014 -0.16 -0.19 -0.086   11  -2.0  30  +31  -16  4.1   64  2.3 |  +0.003 -0.06 |  -0.008 -0.17
+ 9 +20/-20/2m          |  -0.002 -0.17 -0.22  +0.4 |  -0.007 -0.13 -0.14 -0.081   11  -0.7  40  +25  -17  4.1   72  2.3 |  +0.007 -0.05 |  -0.002 -0.14
+10 +20/-10/2m          |  -0.003 -0.17 -0.21  +0.2 |  -0.016 -0.15 -0.19 -0.077   11  -2.3  33  +26  -16  4.1   58  2.3 |  -0.000 -0.05 |  -0.010 -0.17
+11 +20/-15/2m          |  -0.003 -0.17 -0.20  +0.2 |  -0.014 -0.14 -0.18 -0.077   11  -1.9  35  +26  -17  4.1   68  2.3 |  +0.001 -0.06 |  -0.008 -0.17
+12 +100/-60/2m         |  -0.004 -0.29 -0.34  +0.1 |  -0.017 -0.20 -0.25 -0.080   11  -2.4  25  +43  -18  5.5  111  2.3 |  +0.003 -0.08 |  -0.009 -0.24
+13 +15/-10/1m          |  -0.007 -0.18 -0.23  -0.4 |  -0.012 -0.12 -0.15 -0.075   11  -1.5  34  +23  -14  3.5   31  2.3 |  -0.004 -0.05 |  -0.009 -0.14
+14 +100/-60/5m         |  -0.015 -0.43 -0.52  -1.5 |  -0.023 -0.24 -0.29 -0.121   11  -3.7  22  +54  -20  8.1  265  2.3 |  +0.009 -0.12 |  -0.011 -0.30
+15 +100/-30/10m        |  -0.023 -0.56 -0.67  -2.7 |  -0.021 -0.24 -0.27 -0.126   11  -3.2  21  +65  -21  6.7  478  2.3 |  -0.002 -0.14 |  -0.014 -0.31
+
+== C q98 (fixed picks)
+exit                   |  TUNE/d    DD   wDD   %/b |  TEST/d    DD   wDD   wDay  b/d   %/b win aWin aLos  cr% hold  ce% |   EXT/d    DD |   T+E/d    DD
+ 1 +30/-20/2m (now)    |  +0.040 -0.45 -0.58  +1.3 |  -0.016 -0.41 -0.49 -0.200  101  +0.4  32  +28  -13  0.7   76  0.0 |  -0.061 -0.33 |  -0.033 -0.56
+ 2 +30/-20/5m          |  +0.019 -0.55 -0.63  +1.0 |  -0.013 -0.41 -0.50 -0.188  101  +0.5  33  +29  -14  0.7  171  0.0 |  -0.065 -0.34 |  -0.033 -0.60
+ 3 +50/-20/5m          |  +0.032 -0.58 -0.75  +1.2 |  -0.049 -0.62 -0.87 -0.193  101  -0.2  27  +39  -15  0.7  194  0.0 |  -0.137 -0.72 |  -0.083 -1.25
+ 4 +30/-20/1m          |  +0.009 -0.58 -0.70  +0.9 |  -0.049 -0.48 -0.60 -0.196  101  -0.2  31  +26  -12  0.7   41  0.0 |  -0.060 -0.32 |  -0.053 -0.75
+ 5 +50/-50/5m          |  +0.032 -0.59 -0.70  +1.2 |  -0.074 -0.84 -1.18 -0.256  101  -0.7  29  +39  -17  6.6  250  0.0 |  -0.156 -0.82 |  -0.106 -1.56
+ 6 +100/-60/2m         |  +0.093 -0.60 -0.69  +2.1 |  -0.094 -0.97 -1.36 -0.552  101  -1.1  24  +43  -15  3.7  114  0.0 |  -0.146 -0.78 |  -0.114 -1.58
+ 7 +50/-30/5m          |  +0.033 -0.65 -0.74  +1.2 |  -0.059 -0.75 -1.05 -0.243  101  -0.4  28  +39  -16  1.6  216  0.0 |  -0.140 -0.75 |  -0.090 -1.40
+ 8 +30/-20/30s         |  -0.007 -0.63 -0.82  +0.6 |  -0.051 -0.48 -0.56 -0.138  101  -0.3  31  +24  -11  0.6   22  0.0 |  -0.072 -0.37 |  -0.059 -0.80
+ 9 +100/-60/5m         |  -0.007 -1.15 -1.28  +0.6 |  -0.137 -1.35 -1.75 -0.774  101  -2.0  22  +52  -18  7.7  280  0.0 |  -0.181 -0.91 |  -0.154 -2.14
+10 +20/-20/2m          |  -0.009 -0.60 -0.67  +0.6 |  -0.030 -0.43 -0.59 -0.291  101  +0.1  37  +21  -12  0.7   70  0.0 |  -0.042 -0.24 |  -0.035 -0.55
+11 +30/-10/2m          |  -0.026 -0.89 -0.94  +0.3 |  -0.042 -0.46 -0.63 -0.193  101  -0.1  28  +28  -11  0.3   64  0.0 |  -0.071 -0.39 |  -0.053 -0.71
+12 +20/-15/2m          |  -0.035 -0.91 -1.01  +0.2 |  -0.042 -0.46 -0.66 -0.290  101  -0.1  35  +21  -12  0.3   66  0.0 |  -0.063 -0.34 |  -0.050 -0.70
+13 +20/-10/2m          |  -0.060 -1.33 -1.41  -0.2 |  -0.059 -0.55 -0.78 -0.318  101  -0.5  32  +21  -11  0.3   60  0.0 |  -0.062 -0.33 |  -0.060 -0.82
+14 +100/-30/10m        |  -0.090 -1.94 -2.43  -0.7 |  -0.175 -1.61 -2.13 -0.861  101  -2.7  18  +65  -17  1.8  456  0.0 |  -0.185 -0.97 |  -0.179 -2.52
+15 +15/-10/1m          |  -0.112 -2.20 -2.32  -1.0 |  -0.087 -0.73 -0.87 -0.315  101  -1.0  33  +17  -10  0.3   31  0.0 |  -0.077 -0.40 |  -0.083 -1.12
+
+== C q99 (fixed picks)
+exit                   |  TUNE/d    DD   wDD   %/b |  TEST/d    DD   wDD   wDay  b/d   %/b win aWin aLos  cr% hold  ce% |   EXT/d    DD |   T+E/d    DD
+ 1 +20/-20/2m          |  +0.004 -0.31 -0.46  +0.8 |  -0.014 -0.23 -0.31 -0.111   49  +0.2  40  +21  -14  0.7   65  0.0 |  -0.010 -0.10 |  -0.012 -0.28
+ 2 +30/-20/30s         |  +0.012 -0.33 -0.41  +1.1 |  -0.016 -0.20 -0.25 -0.083   49  +0.1  33  +24  -12  0.6   21  0.0 |  -0.017 -0.13 |  -0.017 -0.28
+ 3 +30/-20/2m (now)    |  +0.031 -0.35 -0.44  +1.6 |  -0.011 -0.23 -0.27 -0.080   49  +0.3  34  +28  -14  0.8   72  0.0 |  -0.018 -0.13 |  -0.014 -0.29
+ 4 +30/-20/1m          |  +0.018 -0.35 -0.42  +1.2 |  -0.019 -0.24 -0.29 -0.092   49  -0.1  33  +26  -13  0.8   39  0.0 |  -0.014 -0.11 |  -0.017 -0.30
+ 5 +30/-20/5m          |  +0.022 -0.37 -0.44  +1.4 |  -0.015 -0.25 -0.32 -0.113   49  +0.1  35  +28  -15  0.8  160  0.0 |  -0.018 -0.14 |  -0.016 -0.34
+ 6 +50/-30/5m          |  +0.036 -0.41 -0.49  +1.8 |  -0.025 -0.34 -0.55 -0.119   49  -0.3  30  +39  -17  1.7  208  0.0 |  -0.063 -0.38 |  -0.040 -0.64
+ 7 +30/-10/2m          |  +0.001 -0.41 -0.50  +0.8 |  -0.017 -0.24 -0.32 -0.078   49  +0.0  30  +28  -12  0.4   59  0.0 |  -0.026 -0.16 |  -0.020 -0.36
+ 8 +50/-20/5m          |  +0.033 -0.43 -0.49  +1.7 |  -0.015 -0.27 -0.39 -0.096   49  +0.1  29  +39  -16  0.8  186  0.0 |  -0.066 -0.38 |  -0.035 -0.57
+ 9 +100/-60/2m         |  +0.058 -0.48 -0.59  +2.4 |  -0.053 -0.54 -0.76 -0.272   49  -1.4  25  +41  -16  3.8  114  0.0 |  -0.059 -0.39 |  -0.056 -0.78
+10 +50/-50/5m          |  +0.039 -0.48 -0.57  +1.9 |  -0.024 -0.36 -0.52 -0.124   49  -0.2  31  +39  -18  6.6  245  0.0 |  -0.074 -0.42 |  -0.043 -0.70
+11 +100/-60/5m         |  +0.007 -0.81 -0.98  +0.9 |  -0.075 -0.74 -0.89 -0.414   49  -2.3  24  +49  -19  7.8  280  0.0 |  -0.065 -0.42 |  -0.071 -1.05
+12 +20/-15/2m          |  -0.005 -0.41 -0.58  +0.6 |  -0.022 -0.25 -0.30 -0.119   49  -0.2  37  +21  -13  0.4   60  0.0 |  -0.024 -0.14 |  -0.023 -0.35
+13 +20/-10/2m          |  -0.014 -0.51 -0.64  +0.3 |  -0.026 -0.27 -0.34 -0.097   49  -0.3  35  +21  -11  0.4   55  0.0 |  -0.020 -0.12 |  -0.024 -0.37
+14 +100/-30/10m        |  -0.042 -1.15 -1.35  -0.5 |  -0.108 -1.00 -1.16 -0.549   49  -3.7  19  +59  -19  2.0  448  0.0 |  -0.054 -0.42 |  -0.087 -1.33
+15 +15/-10/1m          |  -0.045 -0.93 -1.10  -0.6 |  -0.034 -0.33 -0.37 -0.122   49  -0.7  36  +17  -11  0.4   29  0.0 |  -0.023 -0.14 |  -0.030 -0.44
+
+== C q99.8 (fixed picks)
+exit                   |  TUNE/d    DD   wDD   %/b |  TEST/d    DD   wDD   wDay  b/d   %/b win aWin aLos  cr% hold  ce% |   EXT/d    DD |   T+E/d    DD
+ 1 +30/-20/30s         |  +0.008 -0.14 -0.15  +1.8 |  -0.003 -0.12 -0.16 -0.114   10  +0.2  32  +24  -11  0.3   22  0.0 |  +0.003 -0.05 |  -0.001 -0.12
+ 2 +30/-20/2m (now)    |  +0.011 -0.15 -0.17  +2.2 |  -0.001 -0.15 -0.16 -0.133   10  +0.6  35  +29  -15  1.0   72  0.0 |  +0.003 -0.06 |  +0.001 -0.15
+ 3 +30/-20/5m          |  +0.014 -0.16 -0.18  +2.5 |  -0.002 -0.15 -0.16 -0.134   10  +0.2  36  +28  -15  1.0  159  0.0 |  -0.001 -0.07 |  -0.002 -0.15
+ 4 +20/-20/2m          |  +0.002 -0.16 -0.21  +1.0 |  +0.000 -0.11 -0.12 -0.091   10  +0.8  41  +23  -14  0.7   62  0.0 |  +0.003 -0.05 |  +0.001 -0.11
+ 5 +30/-20/1m          |  +0.005 -0.19 -0.23  +1.5 |  +0.002 -0.13 -0.15 -0.116   10  +1.1  36  +27  -13  1.0   39  0.0 |  +0.005 -0.05 |  +0.003 -0.13
+ 6 +30/-10/2m          |  +0.004 -0.19 -0.23  +1.3 |  -0.002 -0.12 -0.14 -0.114   10  +0.4  31  +29  -12  0.7   58  0.0 |  +0.003 -0.06 |  -0.000 -0.12
+ 7 +50/-50/5m          |  +0.015 -0.21 -0.23  +2.8 |  -0.006 -0.16 -0.18 -0.082   10  -0.6  29  +42  -18  5.8  246  0.0 |  -0.027 -0.22 |  -0.014 -0.25
+ 8 +100/-60/2m         |  +0.020 -0.22 -0.26  +3.4 |  +0.004 -0.17 -0.20 -0.113   10  +1.6  26  +50  -15  2.7  112  0.0 |  -0.011 -0.17 |  -0.002 -0.19
+ 9 +50/-30/5m          |  +0.014 -0.22 -0.26  +2.6 |  -0.008 -0.16 -0.20 -0.103   10  -0.9  28  +42  -17  2.9  210  0.0 |  -0.022 -0.19 |  -0.014 -0.24
+10 +50/-20/5m          |  +0.014 -0.22 -0.26  +2.6 |  -0.003 -0.14 -0.15 -0.085   10  +0.1  27  +42  -15  1.0  190  0.0 |  -0.024 -0.19 |  -0.011 -0.22
+11 +100/-60/5m         |  +0.011 -0.29 -0.31  +2.2 |  +0.004 -0.19 -0.22 -0.119   10  +1.6  24  +61  -18  5.8  270  0.0 |  -0.004 -0.21 |  +0.001 -0.21
+12 +100/-30/10m        |  +0.005 -0.36 -0.42  +1.5 |  +0.004 -0.21 -0.27 -0.143   10  +1.6  21  +74  -18  2.9  442  0.0 |  +0.000 -0.19 |  +0.003 -0.22
+13 +20/-10/2m          |  -0.001 -0.19 -0.24  +0.6 |  -0.001 -0.11 -0.13 -0.090   10  +0.4  36  +23  -12  0.7   52  0.0 |  +0.003 -0.04 |  +0.000 -0.11
+14 +20/-15/2m          |  -0.001 -0.18 -0.25  +0.6 |  -0.002 -0.12 -0.14 -0.101   10  +0.4  38  +23  -14  0.7   57  0.0 |  +0.002 -0.05 |  -0.000 -0.12
+15 +15/-10/1m          |  -0.006 -0.23 -0.27  -0.1 |  -0.000 -0.11 -0.13 -0.101   10  +0.7  38  +19  -11  0.7   27  0.0 |  +0.005 -0.03 |  +0.002 -0.11
+
+TUNE rank (DD-first rule) of the non-SOL-specific exits, mean over the 6 options: +30/-20/30s 4.2, +30/-20/1m 5.0, +20/-20/2m 5.7, +50/-20/5m 6.2, +30/-10/2m 7.5, +50/-50/5m 7.5, +20/-15/2m 10.3, +20/-10/2m 12.3, +100/-30/10m 14.0, +15/-10/1m 14.5
+-> retrain the 5 exits2 rules + +30/-20/30s, +30/-20/1m, +20/-20/2m

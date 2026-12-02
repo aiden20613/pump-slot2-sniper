@@ -1,0 +1,202 @@
+RECORDER WINDOW: real live trades opened 28 Nov 06:56 UTC -> 30 Nov 12:57 UTC: 536 trades, actual net +1.066 SOL, max DD -0.453; rugs (ret<-0.4) 134: factory 115, other 22; winners 320
+columns: net, saved vs actual, max DD | skipped (F factory rugs, O other rugs, W winners) | sold early (same, gain vs real) | TUNE 28-29 Nov net/DD, TEST 30 Nov net/DD
+  A2 detector >=0.3 (s1) + TUNE-best recorder signal [B2 twitter  +0.694  -0.372  -0.078 | skip 363 (102F  9O 219W) sold  51 (11F  3O  25W -0.307) | tune +0.599/-0.078 test +0.095/-0.069
+* B2 twitter reused (any) 24h | skip, else sell on arrival        +0.776  -0.291  -0.084 | skip 328 ( 89F  9O 201W) sold  74 (21F  3O  36W -0.421) | tune +0.681/-0.084 test +0.095/-0.069
+  A1 rug veto 0.3 + TUNE-best recorder signal [B2 twitter reused  +0.691  -0.375  -0.116 | skip 378 (107F 12O 227W) sold  36 ( 5F  1O  19W -0.236) | tune +0.651/-0.078 test +0.040/-0.111
+  B5 tells >= 1 (img/twitter rug, funder, fresh creator, fan-out  +0.392  -0.674  -0.130 | skip 139 ( 40F  2O  77W) sold 243 (68F 13O 155W -0.827) | tune +0.304/-0.124 test +0.089/-0.017
+  B3 funder created a busy coin before | skip at any time (NOT c  +1.162  +0.096  -0.136 | skip 286 ( 94F 11O 181W) sold   0 ( 0F  0O   0W +0.000) | tune +0.961/-0.136 test +0.201/-0.048
+  B2 twitter reused (any) 24h | skip only (causal)                +1.197  +0.131  -0.136 | skip 328 ( 89F  9O 201W) sold   0 ( 0F  0O   0W +0.000) | tune +1.076/-0.136 test +0.121/-0.087
+  B3 funded <= 5 s before, >= 5 SOL | skip at any time (NOT caus  +1.173  +0.107  -0.146 | skip 234 ( 84F  1O 151W) sold   0 ( 0F  0O   0W +0.000) | tune +1.087/-0.146 test +0.086/-0.119
+* B3 funded <= 5 s before, >= 5 SOL | skip, else sell on arrival  +0.954  -0.112  -0.154 | skip   0 (  0F  0O   0W) sold 233 (83F  1O 151W -0.112) | tune +0.875/-0.154 test +0.079/-0.119
+  B3 funder created a busy coin before | skip, else sell on arri  +0.886  -0.180  -0.156 | skip   0 (  0F  0O   0W) sold 285 (93F 11O 181W -0.180) | tune +0.704/-0.156 test +0.182/-0.054
+  B3 funded <= 5 s before, >= 1 SOL | skip at any time (NOT caus  +0.653  -0.413  -0.159 | skip 297 ( 87F  8O 201W) sold   0 ( 0F  0O   0W +0.000) | tune +0.568/-0.159 test +0.086/-0.119
+* B1 image reused (any launch) 6h | skip, else sell on arrival    +0.291  -0.776  -0.165 | skip 194 ( 59F  5O 125W) sold 234 (52F 10O 134W -0.845) | tune +0.340/-0.067 test -0.049/-0.119
+  B1 image reused (any launch) 24h | skip, else sell on arrival   +0.232  -0.834  -0.174 | skip 196 ( 59F  5O 127W) sold 244 (53F 10O 138W -0.890) | tune +0.295/-0.067 test -0.064/-0.120
+  A2 factory detector >=0.1 (4-seed mean)                         +0.819  -0.247  -0.175 | skip 300 (103F  3O 192W) sold   0 ( 0F  0O   0W +0.000) | tune +0.901/-0.105 test -0.082/-0.175
+  A2 factory detector >=0.1 (s1)                                  +0.808  -0.258  -0.175 | skip 301 (103F  3O 193W) sold   0 ( 0F  0O   0W +0.000) | tune +0.890/-0.116 test -0.082/-0.175
+  B3 creator last tx <= 5 s before create | skip at any time (NO  +0.800  -0.266  -0.175 | skip 306 (103F  4O 194W) sold   0 ( 0F  0O   0W +0.000) | tune +0.645/-0.175 test +0.155/-0.076
+  B3 funded <= 5 s before, >= 10 SOL | skip at any time (NOT cau  +1.113  +0.047  -0.186 | skip 186 ( 64F  1O 121W) sold   0 ( 0F  0O   0W +0.000) | tune +1.027/-0.186 test +0.086/-0.119
+  B3 creator last tx <= 5 s before create | skip, else sell on a  +0.528  -0.538  -0.207 | skip   0 (  0F  0O   0W) sold 304 (102F  4O 193W -0.538) | tune +0.392/-0.201 test +0.136/-0.080
+  B3 funded <= 5 s before, >= 10 SOL | skip, else sell on arriva  +0.942  -0.124  -0.209 | skip   0 (  0F  0O   0W) sold 185 (63F  1O 121W -0.124) | tune +0.863/-0.209 test +0.079/-0.119
+  B1 image reused (any launch) 6h | skip only (causal)            +1.135  +0.069  -0.215 | skip 194 ( 59F  5O 125W) sold   0 ( 0F  0O   0W +0.000) | tune +1.054/-0.215 test +0.081/-0.119
+  B1 image reused (any launch) 24h | skip only (causal)           +1.121  +0.055  -0.215 | skip 196 ( 59F  5O 127W) sold   0 ( 0F  0O   0W +0.000) | tune +1.040/-0.215 test +0.081/-0.119
+* B5 tells >= 2 (img/twitter rug, funder, fresh creator, fan-out  +0.686  -0.380  -0.216 | skip  55 ( 20F  1O  33W) sold 260 (82F  3O 157W -0.619) | tune +0.649/-0.150 test +0.037/-0.122
+  B5 tells >= 3 (img/twitter rug, funder, fresh creator, fan-out  +1.048  -0.018  -0.244 | skip   0 (  0F  0O   0W) sold 190 (69F  3O 114W -0.018) | tune +0.924/-0.244 test +0.125/-0.083
+  B3 funded <= 5 s before, >= 20 SOL | skip at any time (NOT cau  +1.014  -0.052  -0.267 | skip 131 ( 41F  1O  88W) sold   0 ( 0F  0O   0W +0.000) | tune +0.928/-0.267 test +0.086/-0.119
+  B3 funded <= 5 s before, >= 20 SOL | skip, else sell on arriva  +0.876  -0.190  -0.286 | skip   0 (  0F  0O   0W) sold 130 (40F  1O  88W -0.190) | tune +0.797/-0.286 test +0.079/-0.119
+  B2 any link reused by a rug | skip, else sell on arrival        +1.339  +0.273  -0.297 | skip 136 ( 41F  2O  71W) sold  39 (15F  3O  17W -0.144) | tune +1.301/-0.203 test +0.038/-0.131
+  B2 any link reused by a rug | skip only (causal)                +1.482  +0.416  -0.298 | skip 136 ( 41F  2O  71W) sold   0 ( 0F  0O   0W +0.000) | tune +1.419/-0.246 test +0.064/-0.087
+  B2 website reused (any) 24h | skip, else sell on arrival        +1.061  -0.005  -0.299 | skip 114 ( 24F  4O  58W) sold  36 ( 9F  2O  19W -0.117) | tune +1.120/-0.299 test -0.059/-0.151
+  B2 website reused (any) 24h | skip only (causal)                +1.179  +0.113  -0.301 | skip 114 ( 24F  4O  58W) sold   0 ( 0F  0O   0W +0.000) | tune +1.264/-0.299 test -0.085/-0.151
+  B2 twitter reused by a rug 24h | skip, else sell on arrival     +1.264  +0.198  -0.324 | skip 117 ( 36F  1O  61W) sold  38 (15F  3O  16W -0.130) | tune +1.226/-0.244 test +0.038/-0.131
+  B2 twitter reused by a rug 24h | skip only (causal)             +1.394  +0.328  -0.339 | skip 117 ( 36F  1O  61W) sold   0 ( 0F  0O   0W +0.000) | tune +1.330/-0.286 test +0.064/-0.087
+  B1 image reused by a rug 24h | skip only (causal)               +1.130  +0.064  -0.346 | skip  77 ( 24F  2O  49W) sold   0 ( 0F  0O   0W +0.000) | tune +1.127/-0.281 test +0.003/-0.119
+  B1 image reused by a rug 6h | skip only (causal)                +1.110  +0.044  -0.346 | skip  72 ( 23F  1O  47W) sold   0 ( 0F  0O   0W +0.000) | tune +1.107/-0.281 test +0.003/-0.119
+  B3 funded <= 5 s before, >= 1 SOL | skip, else sell on arrival  +0.354  -0.712  -0.352 | skip   0 (  0F  0O   0W) sold 296 (86F  8O 201W -0.712) | tune +0.275/-0.347 test +0.079/-0.119
+  B1 image reused by a rug 6h | skip, else sell on arrival        +0.866  -0.200  -0.357 | skip  72 ( 23F  1O  47W) sold  76 (26F  2O  39W -0.245) | tune +0.833/-0.241 test +0.033/-0.131
+  A2 factory detector >=0.3 (4-seed mean)                         +1.161  +0.095  -0.363 | skip  74 ( 29F  1O  40W) sold   0 ( 0F  0O   0W +0.000) | tune +1.242/-0.313 test -0.082/-0.175
+  A2 factory detector >=0.3 (s1)                                  +1.051  -0.015  -0.377 | skip  84 ( 32F  0O  48W) sold   0 ( 0F  0O   0W +0.000) | tune +1.133/-0.292 test -0.082/-0.175
+  B3 funder = earlier rug creator | skip at any time (NOT causal  +1.122  +0.056  -0.397 | skip  46 ( 19F  1O  26W) sold   0 ( 0F  0O   0W +0.000) | tune +1.005/-0.342 test +0.117/-0.079
+  B1 image reused by a rug 24h | skip, else sell on arrival       +0.918  -0.148  -0.399 | skip  77 ( 24F  2O  49W) sold  95 (27F  3O  43W -0.212) | tune +0.898/-0.269 test +0.020/-0.144
+  B4 fan-out >= 10 transfers to non-buyers | skip at any time (N  +0.864  -0.202  -0.404 | skip  87 ( 26F  0O  60W) sold   0 ( 0F  0O   0W +0.000) | tune +0.946/-0.404 test -0.082/-0.175
+* B4 fan-out >= 10 transfers to non-buyers | skip, else sell on   +0.928  -0.138  -0.404 | skip   0 (  0F  0O   0W) sold  75 (22F  0O  52W -0.138) | tune +1.010/-0.404 test -0.082/-0.175
+  B3 funder = earlier rug creator | skip, else sell on arrival    +1.083  +0.017  -0.404 | skip   0 (  0F  0O   0W) sold  46 (19F  1O  26W +0.017) | tune +0.973/-0.347 test +0.111/-0.082
+  B4 fan-out >= 1 transfers to non-buyers | skip at any time (NO  +0.732  -0.334  -0.414 | skip 139 ( 39F  3O  96W) sold   0 ( 0F  0O   0W +0.000) | tune +0.814/-0.414 test -0.082/-0.175
+  B4 fan-out >= 5 transfers to non-buyers | skip at any time (NO  +0.823  -0.244  -0.419 | skip 106 ( 32F  1O  72W) sold   0 ( 0F  0O   0W +0.000) | tune +0.904/-0.419 test -0.082/-0.175
+  B4 fan-out >= 3 transfers to non-buyers | skip at any time (NO  +0.883  -0.184  -0.426 | skip 112 ( 35F  1O  75W) sold   0 ( 0F  0O   0W +0.000) | tune +0.964/-0.426 test -0.082/-0.175
+  B4 fan-out >= 5 transfers to non-buyers | skip, else sell on a  +0.879  -0.187  -0.433 | skip   0 (  0F  0O   0W) sold  95 (29F  1O  64W -0.187) | tune +0.961/-0.433 test -0.082/-0.175
+  B4 fan-out >= 3 transfers to non-buyers | skip, else sell on a  +0.961  -0.105  -0.433 | skip   0 (  0F  0O   0W) sold 101 (32F  1O  67W -0.105) | tune +1.043/-0.433 test -0.082/-0.175
+  B4 fan-out >= 1 transfers to non-buyers | skip, else sell on a  +0.950  -0.116  -0.434 | skip   0 (  0F  0O   0W) sold 109 (33F  2O  73W -0.116) | tune +1.031/-0.434 test -0.082/-0.175
+  B2 website reused by a rug 24h | skip, else sell on arrival     +1.228  +0.162  -0.438 | skip  60 ( 13F  1O  28W) sold  21 ( 8F  2O   7W +0.053) | tune +1.254/-0.287 test -0.026/-0.175
+  B2 telegram reused by a rug 24h | skip, else sell on arrival    +1.028  -0.038  -0.453 | skip   3 (  0F  0O   3W) sold   8 ( 3F  1O   3W -0.001) | tune +1.057/-0.301 test -0.029/-0.175
+  B2 telegram reused (any) 24h | skip, else sell on arrival       +1.028  -0.038  -0.453 | skip   3 (  0F  0O   3W) sold   8 ( 3F  1O   3W -0.001) | tune +1.057/-0.301 test -0.029/-0.175
+  ACTUAL (live, no change)                                        +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B3 funder created a busy coin before | skip only (causal)       +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B3 funder = earlier rug creator | skip only (causal)            +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B3 creator last tx <= 5 s before create | skip only (causal)    +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B3 funded <= 5 s before, >= 1 SOL | skip only (causal)          +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B3 funded <= 5 s before, >= 5 SOL | skip only (causal)          +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B3 funded <= 5 s before, >= 10 SOL | skip only (causal)         +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B3 funded <= 5 s before, >= 20 SOL | skip only (causal)         +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B4 fan-out >= 1 transfers to non-buyers | skip only (causal)    +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B4 fan-out >= 3 transfers to non-buyers | skip only (causal)    +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B4 fan-out >= 5 transfers to non-buyers | skip only (causal)    +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B4 fan-out >= 10 transfers to non-buyers | skip only (causal)   +1.066  +0.000  -0.453 | skip   0 (  0F  0O   0W) sold   0 ( 0F  0O   0W +0.000) | tune +1.148/-0.301 test -0.082/-0.175
+  B2 telegram reused by a rug 24h | skip only (causal)            +1.029  -0.037  -0.453 | skip   3 (  0F  0O   3W) sold   0 ( 0F  0O   0W +0.000) | tune +1.110/-0.301 test -0.082/-0.175
+  B2 telegram reused (any) 24h | skip only (causal)               +1.029  -0.037  -0.453 | skip   3 (  0F  0O   3W) sold   0 ( 0F  0O   0W +0.000) | tune +1.110/-0.301 test -0.082/-0.175
+  A1 rug veto P>=0.3                                              +0.960  -0.106  -0.463 | skip 136 ( 47F  6O  81W) sold   0 ( 0F  0O   0W +0.000) | tune +0.996/-0.270 test -0.037/-0.205
+  B2 website reused by a rug 24h | skip only (causal)             +1.175  +0.109  -0.465 | skip  60 ( 13F  1O  28W) sold   0 ( 0F  0O   0W +0.000) | tune +1.253/-0.313 test -0.078/-0.175
+* = chosen on TUNE (28-29 Nov) per signal group by net/|DD|; TEST = 30 Nov (45 trades, partial day)
+
+WHOLE LIVE F1 PERIOD 24 Nov 03:46 -> 30 Nov: 2095 trades, actual +1.995 SOL, max DD -0.654, factory rugs 374, other rugs 100
+A1 rug veto P>=0.3                 net +3.014 saved +1.018 DD -0.519 | skip 431 (174F 17O 224W) | scored 100% of trades
+A2 factory detector >=0.3 (s1)     net +3.044 saved +1.048 DD -0.502 | skip 318 (141F 6O 158W) | scored 98% of trades
+A2 factory detector >=0.1 (s1)     net +2.440 saved +0.445 DD -0.253 | skip 1022 (354F 24O 615W) | scored 98% of trades
+A1 source: logged rug_p (shadow, production rug model) for trades from 27 Nov ~18h; research rug classifier seed 1 (research/factory live_rows) before.
+A2 s1: 24-27 Nov = research/factory live_rows (seed 1, as reported 29 Nov); 28-29 Nov = rebuilt here (protect/fac); 30 Nov NOT SCORED (no launch export yet) -> trades kept.
+
+COVERAGE (share of window trades): metadata json before buy 76%, image hash before buy 39%, metadata at all 99%, busy (funding+moves recorded) 79%, funding before buy 0%, funding at all 79%, moves tx before buy 0%, moves at all 79%
+median times after create: our buy sent 0.35 s, metadata json 0.19 s, image hash 0.46 s, funding trace 0.73 s, first moves tx 1.23 s
+
+SIGNALS
+                                                           signal  fires  fires_before_buy  rug_with  rug_without  frug_with  rug_with_causal  net_with
+                                      B1 image reused by a rug 6h    149                72     0.342        0.214         49            0.319     0.113
+                                  B1 image reused (any launch) 6h    430               194     0.288        0.094        112            0.314     0.522
+                                     B1 image reused by a rug 24h    173                77     0.318        0.218         51            0.325     0.048
+                                 B1 image reused (any launch) 24h    442               196     0.283        0.096        113            0.311     0.560
+                                   B2 twitter reused by a rug 24h    155               117     0.348        0.210         51            0.308    -0.232
+                                      B2 twitter reused (any) 24h    402               328     0.296        0.112        110            0.290     0.212
+                                   B2 website reused by a rug 24h     82                60     0.280        0.244         21            0.217    -0.192
+                                      B2 website reused (any) 24h    151               114     0.252        0.249         33            0.237    -0.044
+                                  B2 telegram reused by a rug 24h     11                 3     0.364        0.248          3            0.000     0.031
+                                     B2 telegram reused (any) 24h     11                 3     0.364        0.248          3            0.000     0.031
+                                      B2 any link reused by a rug    176               136     0.341        0.206         56            0.309    -0.320
+                             B3 funder created a busy coin before    286                 0     0.357        0.128         94              NaN    -0.096
+                                  B3 funder = earlier rug creator     46                 0     0.435        0.233         19              NaN    -0.056
+                          B3 creator last tx <= 5 s before create    306                 0     0.340        0.130        103              NaN     0.266
+                                B3 funded <= 5 s before, >= 1 SOL    297                 0     0.310        0.176         87              NaN     0.413
+                                B3 funded <= 5 s before, >= 5 SOL    234                 0     0.350        0.172         84              NaN    -0.107
+                               B3 funded <= 5 s before, >= 10 SOL    186                 0     0.344        0.200         64              NaN    -0.047
+                               B3 funded <= 5 s before, >= 20 SOL    131                 0     0.321        0.227         41              NaN     0.052
+                          B4 fan-out >= 1 transfers to non-buyers    139                 0     0.302        0.232         39              NaN     0.334
+                          B4 fan-out >= 3 transfers to non-buyers    112                 0     0.321        0.231         35              NaN     0.184
+                          B4 fan-out >= 5 transfers to non-buyers    106                 0     0.311        0.235         32              NaN     0.244
+                         B4 fan-out >= 10 transfers to non-buyers     87                 0     0.299        0.241         26              NaN     0.202
+B5 tells >= 1 (img/twitter rug, funder, fresh creator, fan-out 3)    386               139     0.313        0.087        109            0.295     0.446
+B5 tells >= 2 (img/twitter rug, funder, fresh creator, fan-out 3)    316                55     0.329        0.136        103            0.364     0.147
+B5 tells >= 3 (img/twitter rug, funder, fresh creator, fan-out 3)    194                 0     0.371        0.181         70              NaN    -0.054
+
+FACTORY NAMES (window)
+                      name  buys  rugs  factory    net  m0  m1  m2  m3  m4  m5  m6  m7  m8  m9  m10  m11
+            Jensen Is Back    11     6        5  0.090   5   1   2   1   2   5   5   0   0   5    5    5
+     Something Will Happen     3     3        3 -0.100   0   1   3   1   3   3   3   3   1   3    3    3
+                  Grey inu     5     3        3 -0.095   1   0   1   0   1   3   3   3   0   3    3    3
+                Harry Bōlz     9     3        3 -0.041   2   2   3   1   3   3   3   2   0   3    3    3
+                 Groktimus    13     3        3  0.075   2   3   3   2   3   2   3   1   0   1    3    3
+           The Kitchen Cat     2     2        2 -0.083   1   0   0   0   0   2   2   2   0   2    2    2
+             pudro sunchez     2     2        2 -0.082   1   2   2   2   2   2   2   2   1   2    2    2
+                Beachhouse     4     3        2 -0.080   0   0   2   0   2   2   2   2   0   2    2    2
+                  Rice Inu     3     2        2 -0.067   0   1   2   0   2   2   2   1   1   1    2    2
+                     Jesus     2     2        2 -0.057   0   0   2   0   2   2   2   2   0   2    2    2
+     Dominus Ani Companion     2     2        2 -0.057   0   2   2   1   2   2   2   2   1   2    2    2
+                      PEPE     2     2        2 -0.057   2   2   2   2   2   2   2   0   0   2    2    2
+             Pedru Sánchiz     2     2        2 -0.056   2   2   2   1   2   2   2   2   1   2    2    2
+                     USAID     5     2        2 -0.046   1   0   2   0   2   2   2   2   0   2    2    2
+               Collect Inu     3     2        2 -0.043   0   0   2   0   2   2   2   2   0   2    2    2
+           Nietzchean Elon     2     2        2 -0.042   0   0   2   0   2   2   2   2   2   2    2    2
+               Commodities     3     2        2 -0.042   2   2   2   2   2   2   2   0   0   2    2    2
+Unidentified Flying Object     3     2        2 -0.034   0   0   2   1   2   2   2   2   1   2    2    2
+                    titter     4     2        2 -0.019   1   0   2   0   2   2   2   1   0   2    2    2
+                 ClaudeJak     5     2        2 -0.016   1   0   2   0   2   2   2   2   2   2    2    2
+                  Buttcorn     4     2        2 -0.007   1   0   2   0   2   2   2   1   1   1    2    2
+                    Faucet     5     2        2  0.034   2   2   2   2   2   2   2   0   0   1    2    2
+                   MoonBoy     6     2        2  0.049   2   2   2   2   2   2   2   0   0   2    2    2
+                   Prilius     3     2        1 -0.062   0   0   1   0   1   1   1   1   0   1    1    1
+         I stand with elon     1     1        1 -0.056   0   0   1   0   1   1   1   1   0   1    1    1
+                     FIGHT     2     2        1 -0.055   1   0   0   0   0   1   1   0   0   1    1    1
+   10 HR OG DONT BUY REDEV     1     1        1 -0.055   0   0   1   0   1   1   1   0   0   1    1    1
+               It's Jeover     2     1        1 -0.045   1   1   1   1   1   1   1   1   1   1    1    1
+              The Long Dog     2     1        1 -0.043   0   0   1   0   1   1   1   1   0   1    1    1
+                DAY RUINED     1     1        1 -0.040   0   0   0   0   0   0   0   0   0   0    0    0
+                    Hackat     2     1        1 -0.033   0   0   1   0   1   1   1   0   0   0    1    1
+                     Kapei     2     1        1 -0.030   0   0   1   0   1   1   1   1   0   1    1    1
+           NVIDIA Newsroom     2     1        1 -0.030   0   0   0   0   0   1   1   0   0   0    1    1
+             The Mizoram 4     1     1        1 -0.028   0   0   1   0   1   1   1   1   0   1    1    1
+                Solana Inu     1     1        1 -0.028   1   1   1   1   1   1   1   1   0   1    1    1
+                      Hope     1     1        1 -0.028   0   0   1   1   1   1   1   1   0   1    1    1
+                   Btc Bro     1     1        1 -0.028   0   1   1   1   1   1   1   1   1   1    1    1
+                       bob     1     1        1 -0.028   1   0   1   0   1   1   1   1   0   1    1    1
+                   goylana     1     1        1 -0.028   0   0   1   0   1   1   0   0   0   0    0    0
+       Musk's 100% Mystery     1     1        1 -0.028   0   0   1   0   1   1   1   1   0   1    1    1
+         Bear Market Proof     1     1        1 -0.028   0   0   1   0   1   1   1   1   0   1    1    1
+                  NAH MATE     1     1        1 -0.028   1   0   1   0   1   1   1   1   0   1    1    1
+        Self-Awareness Day     1     1        1 -0.028   0   0   1   0   1   1   1   1   1   1    1    1
+              Fortnite Inu     1     1        1 -0.028   1   0   1   0   1   1   1   0   0   0    1    1
+             Take a chance     1     1        1 -0.028   0   0   1   0   1   1   1   1   0   1    1    1
+                   taxless     1     1        1 -0.028   1   1   1   1   1   1   1   1   0   1    1    1
+           Russell Sparrow     1     1        1 -0.028   0   1   1   1   1   1   1   1   1   1    1    1
+                  Porncoin     1     1        1 -0.028   0   0   0   0   0   1   1   1   0   1    1    1
+                Santa Paws     1     1        1 -0.028   0   0   1   0   1   1   1   1   0   1    1    1
+               Dog Wif Hat     1     1        1 -0.028   1   0   1   0   1   1   1   1   0   1    1    1
+              Spud The Cub     1     1        1 -0.028   1   1   1   1   1   1   0   1   1   1    1    1
+ BOB says fuck your stocks     1     1        1 -0.028   0   0   1   0   1   1   1   0   0   0    1    1
+                    oblock     1     1        1 -0.028   0   0   1   0   1   0   1   1   0   1    1    1
+                    Girlon     1     1        1 -0.028   0   0   1   0   1   1   1   0   0   1    1    1
+                      pear     1     1        1 -0.028   0   0   1   0   1   1   1   1   0   1    1    1
+                    An Inu     1     1        1 -0.027   0   1   1   1   1   1   0   1   1   1    1    0
+                    Tablet     1     1        1 -0.027   1   0   1   0   1   1   1   0   0   1    1    1
+                      lean     1     1        1 -0.027   1   0   1   0   1   1   1   1   0   1    1    1
+                   AirCoin     1     1        1 -0.027   0   0   1   0   1   1   1   1   0   1    1    1
+            Watermelon Cat     1     1        1 -0.027   0   0   1   0   1   1   1   1   0   1    1    1
+                  lean inu     4     1        1 -0.024   0   0   1   0   1   1   1   1   0   1    1    1
+             Solana Season     2     1        1 -0.015   0   0   1   1   1   1   1   1   0   1    1    1
+                 Meme Wars     2     1        1 -0.014   1   0   1   0   1   1   1   1   0   1    1    1
+             AttentionCoin     1     1        1 -0.014   0   0   1   0   1   1   1   1   0   1    1    1
+                 Dwarf Inu     1     1        1 -0.014   0   0   1   0   1   1   1   1   0   1    1    1
+                      Fine     1     1        1 -0.014   1   1   1   1   1   0   0   1   1   1    1    1
+            NOT HIS DOMAIN     1     1        1 -0.014   1   0   1   0   1   1   1   1   0   1    1    1
+            i need a queen     1     1        1 -0.014   0   0   1   0   1   1   1   1   0   1    1    1
+   Effective Altruism cult     2     1        1 -0.014   1   1   1   1   1   1   1   1   1   1    1    1
+               Karen Index     1     1        1 -0.014   0   0   1   0   1   1   1   1   0   1    1    1
+                  Hack Inu     4     1        1 -0.009   0   0   1   0   1   1   1   1   1   1    1    1
+      nothing ever happens     2     1        1 -0.008   1   1   1   0   1   1   1   1   0   1    1    1
+ Markipliers latest upload     2     1        1 -0.002   1   0   1   0   1   1   1   0   0   0    1    1
+                    bibinu     2     1        1  0.001   0   0   1   0   1   1   1   1   0   1    1    1
+                 Alien Inu     3     1        1  0.007   0   0   1   0   1   1   1   1   0   1    1    1
+        Fluid intelligence     4     1        1  0.012   0   0   1   0   1   1   1   1   0   1    1    1
+               Flappy Bill     3     1        1  0.012   0   0   1   0   1   1   1   0   0   0    1    1
+            hearing things     1     0        1  0.012   0   0   1   0   1   1   1   1   0   1    1    1
+        Ani Grok Companion     1     0        1  0.014   1   0   1   0   1   1   1   1   0   1    1    1
+                    stonks     4     1        1  0.015   1   0   1   0   1   1   1   1   1   1    1    1
+                   CLAUDIO     5     1        1  0.018   0   0   1   0   1   1   1   1   0   1    1    1
+                 Housecoin     4     1        1  0.022   1   0   1   0   1   1   1   1   0   1    1    1
+  Central Inuvasion Agency     4     1        1  0.024   0   0   1   0   1   1   1   1   1   1    1    1
+                      Kuro     3     0        1  0.052   0   0   1   0   1   1   1   1   0   1    1    1
+                     Tesla     3     1        1  0.094   1   0   0   0   0   1   1   0   0   1    1    1
+columns m0..: m0 = A1 rug veto P>=0.3 ; m1 = A2 factory detector >=0.3 (s1) ; m2 = A2 factory detector >=0.1 (s1) ; m3 = A2 factory detector >=0.3 (4-seed mean) ; m4 = A2 factory detector >=0.1 (4-seed mean) ; m5 = B1 image reused (any launch) 6h | skip, else sell on arrival ; m6 = B2 twitter reused (any) 24h | skip, else sell on arrival ; m7 = B3 funded <= 5 s before, >= 5 SOL | skip, else sell on arrival ; m8 = B4 fan-out >= 10 transfers to non-buyers | skip, else sell on arrival ; m9 = B5 tells >= 2 (img/twitter rug, funder, fresh creator, fan-out 3) | skip, else sell on arrival ; m10 = A2 detector >=0.3 (s1) + TUNE-best recorder signal [B2 twitter reused (any) 24h] ; m11 = A1 rug veto 0.3 + TUNE-best recorder signal [B2 twitter reused (any) 24h]
+
+label parity (own rules on our relay rows vs labels.parquet, 28-29 Nov window trades): 491 trades, equal 100.0%
+anchor: real sale proceeds / curve model before our sale: 535 trades, median 1.0000, within 1% 99.1%
+detector rebuild parity 28 Nov VETO 0.3: 188 trades, same decision 97.3%
+detector rebuild parity 28 Nov VETO 0.1: 188 trades, same decision 100.0%
+

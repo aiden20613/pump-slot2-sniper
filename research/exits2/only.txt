@@ -1,0 +1,12 @@
+seed 1 A-only    n  1237  hit+100  14.2%  rug(A exit)  23.8%  mean ret A-exit  -2.54%  now-exit  -0.98%
+seed 1 BASE-only n  1306  hit+100  19.6%  rug(A exit)  45.8%  mean ret A-exit  -5.55%  now-exit  +2.64%
+seed 1 both      n  1530  hit+100  24.6%  rug(A exit)  35.2%  mean ret A-exit  +4.50%  now-exit  +6.33%
+seed 2 A-only    n  1219  hit+100  14.2%  rug(A exit)  23.7%  mean ret A-exit  -3.08%  now-exit  -1.57%
+seed 2 BASE-only n  1297  hit+100  21.0%  rug(A exit)  46.3%  mean ret A-exit  -4.53%  now-exit  +4.21%
+seed 2 both      n  1533  hit+100  24.5%  rug(A exit)  34.6%  mean ret A-exit  +4.83%  now-exit  +5.81%
+seed 3 A-only    n  1281  hit+100  14.0%  rug(A exit)  23.7%  mean ret A-exit  -3.22%  now-exit  -2.73%
+seed 3 BASE-only n  1240  hit+100  20.2%  rug(A exit)  46.5%  mean ret A-exit  -6.55%  now-exit  +2.89%
+seed 3 both      n  1562  hit+100  24.6%  rug(A exit)  34.2%  mean ret A-exit  +5.64%  now-exit  +6.84%
+seed 4 A-only    n  1330  hit+100  12.4%  rug(A exit)  22.3%  mean ret A-exit  -3.65%  now-exit  -2.57%
+seed 4 BASE-only n  1250  hit+100  20.2%  rug(A exit)  45.7%  mean ret A-exit  -5.47%  now-exit  +3.82%
+seed 4 both      n  1543  hit+100  24.7%  rug(A exit)  34.2%  mean ret A-exit  +5.50%  now-exit  +5.81%

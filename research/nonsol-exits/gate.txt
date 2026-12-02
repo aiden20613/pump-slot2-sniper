@@ -1,0 +1,40 @@
+non-SOL: sim +30/-20/120 vs table.parquet ret (first copies, 10-09..11-29): {'n': 479821, 'exact': 0.9997123927464617, 'lt1e9': 0.9997123927464617, 'gt1pt': 121, 'both_nan': 0, 'one_nan': 27}
+non-SOL: dumped engine ret vs table.parquet ret: {'n': 479821, 'exact': 0.9997123927464617, 'lt1e9': 0.9997123927464617, 'gt1pt': 121, 'both_nan': 0, 'one_nan': 27}
+non-SOL mismatches (|diff| > 1e-9 or missing): 165 of 479848 = 0.0344%; missing path 27, table ret NaN 0
+                                                     day       ret  ret_tp30_sl20_120          why  why_tp30_sl20_120    gap
+mint                                                                                                                        
+EYRkH9618Ea82XEv9eTtWqXyANFvovhSVqNzqTxEUgQu  2026-10-13 -0.037071                NaN   time limit                NaN  False
+G8nvtycp6DAZ31jwGSsRydNwjvT7MhS4ywLsemYKse54  2026-10-14 -0.037071                NaN   time limit                NaN  False
+FSEQWqWxjHGVT4aXUdNAGFR55Vq8AnCQYrT8rdbzexVC  2026-10-15 -0.037071                NaN   time limit                NaN  False
+2YczkUDknucPvEqxK6M8qspGCYdFw3RiBsoZpb6opump  2026-10-16 -0.037071                NaN   time limit                NaN  False
+6zVD7D6GhXADyP6C9bfdYLYPE4bwzc27sD2iqqyuzCa8  2026-10-16 -0.037071                NaN   time limit                NaN  False
+AEVMYMEgrDW6PvXYYtUUc8xwPEbwdrXyQjghpDVkPyu   2026-10-17 -0.037071                NaN   time limit                NaN  False
+2DhVibKgkujfHEVu6ShP7ACVJygRd3joF6CdS9ZpzUgj  2026-10-17 -0.037071                NaN   time limit                NaN  False
+4L58hwXRNiW5HjydJv2m6kaf13uGfpeVraB11vQPbqtQ  2026-10-20 -0.037071                NaN   time limit                NaN  False
+DFMvpGLse7xtNPyrs2kt3dnGTtQvNNmeCeiPa8SMG23v  2026-10-21 -0.037071                NaN   time limit                NaN  False
+C7wPdAveRqYFf2pmda4WpWWZM6shLeoGqPYxeq7qGKXe  2026-10-22 -0.037071                NaN   time limit                NaN  False
+J5hfrZV96dtPtso1heeoEqiX41cdtDWXWeLgd93mY9oV  2026-10-23 -0.037071                NaN   time limit                NaN  False
+APQ29Pc4By8ewEQfNm8fU2G5KxAoEzYL6FgbXDTYNuki  2026-10-24 -0.037071                NaN   time limit                NaN  False
+8Ar8yX2Pv4R2L158KhDZnmr994sARHmjRMPFisDUfQLU  2026-10-25 -0.037071                NaN   time limit                NaN  False
+G6BZZiq5SZJ1Hb9vsLSeYmA7n34GdK7SoynF51XrJ4JW  2026-10-26 -0.037071                NaN   time limit                NaN  False
+7WfUQVh5oimoiMsTpf284i9pqP52KB7nNBKKcRwopump  2026-10-26 -0.327625          -0.049886    stop loss                2.0  False
+7CR61f4FZR62opWSgTzQEZarcMdDGEAgbuUS4mvLJq4j  2026-10-26 -0.304831          -0.036093    stop loss                2.0  False
+55C6MWbPvGxQFm78mh6PVwiHcUmiwQhzh94cPbJopump  2026-10-26 -0.265629          -0.049431    stop loss                2.0  False
+2h8yYnamo6dySLWnoVnCE7aAwo9QJRazXWeMQJaSpump  2026-10-26  0.349100          -0.036542  take profit                2.0  False
+5ouUmjNJwHfZXrgwrSY6JhUp8rce4N7D3aR5hpHCpump  2026-10-26 -0.289282          -0.049719    stop loss                2.0  False
+HJN1v9J4PX1eW4CK56FChqyYZVN5Mg8toKpMyWB9pump  2026-10-26  0.238277          -0.050008  take profit                2.0  False
+non-SOL why equal 0.999783, secs equal 0.999783
+SOL: sim +30/-20/120 vs table.parquet ret (first copies, 10-09..11-29): {'n': 940405, 'exact': 0.9996533408478262, 'lt1e9': 0.9996597210776208, 'gt1pt': 268, 'both_nan': 0, 'one_nan': 48}
+SOL: dumped engine ret vs table.parquet ret: {'n': 940405, 'exact': 0.9996544042194586, 'lt1e9': 0.9996607844492532, 'gt1pt': 267, 'both_nan': 0, 'one_nan': 48}
+non-SOL: nonsol-live (old replay) table ret vs this replay table ret: {'n': 453904, 'exact': 1.0, 'lt1e9': 1.0, 'gt1pt': 0, 'both_nan': 0, 'one_nan': 0}
+non-SOL: nonsol-live (old replay) table ret vs sim +30/-20/120: {'n': 453877, 'exact': 0.999695952868288, 'lt1e9': 0.999695952868288, 'gt1pt': 121, 'both_nan': 0, 'one_nan': 27}
+SOL: nonsol-live (old replay) table ret vs this replay table ret: {'n': 864275, 'exact': 1.0, 'lt1e9': 1.0, 'gt1pt': 0, 'both_nan': 0, 'one_nan': 0}
+SOL: nonsol-live (old replay) table ret vs sim +30/-20/120: {'n': 864227, 'exact': 0.9996227842916271, 'lt1e9': 0.9996297269120266, 'gt1pt': 268, 'both_nan': 0, 'one_nan': 48}
+worst days (non-SOL exact share):        day     n    exact  gt1pt
+2026-10-29 11940 0.996566     36
+2026-10-31  8333 0.996760     24
+2026-10-30 10510 0.996860     29
+2026-10-27 12147 0.998683     12
+2026-10-26 13330 0.999250     10
+missing path = re-created mint whose first copy's path was replaced by the re-creation (side table keyed by mint): those fall back to the stored ret
+late trades in the dumped paths (arrived after the 150 s finalize; only ts - t0 > 150 kept): launches with any 0.3948

@@ -1,0 +1,44 @@
+{
+ "robert": {
+  "11-24": {
+   "trading": 0.3062,
+   "transfers": 0.0,
+   "txs": 617
+  },
+  "11-25": {
+   "trading": 0.3522,
+   "transfers": 0.0,
+   "txs": 340
+  },
+  "11-26": {
+   "trading": -0.3915,
+   "transfers": 0.9471,
+   "txs": 926
+  },
+  "11-27": {
+   "trading": -0.0542,
+   "transfers": 0.0015,
+   "txs": 1406
+  },
+  "11-28": {
+   "trading": -0.5236,
+   "transfers": 0.0,
+   "txs": 544
+  },
+  "11-29": {
+   "trading": 0.3429,
+   "transfers": -0.0,
+   "txs": 440
+  },
+  "11-30": {
+   "trading": 1.3139,
+   "transfers": -0.0,
+   "txs": 1371
+  },
+  "12-01": {
+   "trading": 0.0473,
+   "transfers": 0.0,
+   "txs": 70
+  }
+ }
+}

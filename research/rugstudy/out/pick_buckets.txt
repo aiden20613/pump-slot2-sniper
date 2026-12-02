@@ -1,0 +1,118 @@
+PICKS: c_multi_te_share  (missing 19)
+                  n  rug_pct  ret_pct
+b                                    
+(-0.001, 0.01]  143      7.0      4.5
+(0.01, 0.9]       9      0.0     15.6
+(0.9, 1.0]      183     40.4     -4.8
+PICKS: c_n_wallets_shared_tx  (missing 19)
+                 n  rug_pct  ret_pct
+b                                   
+(-0.001, 1.0]  143      7.0      4.5
+(1.0, 2.0]       9      0.0     15.6
+(2.0, 3.0]     162     39.5     -7.5
+(3.0, 20.0]     21     47.6     15.5
+PICKS: x_n_xfers  (missing 0)
+                 n  rug_pct  ret_pct
+b                                   
+(-0.001, 0.5]  262     31.3     -2.4
+(0.5, 20.0]     92      2.2      8.0
+PICKS: c_fee_sol  (missing 0)
+                    n  rug_pct  ret_pct
+b                                      
+(-0.001, 0.0001]  123     17.9      9.0
+(0.0001, 0.0002]  116     11.2      5.9
+(0.0002, 0.001]    45     44.4     -9.8
+(0.001, 1.0]       70     41.4    -17.7
+PICKS: c_b01_round  (missing 19)
+                  n  rug_pct  ret_pct
+b                                    
+(-0.001, 0.01]  150      7.3      5.2
+(0.01, 0.6]      44     38.6      6.0
+(0.6, 1.0]      141     39.7     -8.1
+PICKS: c_w_prev_rugshare  (missing 53)
+                n  rug_pct  ret_pct
+b                                  
+(-0.001, 0.1]  99      7.1      6.1
+(0.1, 0.2]     45      8.9      1.3
+(0.2, 0.4]     95     32.6     -2.4
+(0.4, 1.0]     62     45.2     -0.4
+PICKS: c_creator_left_sol  (missing 31)
+                    n  rug_pct  ret_pct
+b                                      
+(-100.001, 2.0]   104      5.8      4.3
+(2.0, 5.0]         39     25.6      2.5
+(5.0, 15.0]        66     27.3      4.6
+(15.0, 100000.0]  114     39.5     -7.7
+PICKS: cp_n_1h  (missing 5)
+                  n  rug_pct  ret_pct
+b                                    
+(-0.001, 0.5]    91      5.5      6.3
+(0.5, 3.5]      136     23.5      3.8
+(3.5, 10000.0]  122     38.5     -8.9
+PICKS: k_fund_gap_s  (missing 52)
+                         n  rug_pct  ret_pct
+b                                           
+(-5.001, 5.0]          156     35.3     -6.3
+(5.0, 30.0]             27     22.2     20.2
+(30.0, 300.0]           72     12.5      7.9
+(300.0, 1000000000.0]   47      8.5     -1.0
+PICKS: k_last_gap_s  (missing 31)
+                         n  rug_pct  ret_pct
+b                                           
+(-5.001, 5.0]          178     36.0     -6.8
+(5.0, 30.0]             27     25.9     12.2
+(30.0, 300.0]           68      5.9     14.0
+(300.0, 1000000000.0]   50      8.0     -2.5
+PICKS: k_fund_sol  (missing 0)
+                     n  rug_pct  ret_pct
+b                                       
+(-1.001, 1.2]      113      8.8      6.9
+(1.2, 3.0]          26     15.4      2.7
+(3.0, 10.0]         96     20.8      5.9
+(10.0, 1000000.0]  119     42.0    -10.9
+PICKS: k_funder_prev_rug_creator  (missing 52)
+                 n  rug_pct  ret_pct
+b                                   
+(-0.101, 0.5]  274     21.5      2.1
+(0.5, 1.0]      28     53.6    -18.0
+PICKS: m_xfer_rcpt_s1  (missing 7)
+                 n  rug_pct  ret_pct
+b                                   
+(-0.101, 0.5]  272     19.1      3.2
+(9.5, 100.0]    75     42.7    -10.0
+PICKS: f_failed_s1  (missing 0)
+                 n  rug_pct  ret_pct
+b                                   
+(-0.101, 0.5]  171     25.7     -2.7
+(0.5, 3.5]     124     25.8      0.4
+(3.5, 1000.0]   59     13.6      9.0
+PICKS: mt_tw_prev_n  (missing 36)
+                 n  rug_pct  ret_pct
+b                                   
+(-0.101, 0.5]   90      7.8      7.9
+(0.5, 3.5]     120     20.8      4.9
+(3.5, 1000.0]  108     36.1     -6.5
+PICKS: mt_sha_prev_rug  (missing 66)
+                 n  rug_pct  ret_pct
+b                                   
+(-0.101, 0.5]  211     13.7      4.3
+(0.5, 1000.0]   77     39.0     -6.2
+PICKS: mt_img_prev_rug  (missing 21)
+                 n  rug_pct  ret_pct
+b                                   
+(-0.101, 0.5]  257     16.7      4.0
+(0.5, 1000.0]   76     39.5     -7.2
+PICKS: b_veteran_share  (missing 19)
+                 n  rug_pct  ret_pct
+b                                   
+(-0.001, 0.5]   48      4.2      8.7
+(0.5, 0.9]     131     27.5     -1.7
+(0.9, 1.0]     156     29.5     -1.9
+PICKS: number of tells (multi-wallet buy tx >0.9, no tip/fee transfer in create, early wallets past rug share >0.2, creator funded <=5 s before)  IN-SAMPLE
+           n  rug_pct  ret_pct  live_buys  live_sol
+n_tells                                            
+0         86     2.33     8.60       83.0      0.36
+1         70     8.57     3.71       68.0      0.24
+2         15    20.00    -3.17       15.0      0.02
+3         74    45.95    -5.85       44.0     -0.35
+4        109    35.78    -3.68       85.0      0.08

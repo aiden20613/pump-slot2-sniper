@@ -1,0 +1,15 @@
+{
+ "TUNE:FAC+rug-top10_full": "FAC-top10_full VETO 0.3 +rug0.3",
+ "TUNE:FAC+rug-top10_nonew": "FAC-top10_nonew VETO 0.3 +rug0.3",
+ "TUNE:FAC-busy_full": "FAC-busy_full VETO 0.3",
+ "TUNE:FAC-busy_nonew": "FAC-busy_nonew VETO 0.5",
+ "TUNE:FAC-top10_full": "FAC-top10_full VETO 0.6",
+ "TUNE:FAC-top10_nonew": "FAC-top10_nonew NODBL 0.5",
+ "TUNE:rug": "F1 + rug veto 0.3",
+ "TUNE:overall FAC": "FAC-busy_full VETO 0.3",
+ "TUNE2:FAC-busy_full": "FAC-busy_full NODBL 0.4",
+ "TUNE2:FAC-busy_nonew": "FAC-busy_nonew VETO 0.4",
+ "TUNE2:FAC-top10_full": "FAC-top10_full VETO 0.4",
+ "TUNE2:FAC-top10_nonew": "FAC-top10_nonew VETO 0.3",
+ "TUNE2:overall FAC": "FAC-top10_nonew VETO 0.3"
+}

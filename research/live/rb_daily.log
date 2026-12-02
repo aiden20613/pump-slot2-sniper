@@ -1,0 +1,16 @@
+robert CgPihaK1: 0 sigs (0 new)
+robert 2Sex6hJz: 24 sigs (24 new)
+/root/aiden-bot/research/live/chain_daily.py:68: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+  d = dt.datetime.utcfromtimestamp(v[0]).strftime('%m-%d')
+robert AUEL7MxY: 521 sigs (521 new)
+robert 9gLGX2oG: 0 sigs (0 new)
+robert CbbgGCDK: 2101 sigs (2101 new)
+robert FGpytoW3: 3068 sigs (3068 new)
+robert     11-24: trading +0.306   transfers +0.000   txs 617
+robert     11-25: trading +0.352   transfers +0.000   txs 340
+robert     11-26: trading -0.392   transfers +0.947   txs 926
+robert     11-27: trading -0.054   transfers +0.002   txs 1406
+robert     11-28: trading -0.524   transfers +0.000   txs 544
+robert     11-29: trading +0.343   transfers -0.000   txs 440
+robert     11-30: trading +1.314   transfers -0.000   txs 1371
+robert     12-01: trading +0.047   transfers +0.000   txs 70

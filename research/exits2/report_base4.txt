@@ -1,0 +1,19 @@
+SIMULATED. F1 retrained on each exit's own result, walk-forward daily, top 2% (yesterday's q98), seeds [1, 2, 3, 4] (mean; wDD = worst seed).
+Tiers 0.0425 x [0.5,1,1,1,2], max 5 open (capL = buys/day skipped by the cap). TEST 17-25 Nov (9 d), TUNE 30 Oct-16 Nov (18 d).
+SOL/day, DD/wDay in SOL, win/aWin/aLos/rug in %, hold in s. 'old picks' = research/exits: current F1 picks, same exit.
+BASE no cap: TEST +0.844/day DD -0.557 (worst seed -0.683); TUNE +0.798 DD -0.501
+```
+rule                TEST/d    DD   wDD  wDay buy/d win% aWin aLos rug% hold capL | TUNE/d    DD
++30/-20/2m (now)    +0.846 -0.56 -0.68 +0.11   312   55  +36  -33   18   38  0.8 | +0.796 -0.50
+```
+Flat 0.05 SOL/buy, cap on:
+```
+rule                TEST/d    DD   wDD  wDay buy/d win% aWin aLos rug% hold capL | TUNE/d    DD
++30/-20/2m (now)    +0.677 -0.50 -0.60 -0.13   312   55  +36  -33   18   38  0.8 | +0.646 -0.45
+```
+No cap, tiers:
+```
+rule                TEST/d    DD   wDD  wDay buy/d win% aWin aLos rug% hold capL | TUNE/d    DD
++30/-20/2m (now)    +0.844 -0.56 -0.68 +0.09   313   55  +36  -33   18   38  0.0 | +0.798 -0.50
+```
+TUNE choice (best TUNE max DD, then SOL/day): +30/-20/2m (now) -> TEST +0.846/day DD -0.557

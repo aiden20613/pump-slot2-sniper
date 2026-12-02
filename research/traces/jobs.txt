@@ -1,0 +1,13 @@
+NT=2 DAYS=2026-11-26,2026-11-27 wf.py F1 1 2 3 4
+NT=2 wf.py A 2
+NT=2 wf.py A 3
+NT=2 wf.py A 4
+NT=2 rc.py F1 1 2 3 4
+NT=2 wf.py A-packed 1
+NT=2 wf.py A-tipfee 1
+NT=2 wf.py A-wallet 1
+NT=2 wf.py A-amtcu 1
+NT=2 wf.py A-packed 2
+NT=2 wf.py A-tipfee 2
+NT=2 wf.py A-wallet 2
+NT=2 wf.py A-amtcu 2

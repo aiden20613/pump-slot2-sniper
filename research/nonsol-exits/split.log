@@ -1,0 +1,6 @@
+[   31s] 20170968 rows
+[   56s] 40339178 rows
+[   82s] 60074564 rows
+[  108s] 80225880 rows
+split: 98097992 rows, 53 days, 127s
+127.89 s wall, peak RSS 3761212 KB

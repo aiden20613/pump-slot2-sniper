@@ -1,0 +1,82 @@
+[07:14:20      3s] all-scope rows 1316066 (non-SOL 453130, established 291516)
+[07:14:26      9s] pipeline SOL rows 862936
+[07:14:35     18s] A s22 2026-10-30: train 449345 rows (..2026-10-28), cut98 -0.01058 (LAST est 9193), NS picks 266, sol cut98 0.01432, SOL picks 406
+[07:14:43     26s] A s22 2026-10-31: train 468506 rows (..2026-10-29), cut98 -0.01039 (LAST est 7164), NS picks 239, sol cut98 0.02040, SOL picks 256
+[07:14:52     35s] A s22 2026-11-01: train 484384 rows (..2026-10-30), cut98 -0.00688 (LAST est 6033), NS picks 240, sol cut98 0.01614, SOL picks 239
+[07:15:01     44s] A s22 2026-11-02: train 498999 rows (..2026-10-31), cut98 -0.00554 (LAST est 5166), NS picks 169, sol cut98 0.01002, SOL picks 336
+[07:15:10     53s] A s22 2026-11-03: train 515729 rows (..2026-11-01), cut98 -0.01256 (LAST est 6852), NS picks 433, sol cut98 0.00998, SOL picks 397
+[07:15:19     62s] A s22 2026-11-04: train 533387 rows (..2026-11-02), cut98 -0.00059 (LAST est 7330), NS picks 106, sol cut98 0.01062, SOL picks 424
+[07:15:29     72s] A s22 2026-11-05: train 550891 rows (..2026-11-03), cut98 -0.01450 (LAST est 8288), NS picks 398, sol cut98 0.01224, SOL picks 324
+[07:15:40     83s] A s22 2026-11-06: train 571713 rows (..2026-11-04), cut98 -0.00876 (LAST est 7338), NS picks 184, sol cut98 0.01345, SOL picks 346
+[07:15:50     93s] A s22 2026-11-07: train 586866 rows (..2026-11-05), cut98 -0.01387 (LAST est 7019), NS picks 253, sol cut98 0.01331, SOL picks 468
+[07:16:02    105s] A s22 2026-11-08: train 602226 rows (..2026-11-06), cut98 -0.01146 (LAST est 5587), NS picks 216, sol cut98 0.03042, SOL picks 172
+[07:16:13    116s] A s22 2026-11-09: train 615535 rows (..2026-11-07), cut98 -0.00748 (LAST est 5229), NS picks 178, sol cut98 0.02377, SOL picks 184
+[07:16:24    127s] A s22 2026-11-10: train 628400 rows (..2026-11-08), cut98 -0.00816 (LAST est 5288), NS picks 168, sol cut98 0.02145, SOL picks 304
+[07:16:35    138s] A s22 2026-11-11: train 638440 rows (..2026-11-09), cut98 -0.01435 (LAST est 6320), NS picks 562, sol cut98 0.02253, SOL picks 271
+[07:16:45    147s] A s22 2026-11-12: train 652531 rows (..2026-11-10), cut98 -0.01332 (LAST est 6098), NS picks 655, sol cut98 0.02063, SOL picks 555
+[07:16:56    159s] A s22 2026-11-13: train 668595 rows (..2026-11-11), cut98 0.00288 (LAST est 7604), NS picks 98, sol cut98 0.05774, SOL picks 48
+[07:17:08    170s] A s22 2026-11-14: train 683471 rows (..2026-11-12), cut98 -0.01504 (LAST est 5921), NS picks 483, sol cut98 0.01269, SOL picks 266
+[07:17:20    182s] A s22 2026-11-15: train 698998 rows (..2026-11-13), cut98 -0.00169 (LAST est 3383), NS picks 128, sol cut98 0.01131, SOL picks 230
+[07:17:32    194s] A s22 2026-11-16: train 713713 rows (..2026-11-14), cut98 -0.00858 (LAST est 3799), NS picks 262, sol cut98 0.00610, SOL picks 446
+[07:17:44    207s] A s22 2026-11-17: train 727215 rows (..2026-11-15), cut98 -0.00655 (LAST est 4443), NS picks 199, sol cut98 0.01454, SOL picks 269
+[07:17:57    220s] A s22 2026-11-18: train 744417 rows (..2026-11-16), cut98 -0.01088 (LAST est 4322), NS picks 194, sol cut98 0.01021, SOL picks 266
+[07:18:10    233s] A s22 2026-11-19: train 759920 rows (..2026-11-17), cut98 -0.01529 (LAST est 9865), NS picks 399, sol cut98 -0.00089, SOL picks 529
+[07:18:24    247s] A s22 2026-11-20: train 776641 rows (..2026-11-18), cut98 -0.00843 (LAST est 5985), NS picks 295, sol cut98 0.01805, SOL picks 416
+[07:18:38    261s] A s22 2026-11-21: train 790406 rows (..2026-11-19), cut98 0.00827 (LAST est 4173), NS picks 50, sol cut98 0.04545, SOL picks 131
+[07:18:51    274s] A s22 2026-11-22: train 803813 rows (..2026-11-20), cut98 -0.00476 (LAST est 3486), NS picks 66, sol cut98 0.02282, SOL picks 137
+[07:19:05    288s] A s22 2026-11-23: train 816429 rows (..2026-11-21), cut98 -0.01132 (LAST est 3006), NS picks 184, sol cut98 0.00339, SOL picks 262
+[07:19:23    305s] A s22 2026-11-24: train 829005 rows (..2026-11-22), cut98 -0.01422 (LAST est 5702), NS picks 315, sol cut98 -0.00241, SOL picks 448
+[07:19:29    312s] B s22 2026-10-30: train 219457 rows (..2026-10-28), cut98 0.02637 (LAST est 9193), NS picks 326
+[07:19:34    317s] B s22 2026-10-31: train 231330 rows (..2026-10-29), cut98 0.03449 (LAST est 7164), NS picks 194
+[07:19:40    323s] B s22 2026-11-01: train 241761 rows (..2026-10-30), cut98 0.03543 (LAST est 6033), NS picks 232
+[07:19:46    329s] B s22 2026-11-02: train 250041 rows (..2026-10-31), cut98 0.03583 (LAST est 5166), NS picks 177
+[07:19:52    335s] B s22 2026-11-03: train 257967 rows (..2026-11-01), cut98 0.02094 (LAST est 6852), NS picks 401
+[07:19:58    340s] B s22 2026-11-04: train 267514 rows (..2026-11-02), cut98 0.03340 (LAST est 7330), NS picks 188
+[07:20:04    347s] B s22 2026-11-05: train 278095 rows (..2026-11-03), cut98 0.01964 (LAST est 8288), NS picks 287
+[07:20:11    354s] B s22 2026-11-06: train 289410 rows (..2026-11-04), cut98 0.01962 (LAST est 7338), NS picks 237
+[07:20:18    360s] B s22 2026-11-07: train 299555 rows (..2026-11-05), cut98 0.00881 (LAST est 7019), NS picks 304
+[07:20:25    367s] B s22 2026-11-08: train 310023 rows (..2026-11-06), cut98 0.01665 (LAST est 5587), NS picks 239
+[07:20:32    375s] B s22 2026-11-09: train 318296 rows (..2026-11-07), cut98 0.02374 (LAST est 5229), NS picks 136
+[07:20:40    383s] B s22 2026-11-10: train 325944 rows (..2026-11-08), cut98 0.02061 (LAST est 5288), NS picks 212
+[07:20:48    391s] B s22 2026-11-11: train 333355 rows (..2026-11-09), cut98 0.01708 (LAST est 6320), NS picks 461
+[07:20:54    397s] B s22 2026-11-12: train 342929 rows (..2026-11-10), cut98 0.01404 (LAST est 6098), NS picks 481
+[07:21:00    403s] B s22 2026-11-13: train 353225 rows (..2026-11-11), cut98 0.02280 (LAST est 7604), NS picks 197
+[07:21:06    409s] B s22 2026-11-14: train 364600 rows (..2026-11-12), cut98 0.00942 (LAST est 5921), NS picks 428
+[07:21:12    415s] B s22 2026-11-15: train 373708 rows (..2026-11-13), cut98 0.03422 (LAST est 3383), NS picks 167
+[07:21:21    423s] B s22 2026-11-16: train 379625 rows (..2026-11-14), cut98 0.02907 (LAST est 3799), NS picks 286
+[07:21:30    433s] B s22 2026-11-17: train 385950 rows (..2026-11-15), cut98 0.03139 (LAST est 4443), NS picks 201
+[07:21:37    440s] B s22 2026-11-18: train 393767 rows (..2026-11-16), cut98 0.01242 (LAST est 4322), NS picks 415
+[07:21:44    447s] B s22 2026-11-19: train 401207 rows (..2026-11-17), cut98 0.02155 (LAST est 9865), NS picks 246
+[07:21:51    454s] B s22 2026-11-20: train 414382 rows (..2026-11-18), cut98 0.01931 (LAST est 5985), NS picks 202
+[07:21:59    461s] B s22 2026-11-21: train 423436 rows (..2026-11-19), cut98 0.01965 (LAST est 4173), NS picks 163
+[07:22:06    469s] B s22 2026-11-22: train 430005 rows (..2026-11-20), cut98 0.02133 (LAST est 3486), NS picks 108
+[07:22:14    477s] B s22 2026-11-23: train 435180 rows (..2026-11-21), cut98 0.01691 (LAST est 3006), NS picks 176
+[07:22:21    484s] B s22 2026-11-24: train 440178 rows (..2026-11-22), cut98 0.00954 (LAST est 5702), NS picks 264
+[07:22:33    496s] C s22 2026-10-30: train 668802 rows (..2026-10-28), cut98 0.01627 (LAST est 9193), NS picks 248
+[07:22:46    508s] C s22 2026-10-31: train 699836 rows (..2026-10-29), cut98 0.01366 (LAST est 7164), NS picks 269
+[07:22:59    522s] C s22 2026-11-01: train 726145 rows (..2026-10-30), cut98 0.01836 (LAST est 6033), NS picks 272
+[07:23:12    535s] C s22 2026-11-02: train 749040 rows (..2026-10-31), cut98 0.02063 (LAST est 5166), NS picks 193
+[07:23:25    548s] C s22 2026-11-03: train 773696 rows (..2026-11-01), cut98 0.00671 (LAST est 6852), NS picks 462
+[07:23:41    564s] C s22 2026-11-04: train 800901 rows (..2026-11-02), cut98 0.02532 (LAST est 7330), NS picks 154
+[07:23:57    579s] C s22 2026-11-05: train 828986 rows (..2026-11-03), cut98 0.00675 (LAST est 8288), NS picks 369
+[07:24:14    597s] C s22 2026-11-06: train 861123 rows (..2026-11-04), cut98 0.01533 (LAST est 7338), NS picks 215
+[07:24:33    615s] C s22 2026-11-07: train 886421 rows (..2026-11-05), cut98 0.00122 (LAST est 7019), NS picks 325
+[07:24:51    633s] C s22 2026-11-08: train 912249 rows (..2026-11-06), cut98 0.00806 (LAST est 5587), NS picks 256
+[07:25:09    652s] C s22 2026-11-09: train 933831 rows (..2026-11-07), cut98 0.01411 (LAST est 5229), NS picks 158
+[07:25:29    672s] C s22 2026-11-10: train 954344 rows (..2026-11-08), cut98 0.01308 (LAST est 5288), NS picks 211
+[07:25:50    692s] C s22 2026-11-11: train 971795 rows (..2026-11-09), cut98 0.00784 (LAST est 6320), NS picks 512
+[07:26:11    714s] C s22 2026-11-12: train 995460 rows (..2026-11-10), cut98 0.00300 (LAST est 6098), NS picks 602
+[07:26:32    735s] C s22 2026-11-13: train 1021820 rows (..2026-11-11), cut98 0.01376 (LAST est 7604), NS picks 176
+[07:26:52    755s] C s22 2026-11-14: train 1048071 rows (..2026-11-12), cut98 0.00217 (LAST est 5921), NS picks 461
+[07:27:13    775s] C s22 2026-11-15: train 1072706 rows (..2026-11-13), cut98 0.02058 (LAST est 3383), NS picks 222
+[07:27:34    797s] C s22 2026-11-16: train 1093338 rows (..2026-11-14), cut98 0.02038 (LAST est 3799), NS picks 249
+[07:27:55    818s] C s22 2026-11-17: train 1113165 rows (..2026-11-15), cut98 0.01588 (LAST est 4443), NS picks 243
+[07:28:18    841s] C s22 2026-11-18: train 1138184 rows (..2026-11-16), cut98 0.00896 (LAST est 4322), NS picks 384
+[07:28:43    865s] C s22 2026-11-19: train 1161127 rows (..2026-11-17), cut98 0.01195 (LAST est 9865), NS picks 276
+[07:29:10    893s] C s22 2026-11-20: train 1191023 rows (..2026-11-18), cut98 0.01176 (LAST est 5985), NS picks 219
+[07:29:35    918s] C s22 2026-11-21: train 1213842 rows (..2026-11-19), cut98 0.01602 (LAST est 4173), NS picks 94
+[07:30:00    942s] C s22 2026-11-22: train 1233818 rows (..2026-11-20), cut98 0.00769 (LAST est 3486), NS picks 129
+[07:30:25    968s] C s22 2026-11-23: train 1251609 rows (..2026-11-21), cut98 0.00687 (LAST est 3006), NS picks 179
+[07:30:49    992s] C s22 2026-11-24: train 1269183 rows (..2026-11-22), cut98 0.00002 (LAST est 5702), NS picks 321
+[07:30:49    992s] done
+994.06 s wall, peak RSS 6280256 KB: /root/skadoosh-pump/.venv/bin/python wf.py A,B,C 22

@@ -1,0 +1,69 @@
+STAGE 1 - DATA INVENTORY for rug-factory detection (rug study, 28 Nov 2026)
+What we have / could get, what is in it, WHEN it is ready vs our decision (end of slot 1, ~0.35-0.45 s after the create),
+cost, and whether history exists for backtests. Timings measured on this server (probe of 30 fresh launches, 28 Nov 03:30 UTC).
+
+SOURCE                     | FIELDS (main)                                   | READY BY       | COST         | HISTORY
+---------------------------+-------------------------------------------------+----------------+--------------+------------------
+1 relay logs lines         | every successful pump tx: TradeEvent (mint,     | live, ~57 ms   | free (local) | yes, 9 Oct ->
+  (logsNotification, 99%)  | SOL, tokens, buy/sell, WALLET, time, reserves), | into the slot  |              | (relay-HH.gz)
+                           | CreateEvent (name, symbol, URI, creator, user), |                |              |
+                           | outer program of the tx (router/bot program),   |                |              |
+                           | number of trade events per tx (bundled buys),   |                |              |
+                           | creator moves, curve complete. NO account list. |                |              |
+2 relay full create tx     | the create tx itself (jsonParsed): signers,     | +0.4 ms after  | free         | yes (same files)
+  (transactionNotification,| all accounts, instruction order, launch-tool    | the logs line  |              |
+  1 per launch)            | program, compute limit/price, tips + tip        | (100% launches)|              |
+                           | account (=send service), lookup tables, ATA     |                |              |
+                           | creations, buys inside the create tx (bundle),  |                |              |
+                           | payer/creator SOL balance before/after, holders |                |              |
+                           | after the create, fee, CU used, mayhem flag     |                |              |
+3 pipeline launch tables   | fp's 81 inputs per launch (slot 0-1 SOL,        | slot 1 (they   | free         | 9 Oct -> 27 Nov
+  pipeline/launches/D      | buyers, dev buy, creator/name/template/shape/   | ARE the bot's  |              | (export ~00:40
+                           | operator-group history...) + ret/secs/why       | inputs) ; ret  |              | UTC next day)
+                           | (outcome = hindsight)                           | = hindsight    |              |
+4 F1 scores                | f1-replay of the live binary (any day, ~1.5 min)| slot 1         | free         | any recorded day
+5 Helius RPC (free keys)   | getSignaturesForAddress / getTransaction:       | create visible | 1 call each; | yes (archive),
+                           | token TRANSFERS (fan-out, transfer-dumpers),    | in RPC at age  | 3 keys x 4/s | but per-coin
+                           | ATA creations, closeAccount, burns, wallet      | 0.5 s (8/8 of  |              | calls: ~15/coin
+                           | history of creator/buyers (prior tx count, age, | probes < 1.2 s)|              | for transfers,
+                           | last activity, who funded it), token holders    | RTT ~20 ms     |              | ~2 creator,
+                           | NOW (getTokenLargestAccounts: no history)       |                |              | 1/buyer
+   - creator funding       | funder, amount, seconds before the create       | at create time | 2-3 calls    | yes
+   - early-buyer wallets   | prior tx count / first & last activity          | at create time | 1 call/wallet| yes
+   - transfers of the mint | who moved tokens to whom, when                  | as they happen | 1/tx (many   | yes, costly
+                           |                                                 | (slot +1..)    | noise txs)   |
+6 token metadata (off-     | uri HOST (launch tool fingerprint: ipfs.io 44%, | URI: slot 0    | free HTTP    | uri: yes.
+  chain JSON at the uri)   | j7m.io 27%, uxento 5%, pinata, rapidlaunch...), | (in the create)| (be polite)  | JSON/images:
+                           | description, twitter, telegram, website, image  | JSON: 130 ms   |              | fetch now
+                           | URL, createdOn, extra keys; image bytes ->      | p50 / 160 p90; |              | (rugs delete
+                           | sha256 / dHash (image reuse across coins)       | image 245/336ms|              | links = hindsight)
+                           |                                                 | 29/30 OK at    |              |
+                           |                                                 | age 0.2-2 s    |              |
+7 pump.fun frontend API    | /users/{wallet}: profile, username, followers,  | creator known  | free HTTP,   | profile/count
+  (frontend-api-v3, no     | x_username, is_pump_user (404 = no profile);    | at create ->   | ~150 ms each | only NOW (no
+  auth, reachable)         | /coins-v2/user-created-coins/{wallet}: COUNT of | answer in      |              | as-of time);
+                           | coins the wallet ever created (+ list);         | ~130-190 ms    |              | coin list: yes
+                           | /trades/solana:.../{mint}; /coins (latest list: | coin itself    |              |
+                           | a new coin shows ~3 s after launch)             | listed ~3 s    |              |
+                           | /coins/{mint}, /replies: 404 now (routes moved) | (too late)     |              |
+8 Helius enhanced API      | parsed history 100 txs/call incl. token         | as RPC         | 100 credits/ | yes
+  (/v0/addresses/.../txs)  | transfers (works on free key, asc order)        |                | call: too    |
+                           |                                                 |                | dear for bulk|
+9 pump-feed frames-HH      | every Helius message incl. FAILED txs (85%) +   | live           | free         | yes
+                           | per-connection timing (failed snipes = demand)  |                |              |
+10 our own records         | data-live trades/decisions (live picks, real    | -              | free         | 24 Nov ->
+                           | P&L), data/decisions.jsonl (paper fp, 81 inputs |                |              |
+                           | for every launch), outcomes.jsonl               |                |              |
+
+NOT AVAILABLE / NOT IN TIME
+- Token transfers are NOT in the relay (plain token transfers never touch the pump program); only RPC sees them, after they land.
+- Holders history: no RPC call gives holders as of a past slot; rebuild from curve trades (relay) + fetched transfers.
+- Early buyers' SOL balances are not recorded (logs only); only RPC at decision time, or record forward.
+- pump.fun API: the coin's own page/replies is not there in time (listed ~3 s after launch); profile/created-count are "now", not "as of".
+- Off-chain JSON/images checked today: dead links today are hindsight (rugs remove metadata afterwards).
+
+SAMPLE BUILT FOR THIS STUDY (window 26 Nov 12:00 -> 27 Nov 12:00 UTC)
+15,840 SOL launches (launch tables), 806 rugs (5.1%, ret < -0.4 under +30/-20/120 s), 1,585 busy (F1 >= day q90, 189 rugs = 11.9%),
+354 F1 top-2% (84 rugs = 23.7%), 391 real live trades (94 rugs). F1 scores = f1-replay of the live 27-Nov model (trained to 25 Nov).
+RPC sample: all 806 rugs + 900 busy non-rugs (all top-2% + random busy) + 200 quiet non-rugs = 1,906 coins.
+Relay trades decoded for all 15,840 (1.06 M trades, first 150 s, with wallet + outer program).

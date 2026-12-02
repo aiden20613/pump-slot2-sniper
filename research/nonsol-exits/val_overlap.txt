@@ -1,0 +1,4 @@
+launches.jsonl: old file 1319164 lines; identical prefix of the new file: True
+table rows <= 11-24: old 1319027 new 1319027; new rows 11-25..11-29: 102122
+columns old 124 new 124 same order: True
+columns with any difference on days <= 11-24: none (124 columns compared)

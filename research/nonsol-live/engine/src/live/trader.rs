@@ -1,0 +1,2203 @@
+//! The live trader, on the hot thread: it takes the engine's decisions (the same ones aiden-paper makes), buys the
+//! chosen model's top launches the moment they are decided, follows its fills on the feed (its own TradeEvents),
+//! sells each at the backtested exits (+30% / -20% / 120 s from the launch) the moment a trade or the timer triggers,
+//! and retries what fails. Everything slow (RPC, sending, disk) is another thread's, through channels.
+//!
+//! Sending: a transaction leaves this machine only when `armed()` holds (LIVE_SEND=1, a Helius key, a valid session
+//! file, no KILL file, a funded wallet) and the sender thread exists (spawned only with LIVE_SEND=1). Otherwise every
+//! transaction is built and signed exactly the same, then simulated (dry run): `dispatch` is the one place that
+//! chooses.
+
+use std::collections::{BTreeMap, VecDeque};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use crossbeam_channel::Sender;
+use ed25519_dalek::SigningKey;
+use rustc_hash::FxHashMap;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+use crate::cfg::{self, Options, Paths, Settings};
+use crate::engine::NM;
+use crate::ev::{CreateEv, Ev, TradeEv};
+use crate::events::Key;
+use crate::jup::{FromJup, JupJob};
+use crate::out::DecisionRec;
+use crate::pump::{self, Addresses, Curve, P};
+use crate::rpc::{ChainNet, FromRpc, FromSend, Holding, SimResult, ToRpc, ToSend};
+use crate::sol::{self, Ix, Pubkey, b58};
+
+/// Rent of a token account (165 bytes; Token-2022 accounts with the immutable-owner extension are ~170): 0.0021 SOL.
+pub const ATA_RENT: u64 = 2_100_000;
+const READ_BACK: Duration = Duration::from_secs(3);
+const PENDING_SPEND: Duration = Duration::from_secs(30);
+const FINAL: [&str; 3] = ["closed", "failed", "stranded"];
+
+pub fn now() -> f64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64())
+}
+
+fn new_id() -> String {
+    let n = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos());
+    format!("{:012x}", (n ^ (n >> 17).wrapping_mul(0x9e37_79b9_7f4a_7c15)) & 0xffff_ffff_ffff)
+}
+
+pub enum ToWriter {
+    State(Value),
+    Positions(Value),
+    Trade(Value),
+    Sim(Value),
+    Decision(Value),
+    Alert(Value),
+    Control(Value),
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Buy {
+    pub signature: String,
+    pub signatures: Vec<String>,
+    pub quote_tokens: u64,
+    pub min_tokens: u64,
+    pub lamports: u64,
+    pub tip_slot: u64,
+    pub sent_ms: f64,
+    pub send_ms: Option<f64>,
+    /// the decision's line read -> the buy's signed bytes (µs)
+    pub build_us: u64,
+    /// on_decision -> signed bytes (µs)
+    pub sign_us: u64,
+    pub curve: Curve,
+    pub creator_now: String,
+    pub hedge: bool,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Fill {
+    pub signature: Option<String>,
+    pub slot: u64,
+    pub slots_after_launch: i64,
+    pub cost_sol: f64,
+    pub tokens: u64,
+    pub price: f64,
+    pub ms: f64,
+    pub hypothetical: bool,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Sale {
+    pub reason: Option<String>,
+    pub trigger_ms: Option<f64>,
+    pub trigger_x: Option<f64>,
+    pub sent_ms: Option<f64>,
+    pub min_sol: Option<f64>,
+    pub signature: Option<String>,
+    pub slot: Option<u64>,
+    pub proceeds_sol: Option<f64>,
+    pub price: Option<f64>,
+    pub ms: Option<f64>,
+    pub hypothetical: bool,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Position {
+    pub id: String,
+    pub mint: String,
+    pub name: Option<String>,
+    pub symbol: Option<String>,
+    pub model: String,
+    pub rule: String,
+    pub score: f64,
+    pub cutoff: f64,
+    pub model_day: String,
+    pub t0: i64,
+    pub c_slot: u64,
+    pub decided_slot: u64,
+    pub creator: Option<String>,
+    pub token_program: Option<String>,
+    pub size_sol: f64,
+    pub state: String,
+    /// built and simulated only: never sent
+    pub dry: bool,
+    /// dry run only: a launch the live rule skipped (weather pause, top 2% not 1%), simulated for coverage
+    pub probe: bool,
+    pub opened_at: f64,
+    pub buy: Option<Buy>,
+    pub fill: Option<Fill>,
+    pub sale: Option<Sale>,
+    pub sigs: Vec<(String, String)>,
+    pub tokens: Option<u64>,
+    pub entry_price: Option<f64>,
+    pub account: Option<String>,
+    /// lamports: every transaction fee (base + priority + tip) paid
+    pub tx_costs: u64,
+    pub sell_attempts: u32,
+    pub recounts: u32,
+    pub vault_switches: u32,
+    pub vault_creator: Option<String>,
+    pub last_error: Option<String>,
+    pub buy_errors: Vec<String>,
+    pub sims: Vec<Value>,
+    pub closed_at: Option<f64>,
+    pub why: Option<String>,
+    /// live: our wallet's SOL change over every transaction of the position once the chain has them all
+    /// (`chain_complete`); until then (or if they never all come back) the estimate below
+    pub net_sol: Option<f64>,
+    pub ret: Option<f64>,
+    /// the estimate from the TradeEvents and our own fee count (misses e.g. the creator-vault rent pump.fun charges)
+    pub net_sol_est: Option<f64>,
+    /// the sum of our wallet's SOL change (postBalances - preBalances) over the position's transactions: buy, hedge,
+    /// failed tries, sale(s), resends; fees, tips and rent paid / refunded included
+    pub chain_net_sol: Option<f64>,
+    pub chain_sigs: Option<u32>,
+    pub chain_sigs_found: Option<u32>,
+    pub chain_complete: Option<bool>,
+    pub leftover: Option<String>,
+    pub sell_request: Option<String>,
+    /// a manual sale (livectl.sh sell --any-price): min_sol_output 0
+    pub any_price: bool,
+    #[serde(skip)]
+    pub sending: bool,
+}
+
+impl Position {
+    pub fn open(&self) -> bool {
+        !FINAL.contains(&self.state.as_str())
+    }
+}
+
+struct Sent {
+    kind: &'static str,
+    pid: String,
+    last_valid: u64,
+    sent_at: Instant,
+    landed_at: Option<Instant>,
+    resent: bool,
+    pair: Vec<String>,
+}
+
+/// What the trader knows of a launch: from its create and every trade since (the feed).
+struct Coin {
+    creator: Key,
+    creator_now: Key,
+    token_program: Option<Key>,
+    c_slot: u64,
+    t0: i64,
+    name: String,
+    symbol: String,
+    curve: Curve,
+    /// the curve after the last trade of slots <= c_slot + 2 (the backtest's entry)
+    slot2: Curve,
+    complete: bool,
+    /// net tokens per wallet since the create (dry run: the stand-in holder for sale simulations)
+    holders: FxHashMap<Key, i128>,
+}
+
+struct SimCtx {
+    pid: String,
+    mint: String,
+    name: String,
+    role: String,
+    kind: &'static str,
+    probe: bool,
+    payer: String,
+}
+
+pub struct Out {
+    pub rpc: Sender<ToRpc>,
+    pub send: Option<Sender<ToSend>>,
+    pub writer: Sender<ToWriter>,
+    /// the Jupiter worker (sales of coins whose curve completed while held)
+    pub jup: Sender<JupJob>,
+}
+
+#[derive(Default, Serialize)]
+pub struct Stats {
+    pub decisions: u64,
+    pub wanted: u64,
+    pub wanted_paused: u64,
+    pub skipped: BTreeMap<String, u64>,
+    pub buys_built: u64,
+    pub hedges_built: u64,
+    pub sales_built: u64,
+    pub probes: u64,
+    pub sims_sent: u64,
+    pub sims_skipped_rate: u64,
+    pub sims: BTreeMap<String, u64>,
+    pub sim_verdicts: BTreeMap<String, u64>,
+    pub layout_checked: u64,
+    pub layout_errors: u64,
+    pub layout_examples: Vec<String>,
+    pub rpc_errors: u64,
+    pub foreign_trades: u64,
+    pub alerts: u64,
+}
+
+pub struct Trader {
+    pub settings: Settings,
+    pub opts: Options,
+    fingerprint: String,
+    key: SigningKey,
+    pub wallet: Pubkey,
+    pub wallet_b58: String,
+    volume: Pubkey,
+    paths: Paths,
+    helius: bool,
+    pub positions: Vec<Position>,
+    sent: FxHashMap<String, Sent>,
+    signed: FxHashMap<String, (&'static str, String)>,
+    coins: FxHashMap<Key, Coin>,
+    chain: Option<([u8; 32], u64)>,
+    balance: Option<u64>,
+    pending: VecDeque<(Instant, u64, String)>,
+    kill: bool,
+    paused: Option<String>,
+    session: Option<cfg::Session>,
+    session_err: String,
+    foreign: Option<Value>,
+    dry_paused: Option<String>,
+    /// (closed at, net SOL, dry, id) of every closed position (not probes): the session breaker and the totals
+    closed: Vec<(f64, f64, bool, String)>,
+    /// closed live positions waiting for the chain's P&L (the RPC thread reads their transactions back)
+    chain_wait: FxHashMap<String, Position>,
+    retries: Vec<(Instant, String)>,
+    rng: u64,
+    sims: FxHashMap<String, SimCtx>,
+    sim_bucket: (f64, Instant),
+    big_buyers: VecDeque<(Key, i64, Key)>,
+    q99: [f64; NM],
+    pub model_day: String,
+    last_files: Instant,
+    last_follow: Instant,
+    following: bool,
+    last_state: Instant,
+    last_prune: Instant,
+    pub stats: Stats,
+    lat_build: Vec<f32>,
+    lat_sign: Vec<f32>,
+    lines: VecDeque<Value>,
+    started: f64,
+    recovered: bool,
+    pub max_slot: u64,
+    pub clock: i64,
+    fresh_payer: Option<Pubkey>,
+    shadow_n: u64,
+    reload_waiting: bool,
+    seen_trades: rustc_hash::FxHashSet<u64>,
+    errors: VecDeque<Value>,
+    /// the last decision's weather: (crash30, n, paused for aiden-live, paused by the models' theta)
+    weather: (f64, u32, bool, bool),
+    pub meta_theta: f64,
+    seen_q: VecDeque<u64>,
+    /// rug memory (RUG_MEMORY_MIN): every launch's exit-rule result from the feed, rugs by folded name / symbol
+    pub rug: crate::rugmem::RugMem,
+    /// LIVE_MODEL=f1: the nightly F1 model (F1_MODELS_DIR, hot-reloaded); None = not loaded (no buys)
+    pub f1: Option<crate::f1::F1>,
+    f1_missing_logged: bool,
+}
+
+fn pct(v: &[f32], q: f64) -> Option<f64> {
+    if v.is_empty() {
+        return None;
+    }
+    let mut s = v.to_vec();
+    s.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    Some(s[((s.len() - 1) as f64 * q).round() as usize] as f64)
+}
+
+pub struct Signed {
+    pub bytes: Vec<u8>,
+    pub signature: String,
+}
+
+fn sign(key: &SigningKey, payer: &Pubkey, ixs: &[Ix], blockhash: &[u8; 32]) -> Signed {
+    let m = sol::message(payer, ixs, blockhash);
+    let (bytes, sig) = sol::sign(&m, key);
+    Signed { bytes, signature: bs58::encode(sig).into_string() }
+}
+
+impl Trader {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(settings: Settings, opts: Options, key: SigningKey, paths: Paths, helius: bool, q99: [f64; NM], model_day: String) -> Trader {
+        let wallet = sol::pubkey_of(&key);
+        Trader {
+            fingerprint: settings.fingerprint(),
+            settings,
+            opts,
+            key,
+            wallet,
+            wallet_b58: b58(&wallet),
+            volume: pump::user_volume(&wallet),
+            paths,
+            helius,
+            positions: Vec::new(),
+            sent: FxHashMap::default(),
+            signed: FxHashMap::default(),
+            coins: FxHashMap::default(),
+            chain: None,
+            balance: None,
+            pending: VecDeque::new(),
+            kill: false,
+            paused: None,
+            session: None,
+            session_err: "not read yet".into(),
+            foreign: None,
+            dry_paused: None,
+            closed: Vec::new(),
+            chain_wait: FxHashMap::default(),
+            retries: Vec::new(),
+            rng: 0x2545_f491_4f6c_dd1d ^ now().to_bits(),
+            sims: FxHashMap::default(),
+            sim_bucket: (0.0, Instant::now()),
+            big_buyers: VecDeque::new(),
+            q99,
+            model_day,
+            last_files: Instant::now() - Duration::from_secs(10),
+            last_follow: Instant::now(),
+            following: false,
+            last_state: Instant::now() - Duration::from_secs(10),
+            last_prune: Instant::now(),
+            stats: Stats::default(),
+            lat_build: Vec::new(),
+            lat_sign: Vec::new(),
+            lines: VecDeque::new(),
+            started: now(),
+            recovered: false,
+            max_slot: 0,
+            clock: 0,
+            fresh_payer: None,
+            shadow_n: 0,
+            reload_waiting: false,
+            seen_trades: Default::default(),
+            errors: VecDeque::new(),
+            weather: (f64::NAN, 0, false, false),
+            meta_theta: f64::NAN,
+            seen_q: VecDeque::new(),
+            rug: Default::default(),
+            f1: None,
+            f1_missing_logged: false,
+        }
+    }
+
+    /// LIVE_MODEL=f1
+    pub fn is_f1(&self) -> bool {
+        self.settings.model == "f1"
+    }
+
+    /// A (re)loaded F1 model (between feed lines, never mid-decision).
+    pub fn set_f1(&mut self, m: crate::f1::F1) {
+        self.log(format!("F1 model loaded: model day {} (trading day {}), {} inputs, trained on {} rows, cutoff q98 {:.6} q99 {:.6}, sha256 {}…",
+                         m.model_day, m.trading_day, m.n_features, m.train_rows, m.cutoff, m.cutoff_q99, &m.sha256[..12]));
+        self.f1 = Some(m);
+        self.f1_missing_logged = false;
+    }
+
+    pub fn log(&mut self, msg: impl Into<String>) {
+        let msg = msg.into();
+        let t = now();
+        let secs = t as i64;
+        println!("{:02}:{:02}:{:02} {msg}", secs / 3600 % 24, secs / 60 % 60, secs % 60);
+        self.lines.push_back(json!({"at": t, "msg": msg}));
+        while self.lines.len() > 200 {
+            self.lines.pop_front();
+        }
+    }
+
+    fn note_error(&mut self, msg: &str) {
+        self.errors.push_back(json!({"at": now(), "msg": msg}));
+        while self.errors.len() > 20 {
+            self.errors.pop_front();
+        }
+    }
+
+    fn alert(&mut self, out: &Out, msg: String) {
+        self.note_error(&msg);
+        self.stats.alerts += 1;
+        self.log(format!("ALERT: {msg}"));
+        let _ = out.writer.send(ToWriter::Alert(json!({"at": now(), "msg": msg})));
+    }
+
+    fn pick(&mut self, list: &[Pubkey]) -> Pubkey {
+        self.rng ^= self.rng << 13;
+        self.rng ^= self.rng >> 7;
+        self.rng ^= self.rng << 17;
+        list[(self.rng % list.len() as u64) as usize]
+    }
+
+    pub fn set_q99(&mut self, q: [f64; NM], day: String) {
+        self.q99 = q;
+        self.model_day = day;
+    }
+
+    fn pos(&mut self, id: &str) -> Option<&mut Position> {
+        self.positions.iter_mut().find(|p| p.id == id)
+    }
+
+    fn holding(&self, mint: &str) -> bool {
+        self.positions.iter().any(|p| p.mint == mint && p.open())
+    }
+
+    fn persist(&self, out: &Out) {
+        let map: serde_json::Map<String, Value> =
+            self.positions.iter().filter(|p| p.open()).map(|p| (p.id.clone(), serde_json::to_value(p).unwrap_or(Value::Null))).collect();
+        let _ = out.writer.send(ToWriter::Positions(Value::Object(map)));
+    }
+
+    /// Whether real sending is armed now; else the reasons.
+    pub fn armed(&self, out: &Out) -> Result<(), Vec<String>> {
+        let mut why = Vec::new();
+        if !self.opts.live_send {
+            why.push("LIVE_SEND is not 1 (dry run)".to_string());
+        }
+        if out.send.is_none() {
+            why.push("no sender thread (started without LIVE_SEND=1)".to_string());
+        }
+        if !self.helius {
+            why.push("HELIUS_API_KEY unset in .env".to_string());
+        }
+        if self.session.is_none() {
+            why.push(format!("no valid session: {}", self.session_err));
+        }
+        if self.kill {
+            why.push("KILL file present".to_string());
+        }
+        if self.balance.is_none_or(|b| b == 0) {
+            why.push("wallet not funded (balance 0 or unknown)".to_string());
+        }
+        if why.is_empty() { Ok(()) } else { Err(why) }
+    }
+
+    /// Sales of live positions may be sent with LIVE_SEND, the sender and the key, whatever the session / KILL / pause.
+    fn can_sell_live(&self, out: &Out) -> bool {
+        self.opts.live_send && out.send.is_some() && self.helius
+    }
+
+    fn pending_spend(&mut self) -> u64 {
+        while self.pending.front().is_some_and(|p| p.0.elapsed() > PENDING_SPEND) {
+            self.pending.pop_front();
+        }
+        self.pending.iter().map(|p| p.1).sum()
+    }
+
+    fn session_net(&self, dry: bool) -> f64 {
+        let since = if dry { self.started } else { self.session.as_ref().map_or(f64::INFINITY, |s| s.started) };
+        self.closed.iter().filter(|c| c.2 == dry && c.0 >= since).map(|c| c.1).sum()
+    }
+
+    // ---- the feed ---------------------------------------------------------------------------------------------
+
+    pub fn on_create(&mut self, c: &CreateEv) {
+        if !c.in_scope || self.coins.contains_key(&c.mint) {
+            return;
+        }
+        let curve = Curve { vsr: c.vsr, vtr: c.vtr, rsr: 0, rtr: c.rtr, fee_bps: 95, creator_fee_bps: 30 };
+        self.coins.insert(c.mint, Coin {
+            creator: c.creator, creator_now: c.creator, token_program: c.token_program, c_slot: c.slot, t0: c.ts,
+            name: c.name.clone(), symbol: c.symbol.clone(), curve, slot2: curve, complete: false, holders: FxHashMap::default(),
+        });
+    }
+
+    pub fn on_ev(&mut self, e: Ev, out: &Out) {
+        match e {
+            Ev::Create(c) => self.on_create(&c),
+            Ev::Trade(t) => self.on_trade(t, out),
+            Ev::Complete(m) => {
+                if let Some(c) = self.coins.get_mut(&m) {
+                    c.complete = true;
+                }
+                let ms = b58(&m);
+                if self.holding(&ms) {
+                    self.log(format!("curve of {}… completed while held", &ms[..8]));
+                    self.complete_held(&ms, out);
+                }
+            }
+        }
+    }
+
+    fn on_trade(&mut self, t: TradeEv, out: &Out) {
+        // the same trade from its logs line and its full-transaction line: counted once
+        if t.key != 0 {
+            if !self.seen_trades.insert(t.key) {
+                return;
+            }
+            self.seen_q.push_back(t.key);
+            if self.seen_q.len() > 50_000 {
+                let k = self.seen_q.pop_front().unwrap();
+                self.seen_trades.remove(&k);
+            }
+        }
+        if t.is_buy && t.sol >= 300_000_000 && t.user != self.wallet {
+            self.big_buyers.push_back((t.user, t.ts, t.mint));
+            if self.big_buyers.len() > 300 {
+                self.big_buyers.pop_front();
+            }
+        }
+        let mut completed = false;
+        if let Some(c) = self.coins.get_mut(&t.mint) {
+            completed = !c.complete && t.curve.rtr == 0;
+            c.curve = t.curve;
+            if t.slot <= c.c_slot + 2 {
+                c.slot2 = t.curve;
+            }
+            if let Some(cr) = t.creator {
+                if cr != [0u8; 32] {
+                    c.creator_now = cr;
+                }
+            }
+            if t.curve.rtr == 0 {
+                c.complete = true;
+            }
+            let h = c.holders.entry(t.user).or_insert(0);
+            *h += if t.is_buy { t.tokens as i128 } else { -(t.tokens as i128) };
+        }
+        if t.user == self.wallet {
+            self.on_own(&t, out);
+        }
+        let ms = b58(&t.mint);
+        if self.positions.iter().any(|p| p.mint == ms && p.open()) {
+            if completed {
+                // the curve just completed (the coin migrates to the AMM): straight to Jupiter, no curve sale
+                self.log(format!("curve of {}… completed while held", &ms[..8]));
+                self.complete_held(&ms, out);
+            }
+            self.check_exits(&ms, out);
+        }
+    }
+
+    /// Rug memory: a feed line's events and slot (every line, after its decisions). `log`: one stdout line per rug.
+    pub fn rug_line(&mut self, evs: &[Ev], slot: Option<u64>, log: bool) {
+        for x in evs {
+            self.rug.on_ev(x);
+        }
+        let w = self.settings.rug_memory_min;
+        if let Some(s) = slot {
+            self.rug.advance(s, w as i64 * 60);
+        }
+        if self.rug.new.is_empty() {
+            return;
+        }
+        let new = std::mem::take(&mut self.rug.new);
+        if log {
+            let t = now() as i64;
+            for r in new {
+                println!("{:02}:{:02}:{:02} RUG {} / {} ({}…) {:+.1}% at +{:.0} s: same name/symbol {}", t / 3600 % 24, t / 60 % 60, t % 60,
+                         r.name, r.symbol, &b58(&r.mint)[..8], r.ret * 100.0, r.secs,
+                         if w > 0 { format!("blocked {w} min") } else { "not blocked (RUG_MEMORY_MIN=0)".to_string() });
+            }
+        }
+    }
+
+    /// Dry run: a buy decided earlier "fills" at the end of slot 2, at the curve of the last trade of slots <= 2
+    /// (the backtest's entry), the moment a line of a later slot arrives.
+    pub fn on_slot(&mut self, slot: u64, out: &Out) {
+        if slot > self.max_slot {
+            self.max_slot = slot;
+        }
+        let due: Vec<String> = self.positions.iter().filter(|p| p.dry && p.state == "buying" && slot > p.c_slot + 2).map(|p| p.id.clone()).collect();
+        for id in due {
+            let Some(p) = self.positions.iter().find(|p| p.id == id) else { continue };
+            let Some(m) = crate::events::from_b58(&p.mint) else { continue };
+            let Some(c) = self.coins.get(&m) else { continue };
+            let curve = c.slot2;
+            let spend = (p.size_sol * 1e9).round() as u64;
+            let Some(q) = pump::buy_quote(&curve, spend, 0) else { continue };
+            let fees = self.settings.tx_lamports(self.settings.buy_tip_lamports);
+            let p = self.pos(&id).unwrap();
+            p.state = "held".into();
+            p.tokens = Some(q.tokens_out);
+            p.entry_price = Some(curve.price());
+            p.tx_costs += fees;
+            p.fill = Some(Fill { signature: None, slot: p.c_slot + 2, slots_after_launch: 2, cost_sol: spend as f64 / 1e9,
+                                 tokens: q.tokens_out, price: curve.price(), ms: now() * 1000.0, hypothetical: true });
+            let label = p.name.clone().unwrap_or_default();
+            let probe = p.probe;
+            self.log(format!("DRY {}FILL {label}: {} tokens at {:.3e} (end of slot 2, as the backtest)", if probe { "PROBE " } else { "" }, q.tokens_out, curve.price()));
+            self.persist(out);
+            self.check_exits(&self.positions.iter().find(|p| p.id == id).map(|p| p.mint.clone()).unwrap_or_default(), out);
+        }
+    }
+
+    // ---- decisions and buys -------------------------------------------------------------------------------------
+
+    fn why_not(&mut self, mint: &Key, mint_s: &str, c_slot: u64, live: bool) -> Option<String> {
+        if let Some(r) = &self.paused {
+            return Some(format!("buys paused: {r}"));
+        }
+        if self.kill {
+            return Some("KILL file".into());
+        }
+        if let Some(f) = &self.foreign {
+            return Some(format!("wallet traded by someone else ({})", f["signature"].as_str().unwrap_or("?").chars().take(8).collect::<String>()));
+        }
+        if !live {
+            if let Some(r) = &self.dry_paused {
+                return Some(format!("dry buys paused: {r}"));
+            }
+        }
+        if self.settings.rug_memory_min > 0 {
+            if let Some(c) = self.coins.get(mint) {
+                // as the backtest (research/rugmem eval.py C): rugs visible before t0 + 1, within the window
+                let td = c.t0 + 1;
+                if let Some(r) = self.rug.check(&c.name, &c.symbol, td, self.settings.rug_memory_min as i64 * 60) {
+                    return Some(format!("rug memory: {} rugged {:.0} s ago ({}…)", r.name, td as f64 - (r.vis - 2.0), &b58(&r.mint)[..8]));
+                }
+            }
+        }
+        if self.holding(mint_s) {
+            return Some("already held".into());
+        }
+        let open = self.positions.iter().filter(|p| p.open() && !p.probe).count() as u32;
+        if open >= self.settings.max_open_positions {
+            return Some(format!("{open} positions open (max {})", self.settings.max_open_positions));
+        }
+        if self.max_slot > c_slot + self.settings.late_slots {
+            return Some(format!("too late: tip slot {} > launch slot + {}", self.max_slot - c_slot, self.settings.late_slots));
+        }
+        let Some(c) = self.coins.get(mint) else { return Some("its create wasn't seen".into()) };
+        if c.complete {
+            return Some("its curve completed".into());
+        }
+        if c.token_program.is_none() {
+            return Some("its token program is unknown".into());
+        }
+        if self.chain.is_none() {
+            return Some("no blockhash yet".into());
+        }
+        if live {
+            let s = &self.settings;
+            let spend = (s.size_sol * 1e9).round() as u64;
+            let need = spend + ATA_RENT + 2 * s.tx_lamports(s.buy_tip_lamports.max(s.sell_tip_lamports)) + (s.min_balance_after_sol * 1e9).round() as u64;
+            let pend = self.pending_spend();
+            if self.balance.is_none_or(|b| b.saturating_sub(pend) < need) {
+                return Some(format!("balance too low: a buy needs {:.4} SOL free (pending {:.4})", need as f64 / 1e9, pend as f64 / 1e9));
+            }
+            let net = self.session_net(false);
+            if net <= -self.settings.max_session_loss_sol {
+                return Some(format!("session loss {net:.3} SOL reached the -{} SOL breaker", self.settings.max_session_loss_sol));
+            }
+        }
+        None
+    }
+
+    /// The engine's decision on a launch (every scored launch). `read_at`: when its triggering line was read.
+    pub fn on_decision(&mut self, d: &DecisionRec, read_at: Instant, out: &Out) {
+        let t_in = Instant::now();
+        self.stats.decisions += 1;
+        let mi = self.settings.model_index().unwrap();
+        let (mut score, mut cut, mut cut_q98, mut model_day) =
+            (d.scores[mi], if self.settings.rule == "q99" { self.q99[mi] } else { d.cut[mi] }, d.cut[mi], d.model_day.clone());
+        let mut fast = None;
+        if self.is_f1() {
+            // F1: fp's 81 engine inputs (this decision's) + the 16 fast inputs from the rug tracker as of now
+            let (name, symbol) = self.coins.get(&d.mint).map(|c| (c.name.clone(), c.symbol.clone())).unwrap_or_default();
+            let fi = self.rug.fast_inputs(&d.mint, d.t0, &name, &symbol);
+            match (&self.f1, fi) {
+                (Some(m), Some(fi)) => {
+                    score = m.score(&d.feats, &fi);
+                    cut = m.cut(&self.settings.rule);
+                    cut_q98 = m.cutoff;
+                    model_day = m.model_day.clone();
+                    fast = Some(fi);
+                }
+                _ => {
+                    score = f64::NAN;
+                    cut = f64::NAN;
+                    cut_q98 = f64::NAN;
+                    model_day = String::new();
+                    if !self.f1_missing_logged {
+                        self.f1_missing_logged = true;
+                        self.note_error("LIVE_MODEL=f1 but no F1 model loaded (F1_MODELS_DIR/f1.json): no buys");
+                        self.log("ALERT: LIVE_MODEL=f1 but no F1 model is loaded: no buys until learner/f1_daily.py installs one");
+                    }
+                }
+            }
+        }
+        // the weather pause: as the engine decided it (meta.json theta), or WEATHER_THETA, or off (WEATHER_PAUSE=0)
+        let paused = if !self.settings.weather_pause {
+            false
+        } else if let Some(th) = self.settings.theta_override() {
+            d.wx.0.is_finite() && d.wx.0 >= th
+        } else {
+            d.wx.2
+        };
+        self.weather = (d.wx.0, d.wx.1, paused, d.wx.2);
+        let raw = score.is_finite() && score >= cut;
+        let want = raw && !paused;
+        let q98 = score.is_finite() && score >= cut_q98;
+        let mint_s = b58(&d.mint);
+        let live = self.armed(out).is_ok();
+        let mut action = "none".to_string();
+        let mut why = None;
+        if want {
+            self.stats.wanted += 1;
+            match self.why_not(&d.mint, &mint_s, d.c_slot, live) {
+                Some(w) => {
+                    *self.stats.skipped.entry(w.split(':').next().unwrap_or("").to_string()).or_default() += 1;
+                    let name = self.coins.get(&d.mint).map(|c| c.name.clone()).unwrap_or_default();
+                    self.log(format!("SKIP {name} ({}…): {w}", &mint_s[..8]));
+                    why = Some(w);
+                    action = "skipped".into();
+                }
+                None => {
+                    self.buy(d, &mint_s, score, cut, read_at, t_in, !live, false, out);
+                    action = if live { "buy sent".into() } else { "dry buy".into() };
+                }
+            }
+        } else if raw && paused {
+            self.stats.wanted_paused += 1;
+        }
+        let every = self.opts.probe_every_n > 0 && self.stats.decisions % self.opts.probe_every_n == 0;
+        if !want && !live && self.opts.probes && (q98 || raw || every) {
+            let probes = self.positions.iter().filter(|p| p.open() && p.probe).count() as u32;
+            if probes < self.opts.max_probe_positions && self.why_not(&d.mint, &mint_s, d.c_slot, false).is_none() {
+                self.stats.probes += 1;
+                self.buy(d, &mint_s, score, cut, read_at, t_in, true, true, out);
+                action = "probe".into();
+            }
+        }
+        if raw || q98 || action != "none" || want {
+            let mut v = json!({
+                "at": now(), "mint": mint_s, "t0": d.t0, "c_slot": d.c_slot, "trig_slot": d.trig_slot, "model": self.settings.model,
+                "rule": self.settings.rule, "score": score, "cut": cut, "cut_q98": cut_q98, "paused": paused, "crash30": d.wx.0,
+                "want": want, "q98": q98, "action": action, "why": why, "model_day": model_day, "live": live,
+            });
+            if self.is_f1() {
+                // F1 audit: its 16 fast inputs (f1.rs FAST order) and the engine's fp score / cutoff on the same launch
+                v["f1_fast"] = json!(fast.map(|f| f.to_vec()));
+                v["fp_score"] = json!(d.scores[mi]);
+                v["fp_cut_q98"] = json!(d.cut[mi]);
+            }
+            let _ = out.writer.send(ToWriter::Decision(v));
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn buy(&mut self, d: &DecisionRec, mint_s: &str, score: f64, cut: f64, read_at: Instant, t_in: Instant, dry: bool, probe: bool, out: &Out) {
+        let s = self.settings.clone();
+        let (blockhash, last_valid) = self.chain.unwrap();
+        let c = &self.coins[&d.mint];
+        let (curve, creator_now, program, c_slot, t0) = (c.curve, c.creator_now, c.token_program.unwrap(), c.c_slot, c.t0);
+        let (name, symbol, creator) = (c.name.clone(), c.symbol.clone(), c.creator);
+        let spend = (s.size_sol * 1e9).round() as u64;
+        let Some(q) = pump::buy_quote(&curve, spend, s.buy_slippage_bps) else {
+            self.log(format!("skip {}: its curve sells no tokens for {spend} lamports", &mint_s[..8]));
+            return;
+        };
+        let a = Addresses::new(&d.mint, &program, &self.wallet, Some(&self.volume));
+        let fee = self.pick(&P.fee_recipients);
+        let buyback = self.pick(&P.buyback_recipients);
+        let tip_acc = self.pick(&P.sender_tips);
+        let vault = pump::creator_vault(&creator_now);
+        let ixs = buy_ixs(&s, &a, &vault, &fee, &buyback, spend, &q, &tip_acc, true);
+        let main = sign(&self.key, &self.wallet, &ixs, &blockhash);
+        let build_us = read_at.elapsed().as_micros() as u64;
+        let sign_us = t_in.elapsed().as_micros() as u64;
+        let id = new_id();
+        let mut sigs = vec![main.signature.clone()];
+        let main_bytes = main.bytes;
+        // dispatch the buy first, then build the hedge
+        let shared = pump::sharing_config(&d.mint);
+        self.dispatch(&id, "buy", "own-buy", main.signature.clone(), main_bytes, dry, probe, mint_s, &name, out);
+        let mut hedge_ixs = None;
+        if s.hedge && creator_now != shared {
+            let tip2 = self.pick(&P.sender_tips);
+            let hx = buy_ixs(&s, &a, &pump::creator_vault(&shared), &fee, &buyback, spend, &q, &tip2, false);
+            let h = sign(&self.key, &self.wallet, &hx, &blockhash);
+            sigs.push(h.signature.clone());
+            self.stats.hedges_built += 1;
+            self.dispatch(&id, "buy", "own-hedge", h.signature.clone(), h.bytes, dry, probe, mint_s, &name, out);
+            hedge_ixs = Some(hx);
+        }
+        self.stats.buys_built += 1;
+        // (probes too: the same code path)
+        self.lat_build.push(build_us as f32);
+        self.lat_sign.push(sign_us as f32);
+        if self.lat_build.len() > 10_000 {
+            self.lat_build.drain(..5_000);
+            self.lat_sign.drain(..5_000);
+        }
+        // offline layout check against the IDL (after the send: off the latency path)
+        self.check_layout(&ixs[3], &a, &creator_now, true, "buy");
+        if let Some(hx) = &hedge_ixs {
+            self.check_layout(&hx[3], &a, &shared, true, "hedge");
+        }
+        // dry run: the same buy with a funded stand-in payer (sigVerify off): do the accounts work?
+        if dry {
+            self.shadow_n += 1;
+            let fresh = self.fresh_payer.filter(|_| self.shadow_n % 2 == 0);
+            let role = if fresh.is_some() { "shadow-buy-fresh" } else { "shadow-buy" };
+            if let Some(payer) = fresh.or_else(|| self.shadow_payer(&d.mint, &creator)) {
+                let sa = Addresses::new(&d.mint, &program, &payer, None);
+                let sx = buy_ixs(&s, &sa, &vault, &fee, &buyback, spend, &q, &tip_acc, true);
+                let bytes = sol::unsigned(&sol::message(&payer, &sx, &blockhash));
+                self.simulate(&format!("{id}:{role}"), bytes, &id, mint_s, &name, role, "buy", probe, &b58(&payer), out);
+                if hedge_ixs.is_some() {
+                    let hx = buy_ixs(&s, &sa, &pump::creator_vault(&shared), &fee, &buyback, spend, &q, &tip_acc, false);
+                    let bytes = sol::unsigned(&sol::message(&payer, &hx, &blockhash));
+                    self.simulate(&format!("{id}:shadow-hedge"), bytes, &id, mint_s, &name, "shadow-hedge", "buy", probe, &b58(&payer), out);
+                }
+            }
+        }
+        let t = now();
+        for sig in &sigs {
+            self.signed.insert(sig.clone(), ("buy", id.clone()));
+            if !dry {
+                self.sent.insert(sig.clone(), Sent { kind: "buy", pid: id.clone(), last_valid, sent_at: Instant::now(), landed_at: None,
+                                                     resent: false, pair: sigs.iter().filter(|x| *x != sig).cloned().collect() });
+            }
+        }
+        if !dry {
+            self.pending.push_back((Instant::now(), spend + ATA_RENT + 2 * s.tx_lamports(s.buy_tip_lamports), id.clone()));
+        }
+        self.positions.push(Position {
+            id: id.clone(), mint: mint_s.to_string(), name: Some(name.clone()), symbol: Some(symbol), model: s.model.clone(),
+            rule: s.rule.clone(), score, cutoff: cut, model_day: if s.model == "f1" { self.f1.as_ref().map_or(String::new(), |m| m.model_day.clone()) } else { d.model_day.clone() }, t0, c_slot, decided_slot: d.trig_slot,
+            creator: Some(b58(&creator)), token_program: Some(b58(&program)), size_sol: s.size_sol, state: "buying".into(), dry, probe,
+            opened_at: t,
+            buy: Some(Buy { signature: sigs[0].clone(), signatures: sigs.clone(), quote_tokens: q.tokens_out, min_tokens: q.min_tokens_out,
+                            lamports: spend, tip_slot: self.max_slot, sent_ms: t * 1000.0, send_ms: None, build_us, sign_us, curve,
+                            creator_now: b58(&creator_now), hedge: sigs.len() > 1 }),
+            sigs: sigs.iter().map(|x| (x.clone(), "buy".to_string())).collect(),
+            ..Default::default()
+        });
+        self.persist(out);
+        self.log(format!("{} {name} ({}…) score {score:.4} {} {cut:.4}: {} SOL, min {} tokens{}, signed {build_us} µs after the decision's line",
+                         if probe { "DRY PROBE BUY" } else if dry { "DRY BUY" } else { "BUY SENT" }, &mint_s[..8],
+                         if score >= cut { ">=" } else { "< (probe) cut" }, s.size_sol, q.min_tokens_out,
+                         if sigs.len() > 1 { " (+ hedge)" } else { "" }));
+    }
+
+    fn check_layout(&mut self, ix: &Ix, a: &Addresses, creator: &Pubkey, buy: bool, what: &str) {
+        self.stats.layout_checked += 1;
+        let bad = pump::validate(ix, a, creator, buy);
+        if !bad.is_empty() {
+            self.stats.layout_errors += 1;
+            let msg = format!("{what}: {}", bad.join("; "));
+            if self.stats.layout_examples.len() < 20 {
+                self.stats.layout_examples.push(msg.clone());
+            }
+            self.log(format!("LAYOUT ERROR {msg}"));
+        }
+    }
+
+    /// A funded wallet that recently bought (>= 0.3 SOL) some other coin: the dry run's stand-in payer.
+    fn shadow_payer(&self, mint: &Key, creator: &Key) -> Option<Pubkey> {
+        self.big_buyers.iter().rev().find(|(u, _, m)| m != mint && u != creator).map(|x| x.0)
+    }
+
+    /// The one place that decides: a live transaction goes to the sender; anything else is simulated.
+    #[allow(clippy::too_many_arguments)]
+    fn dispatch(&mut self, pid: &str, kind: &'static str, role: &str, sig: String, bytes: Vec<u8>, dry: bool, probe: bool,
+                mint: &str, name: &str, out: &Out) {
+        if !dry {
+            if let Some(tx) = &out.send {
+                let _ = tx.send(ToSend { signature: sig, bytes });
+                return;
+            }
+            self.log(format!("cannot send {kind} {}…: no sender thread", &sig[..8]));
+            return;
+        }
+        let payer = self.wallet_b58.clone();
+        self.simulate(&format!("{pid}:{role}"), bytes, pid, mint, name, role, kind, probe, &payer, out);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn simulate(&mut self, tag: &str, bytes: Vec<u8>, pid: &str, mint: &str, name: &str, role: &str, kind: &'static str, probe: bool,
+                payer: &str, out: &Out) {
+        let rate = self.opts.sim_per_sec.max(0.0);
+        let cap = (rate * 60.0).max(1.0);
+        let (tokens, at) = self.sim_bucket;
+        let tokens = (tokens + at.elapsed().as_secs_f64() * rate).min(cap);
+        if tokens < 1.0 {
+            self.sim_bucket = (tokens, Instant::now());
+            self.stats.sims_skipped_rate += 1;
+            return;
+        }
+        self.sim_bucket = (tokens - 1.0, Instant::now());
+        self.stats.sims_sent += 1;
+        self.sims.insert(tag.to_string(), SimCtx { pid: pid.into(), mint: mint.into(), name: name.into(), role: role.into(), kind, probe,
+                                                   payer: payer.into() });
+        let _ = out.rpc.send(ToRpc::Simulate(tag.to_string(), bytes, false));
+    }
+
+    // ---- fills --------------------------------------------------------------------------------------------------
+
+    fn on_own(&mut self, t: &TradeEv, out: &Out) {
+        let Some(sig) = t.sig.clone() else { return };
+        let sent = self.sent.remove(&sig);
+        let Some((kind, pid)) = self.signed.get(&sig).cloned() else {
+            self.stats.foreign_trades += 1;
+            let mint = b58(&t.mint);
+            self.foreign = Some(json!({"at": now(), "mint": mint, "kind": if t.is_buy { "buy" } else { "sale" }, "signature": sig}));
+            let msg = format!("FOREIGN {} of {}… on this wallet ({}…): not sent by aiden-live. Buys stop (wallet exclusivity).",
+                              if t.is_buy { "BUY" } else { "SALE" }, &mint[..8], &sig[..8]);
+            self.alert(out, msg.clone());
+            write_file(&self.paths.pause, &msg);
+            self.paused = Some(msg);
+            return;
+        };
+        let price = t.curve.price();
+        if kind == "buy" {
+            let Some(p) = self.pos(&pid) else { return };
+            if p.state != "buying" {
+                return;
+            }
+            let cost = t.sol + t.fee + t.creator_fee;
+            let c_slot = p.c_slot;
+            let fees = self.settings.tx_lamports(self.settings.buy_tip_lamports);
+            let p = self.pos(&pid).unwrap();
+            p.state = "held".into();
+            p.tokens = Some(t.tokens);
+            p.entry_price = Some(price);
+            p.tx_costs += fees;
+            p.fill = Some(Fill { signature: Some(sig.clone()), slot: t.slot, slots_after_launch: t.slot as i64 - c_slot as i64,
+                                 cost_sol: cost as f64 / 1e9, tokens: t.tokens, price, ms: now() * 1000.0, hypothetical: false });
+            let hedge = p.buy.as_ref().is_some_and(|b| b.signature != sig);
+            let name = p.name.clone().unwrap_or_default();
+            self.pending.retain(|x| x.2 != pid);
+            let _ = sent;
+            self.persist(out);
+            self.log(format!("BOUGHT {name}: {:.4} SOL, {} tokens, slot +{} after launch{}", cost as f64 / 1e9, t.tokens,
+                             t.slot as i64 - c_slot as i64, if hedge { " (the hedge: its creator had switched)" } else { "" }));
+            let mint = b58(&t.mint);
+            self.check_exits(&mint, out);
+            return;
+        }
+        let Some(p) = self.pos(&pid) else { return };
+        if p.state != "selling" && p.state != "held" && p.state != "jupiter" {
+            return;
+        }
+        let back = t.sol.saturating_sub(t.fee + t.creator_fee);
+        let fees = self.settings.tx_lamports(self.settings.sell_tip_lamports);
+        let p = self.pos(&pid).unwrap();
+        p.tx_costs += fees;
+        let sale = p.sale.get_or_insert_with(Sale::default);
+        sale.signature = Some(sig);
+        sale.slot = Some(t.slot);
+        sale.proceeds_sol = Some(back as f64 / 1e9);
+        sale.price = Some(price);
+        sale.ms = Some(now() * 1000.0);
+        self.close(&pid, "closed", None, out);
+    }
+
+    // ---- exits and sales ----------------------------------------------------------------------------------------
+
+    fn exit_due(&self, p: &Position) -> Option<(String, f64)> {
+        if p.state != "held" {
+            return None;
+        }
+        if let Some(r) = &p.sell_request {
+            return Some((r.clone(), f64::NAN));
+        }
+        let entry = p.entry_price?;
+        let m = crate::events::from_b58(&p.mint)?;
+        let s = &self.settings;
+        let mut x = f64::NAN;
+        if let Some(c) = self.coins.get(&m) {
+            x = c.curve.price() / entry;
+            if x >= s.take_profit {
+                return Some(("take profit".into(), x));
+            }
+            if x <= s.stop_loss {
+                return Some(("stop loss".into(), x));
+            }
+        }
+        let limit = p.t0 as f64 + s.time_limit_s;
+        // chain time (the feed's event timestamps); the wall clock as a fallback if the feed stalls
+        if (self.clock > 0 && self.clock as f64 >= limit) || now() >= limit + 5.0 {
+            return Some(("time limit".into(), x));
+        }
+        None
+    }
+
+    fn check_exits(&mut self, mint: &str, out: &Out) {
+        let due: Vec<(String, String, f64)> = self.positions.iter().filter(|p| p.mint == mint)
+            .filter_map(|p| self.exit_due(p).map(|(w, x)| (p.id.clone(), w, x))).collect();
+        for (id, why, x) in due {
+            self.send_sale(&id, &why, x, out);
+        }
+    }
+
+    /// The sale's curve, its creator now (for the vault), and whether it is complete.
+    fn sale_terms(&self, p: &Position) -> Option<(Curve, Pubkey, bool)> {
+        let m = crate::events::from_b58(&p.mint)?;
+        let c = self.coins.get(&m)?;
+        let creator = p.vault_creator.as_deref().and_then(crate::events::from_b58).unwrap_or(c.creator_now);
+        Some((c.curve, creator, c.complete))
+    }
+
+    fn send_sale(&mut self, id: &str, reason: &str, x: f64, out: &Out) {
+        let Some(i) = self.positions.iter().position(|p| p.id == id) else { return };
+        if !self.positions[i].open() || self.positions[i].sending || self.positions[i].state == "buying" || self.positions[i].state == "jupiter" {
+            return;
+        }
+        let dry = self.positions[i].dry;
+        if !dry && !self.can_sell_live(out) {
+            if self.positions[i].sell_request.is_none() {
+                self.positions[i].sell_request = Some(reason.to_string());
+                self.log(format!("SALE of {} due ({reason}) but sending isn't possible (LIVE_SEND / sender / Helius key): waiting",
+                                 self.positions[i].mint));
+            }
+            return;
+        }
+        let Some((curve, creator, complete)) = self.sale_terms(&self.positions[i]) else {
+            if !dry {
+                let _ = out.rpc.send(ToRpc::Curve(self.positions[i].mint.clone()));
+                self.positions[i].sending = true;
+            }
+            return;
+        };
+        let first = self.positions[i].state == "held";
+        if first {
+            let p = &mut self.positions[i];
+            p.sell_request = None;
+            p.state = "selling".into();
+            p.sale = Some(Sale { reason: Some(reason.into()), trigger_ms: Some(now() * 1000.0), trigger_x: x.is_finite().then_some(x),
+                                 hypothetical: dry, ..Default::default() });
+            let name = p.name.clone().unwrap_or_else(|| p.mint[..8].to_string());
+            self.log(format!("{}SELL {name} ({reason}{})", if dry { "DRY " } else { "" },
+                             if x.is_finite() { format!(", x{x:.3}") } else { String::new() }));
+        }
+        if complete {
+            if self.start_jupiter(id, "curve complete", out) {
+                return;
+            }
+            let msg = format!("{}: its bonding curve completed (6005). The PumpSwap AMM sale is NOT implemented: sell it by hand on pump.fun / PumpSwap", self.positions[i].mint);
+            if !dry {
+                self.alert(out, msg.clone());
+            }
+            self.close(id, "stranded", Some(msg), out);
+            return;
+        }
+        let s = self.settings.clone();
+        let p = &self.positions[i];
+        let stop = p.sale.as_ref().and_then(|x| x.reason.as_deref()) == Some("stop loss");
+        let slip = if p.sell_attempts > 0 { s.retry_sell_slippage_bps } else { s.sell_slippage_bps };
+        let tokens = p.tokens.unwrap_or(0);
+        let q = pump::sell_quote(&curve, tokens, slip);
+        let min_sol = if (stop && s.stop_loss_any_price) || p.any_price { 0 } else { q.min_sol_output };
+        let program = p.token_program.as_deref().and_then(crate::events::from_b58).unwrap_or(P.token);
+        let Some(m) = crate::events::from_b58(&p.mint) else { return };
+        let mut a = Addresses::new(&m, &program, &self.wallet, Some(&self.volume));
+        if let Some(acc) = p.account.as_deref().and_then(crate::events::from_b58) {
+            a.user_ata = acc;
+        }
+        let (mint_s, name, probe) = (p.mint.clone(), p.name.clone().unwrap_or_default(), p.probe);
+        let fee = self.pick(&P.fee_recipients);
+        let buyback = self.pick(&P.buyback_recipients);
+        let tip_acc = self.pick(&P.sender_tips);
+        let vault = pump::creator_vault(&creator);
+        let Some((blockhash, last_valid)) = self.chain else { return };
+        let ixs = sale_ixs(&s, &a, &vault, &fee, &buyback, tokens, min_sol, &tip_acc);
+        let t = sign(&self.key, &self.wallet, &ixs, &blockhash);
+        let sig = t.signature.clone();
+        self.stats.sales_built += 1;
+        self.dispatch(id, "sell", "own-sell", sig.clone(), t.bytes, dry, probe, &mint_s, &name, out);
+        self.check_layout(&ixs[2], &a, &creator, false, "sell");
+        self.signed.insert(sig.clone(), ("sell", id.to_string()));
+        let p = &mut self.positions[i];
+        p.sigs.push((sig.clone(), "sell".into()));
+        let sale = p.sale.get_or_insert_with(Sale::default);
+        sale.sent_ms = sale.sent_ms.or(Some(now() * 1000.0));
+        sale.min_sol = Some(min_sol as f64 / 1e9);
+        if dry {
+            // the sale's layout with a real holder of the coin as the stand-in seller (all its tokens, so the
+            // CloseAccount after it is valid too)
+            let holder = self.coins.get(&m).and_then(|c| c.holders.iter().filter(|(u, n)| **n > 0 && **u != self.wallet)
+                .max_by_key(|(_, n)| **n).map(|(u, n)| (*u, *n as u64)));
+            if let Some((u, n)) = holder {
+                let ha = Addresses::new(&m, &program, &u, None);
+                let hq = pump::sell_quote(&curve, n, slip);
+                let hx = sale_ixs(&s, &ha, &vault, &fee, &buyback, n, if stop { 0 } else { hq.min_sol_output }, &tip_acc);
+                let bytes = sol::unsigned(&sol::message(&u, &hx, &blockhash));
+                self.simulate(&format!("{id}:shadow-sell"), bytes, id, &mint_s, &name, "shadow-sell", "sell", probe, &b58(&u), out);
+            }
+            // hypothetical proceeds at the trigger's curve, our sale's own fees
+            let p = &mut self.positions[i];
+            p.tx_costs += s.tx_lamports(s.sell_tip_lamports);
+            let sale = p.sale.get_or_insert_with(Sale::default);
+            sale.proceeds_sol = Some(q.sol_out_net as f64 / 1e9);
+            sale.price = Some(curve.price());
+            sale.ms = Some(now() * 1000.0);
+            self.close(id, "closed", None, out);
+            return;
+        }
+        self.sent.insert(sig, Sent { kind: "sell", pid: id.to_string(), last_valid, sent_at: Instant::now(), landed_at: None,
+                                     resent: false, pair: vec![] });
+        self.persist(out);
+    }
+
+    /// Every open position of `mint` (its curve just completed): straight to the Jupiter sale.
+    fn complete_held(&mut self, mint: &str, out: &Out) {
+        let ids: Vec<String> = self.positions.iter()
+            .filter(|p| p.mint == mint && p.open() && (p.state == "held" || p.state == "selling")).map(|p| p.id.clone()).collect();
+        for id in ids {
+            self.start_jupiter(&id, "curve completed (feed)", out);
+        }
+    }
+
+    /// Hands the position to the Jupiter worker (JUP_SELL=1). False: not possible (JUP_SELL=0, or a live position
+    /// that can't be sold live now): the caller keeps the old behaviour.
+    fn start_jupiter(&mut self, id: &str, why: &str, out: &Out) -> bool {
+        if !self.opts.jup_sell {
+            return false;
+        }
+        let Some(i) = self.positions.iter().position(|p| p.id == id && p.open()) else { return false };
+        let dry = self.positions[i].dry;
+        if self.positions[i].state == "jupiter" {
+            return true;
+        }
+        if !dry && !self.can_sell_live(out) {
+            return false;
+        }
+        let o = self.opts.clone();
+        let p = &mut self.positions[i];
+        p.state = "jupiter".into();
+        p.sending = true;
+        p.last_error = Some(why.to_string());
+        if p.sale.is_none() {
+            p.sale = Some(Sale { reason: Some("curve completed".into()), trigger_ms: Some(now() * 1000.0), hypothetical: dry, ..Default::default() });
+        }
+        let tokens = p.tokens.unwrap_or(0);
+        let job = JupJob { pid: id.to_string(), mint: p.mint.clone(), tokens, dry, slippage_bps: o.jup_slippage_bps, any_price: o.jup_any_price,
+                           give_up_s: o.jup_give_up_s, priority_lamports: o.jup_priority_lamports, trigger: Instant::now() };
+        let name = p.name.clone().unwrap_or_else(|| p.mint[..8].to_string());
+        let _ = out.jup.send(job);
+        self.log(format!("{}JUPITER SALE {name}: {why}: {tokens} tokens via Jupiter ({} bps{})", if dry { "DRY " } else { "" },
+                         o.jup_slippage_bps, if o.jup_any_price { ", widening to any price" } else { "" }));
+        self.persist(out);
+        true
+    }
+
+    /// The Jupiter worker's answers.
+    pub fn on_jup(&mut self, m: FromJup, out: &Out) {
+        match m {
+            FromJup::Note(msg) => self.log(msg),
+            FromJup::Sold { pid, signature, slot, delta_lamports, fee, tokens, route, quoted_out, min_out, slippage_bps, tries, timing, failed_fees, sent } => {
+                self.signed.insert(signature.clone(), ("sell", pid.clone()));
+                let Some(p) = self.pos(&pid) else {
+                    self.log(format!("JUPITER sale {} landed for a position already closed", &signature[..8]));
+                    return;
+                };
+                let was = p.sale.as_ref().and_then(|s| s.reason.clone()).unwrap_or_default();
+                p.tx_costs += fee + failed_fees;
+                p.sending = false;
+                add_sigs(p, &sent);
+                add_sigs(p, std::slice::from_ref(&signature));
+                let sale = p.sale.get_or_insert_with(Sale::default);
+                sale.reason = Some("migrated: Jupiter".into());
+                sale.signature = Some(signature);
+                sale.slot = Some(slot);
+                sale.proceeds_sol = Some((delta_lamports + fee as i64) as f64 / 1e9);
+                sale.min_sol = Some(min_out as f64 / 1e9);
+                sale.sent_ms = sale.sent_ms.or(Some(now() * 1000.0));
+                sale.ms = Some(now() * 1000.0);
+                let why = format!("curve completed (sale was: {was}); sold {tokens} tokens via Jupiter ({route}), {slippage_bps} bps, try {tries}, quote {:.6} SOL; {}",
+                                  quoted_out as f64 / 1e9, timing.line());
+                self.log(format!("JUPITER SOLD: {why}"));
+                self.close(&pid, "closed", Some(why), out);
+            }
+            FromJup::Simulated { pid, ok, detail, quoted_out, route, units, timing } => {
+                let fee = 5_000 + self.opts.jup_priority_lamports;
+                let Some(p) = self.pos(&pid) else { return };
+                let (mint, name, probe) = (p.mint.clone(), p.name.clone().unwrap_or_default(), p.probe);
+                p.tx_costs += fee;
+                p.sending = false;
+                let sale = p.sale.get_or_insert_with(Sale::default);
+                sale.reason = Some("migrated: Jupiter".into());
+                sale.proceeds_sol = Some(quoted_out as f64 / 1e9);
+                sale.ms = Some(now() * 1000.0);
+                sale.hypothetical = true;
+                let why = format!("DRY Jupiter sale ({route}): quote {:.6} SOL; {detail}; {}", quoted_out as f64 / 1e9, timing.line());
+                let _ = out.writer.send(ToWriter::Sim(json!({"at": now(), "pid": pid, "mint": mint, "name": name, "role": "own-jupiter", "probe": probe,
+                    "payer": self.wallet_b58, "class": detail, "verdict": if ok { "pass" } else { "info" }, "units": units, "ms": timing.simulated_ms})));
+                self.close(&pid, "closed", Some(why), out);
+            }
+            FromJup::NoTokens { pid, sent } => {
+                let in_flight = self.sent.values().any(|s| s.pid == pid);
+                let Some(p) = self.pos(&pid) else { return };
+                p.sending = false;
+                add_sigs(p, &sent);
+                if in_flight {
+                    // a curve sale sent before the completion landed: its fill closes the position
+                    p.state = "selling".into();
+                    self.log(format!("JUPITER: no tokens of {} left: an earlier curve sale landed, waiting for it", pid));
+                } else {
+                    self.close(&pid, "closed", Some("no tokens left in the wallet at the Jupiter sale".into()), out);
+                }
+            }
+            FromJup::Failed { pid, error, tries, failed_fees, sent } => {
+                let Some(p) = self.pos(&pid) else { return };
+                p.tx_costs += failed_fees;
+                add_sigs(p, &sent);
+                p.sending = false;
+                let (mint, name, dry) = (p.mint.clone(), p.name.clone().unwrap_or_default(), p.dry);
+                let msg = format!("{mint} ({name}): curve complete; the Jupiter sale failed after {tries} tries (last: {error}): sell it by hand");
+                if !dry {
+                    self.alert(out, msg.clone());
+                }
+                self.close(&pid, "stranded", Some(msg), out);
+            }
+        }
+    }
+
+    fn sale_failed(&mut self, id: &str, why: String, out: &Out) {
+        self.note_error(&format!("sale {id}: {why}"));
+        let s = self.settings.clone();
+        let Some(i) = self.positions.iter().position(|p| p.id == id && p.open()) else { return };
+        let custom = custom_code(&why);
+        if self.positions[i].state == "jupiter" {
+            // a curve sale still in flight when the Jupiter sale started: its failure means nothing now
+            self.positions[i].sell_attempts += 1;
+            return;
+        }
+        let p = &mut self.positions[i];
+        p.sell_attempts += 1;
+        p.last_error = Some(why.clone());
+        p.sending = false;
+        let name = p.name.clone().unwrap_or_else(|| p.mint[..8].to_string());
+        match custom {
+            Some(6005) => {
+                if self.start_jupiter(id, "curve complete (6005)", out) {
+                    return;
+                }
+                let p = &self.positions[i];
+                let msg = format!("{} ({name}): curve complete (6005); the PumpSwap AMM sale is NOT implemented: sell it by hand", p.mint);
+                self.alert(out, msg.clone());
+                self.close(id, "stranded", Some(msg), out);
+                return;
+            }
+            Some(6023) => {
+                p.recounts += 1;
+                if p.recounts > s.recount_give_up {
+                    let msg = format!("{} recounts failed (6023 NotEnoughTokensToSell): sell it by hand", s.recount_give_up);
+                    self.close(id, "stranded", Some(msg), out);
+                    return;
+                }
+                // recount the token account, then sell what is there
+                let program = p.token_program.as_deref().and_then(crate::events::from_b58).unwrap_or(P.token);
+                let acc = match p.account.clone() {
+                    Some(a) => a,
+                    None => match crate::events::from_b58(&p.mint) {
+                        Some(m) => b58(&pump::ata(&self.wallet, &m, &program)),
+                        None => return,
+                    },
+                };
+                self.positions[i].sending = true;
+                let _ = out.rpc.send(ToRpc::TokenBalance(id.to_string(), acc));
+                self.log(format!("sale of {name}: 6023, recounting its tokens"));
+                return;
+            }
+            Some(2006) => {
+                p.vault_switches += 1;
+                if p.vault_switches > s.vault_switch_give_up {
+                    self.close(id, "stranded", Some(format!("creator vault mismatch (2006) {} times: sell it by hand", s.vault_switch_give_up)), out);
+                    return;
+                }
+                // read the creator from the stream again, or switch to the sharing config's vault
+                let m = crate::events::from_b58(&p.mint);
+                let now_creator = m.and_then(|m| self.coins.get(&m)).map(|c| c.creator_now);
+                let shared = m.map(|m| pump::sharing_config(&m));
+                let cur = p.vault_creator.as_deref().and_then(crate::events::from_b58).or(now_creator);
+                let next = if cur == shared { now_creator.filter(|c| Some(*c) != shared).or(p.creator.as_deref().and_then(crate::events::from_b58)) } else { shared };
+                p.vault_creator = next.map(|k| b58(&k));
+            }
+            _ => {}
+        }
+        let p = &self.positions[i];
+        if p.sell_attempts >= s.sell_give_up {
+            let msg = format!("{} sale attempts failed (last: {why}): sell it by hand", s.sell_give_up);
+            self.alert(out, format!("{} ({name}) stranded: {msg}", p.mint));
+            self.close(id, "stranded", Some(msg), out);
+            return;
+        }
+        let attempts = p.sell_attempts;
+        self.log(format!("sale of {name} failed ({why}); retry {attempts}"));
+        let wait = Duration::from_secs_f64((0.4 * attempts as f64).min(5.0));
+        self.retries.push((Instant::now() + wait, id.to_string()));
+        self.persist(out);
+    }
+
+    fn buy_failed(&mut self, sig: &str, pair: &[String], why: String, out: &Out) {
+        let Some(pid) = self.signed.get(sig).map(|s| s.1.clone()) else { return };
+        let others = pair.iter().any(|s| self.sent.contains_key(s));
+        let Some(p) = self.pos(&pid) else { return };
+        p.buy_errors.push(why);
+        if others || p.state != "buying" {
+            self.persist(out);
+            return;
+        }
+        let mut seen: Vec<String> = Vec::new();
+        for e in &p.buy_errors {
+            if !seen.contains(e) {
+                seen.push(e.clone());
+            }
+        }
+        self.pending.retain(|x| x.2 != pid);
+        self.close(&pid, "failed", Some(seen.join("; ")), out);
+    }
+
+    fn close(&mut self, id: &str, state: &str, why: Option<String>, out: &Out) {
+        let Some(i) = self.positions.iter().position(|p| p.id == id) else { return };
+        let mut p = self.positions.remove(i);
+        p.state = state.into();
+        p.closed_at = Some(now());
+        if why.is_some() {
+            p.why = why.clone();
+        }
+        let cost = p.fill.as_ref().map_or(0.0, |f| f.cost_sol);
+        let proceeds = p.sale.as_ref().and_then(|s| s.proceeds_sol).unwrap_or(0.0);
+        let net = if p.leftover.is_some() || (state == "failed" && p.fill.is_none() && p.tx_costs == 0) {
+            if state == "failed" { Some(-(p.tx_costs as f64) / 1e9) } else { None }
+        } else if state == "stranded" {
+            Some(-cost - p.tx_costs as f64 / 1e9)
+        } else {
+            Some(proceeds - cost - p.tx_costs as f64 / 1e9)
+        };
+        p.net_sol = net;
+        p.ret = net.filter(|_| p.size_sol > 0.0).map(|n| n / p.size_sol);
+        if let Some(n) = net.filter(|_| !p.probe) {
+            self.closed.push((now(), n, p.dry, p.id.clone()));
+        }
+        // live: the chain's P&L replaces the estimate once the RPC thread has read every transaction back
+        if !p.dry && !p.probe {
+            p.net_sol_est = net;
+            self.queue_chain(&p, out);
+        }
+        let label = p.name.clone().unwrap_or_else(|| p.mint[..8].to_string());
+        let reason = p.sale.as_ref().and_then(|s| s.reason.clone()).unwrap_or_default();
+        let (dry, probe) = (p.dry, p.probe);
+        let _ = out.writer.send(ToWriter::Trade(serde_json::to_value(&p).unwrap_or(Value::Null)));
+        self.persist(out);
+        let tag = if probe { "DRY PROBE " } else if dry { "DRY " } else { "" };
+        match (state, net) {
+            ("closed", Some(n)) => self.log(format!("{tag}SOLD {label} ({reason}): {n:+.4} SOL ({:+.1}%)", n / p.size_sol * 100.0)),
+            _ => self.log(format!("{tag}{} {label}: {}", state.to_uppercase(), why.unwrap_or_default())),
+        }
+        self.breaker(dry, probe, out);
+    }
+
+    /// The session-loss breaker (live: the PAUSED file; dry run: in memory).
+    fn breaker(&mut self, dry: bool, probe: bool, out: &Out) {
+        if !dry {
+            let net = self.session_net(false);
+            if net <= -self.settings.max_session_loss_sol && self.paused.is_none() {
+                let msg = format!("session loss {net:.3} SOL reached -{} SOL: buys paused (sales continue). Delete data-live/PAUSED to resume.",
+                                  self.settings.max_session_loss_sol);
+                write_file(&self.paths.pause, &msg);
+                self.paused = Some(msg.clone());
+                self.alert(out, msg);
+            }
+        } else if !probe {
+            let net = self.session_net(true);
+            if net <= -self.settings.max_session_loss_sol && self.dry_paused.is_none() {
+                self.dry_paused = Some(format!("dry session loss {net:.3} SOL reached the breaker"));
+                self.log("DRY: the loss breaker would pause buys now (dry run: in memory only)");
+            }
+        }
+    }
+
+    /// Every signature of a position: buy (+ hedge), failed tries, sale(s), resends, Jupiter sends.
+    pub fn position_sigs(p: &Position) -> Vec<String> {
+        let mut all: Vec<&str> = p.sigs.iter().map(|s| s.0.as_str()).collect();
+        if let Some(b) = &p.buy {
+            all.push(&b.signature);
+            all.extend(b.signatures.iter().map(|s| s.as_str()));
+        }
+        all.extend(p.fill.as_ref().and_then(|f| f.signature.as_deref()));
+        all.extend(p.sale.as_ref().and_then(|s| s.signature.as_deref()));
+        let mut out: Vec<String> = Vec::new();
+        for s in all {
+            if !s.is_empty() && !s.starts_with('(') && !out.iter().any(|x| x == s) {
+                out.push(s.to_string());
+            }
+        }
+        out
+    }
+
+    /// Hands a closed live position to the RPC thread (low priority) for its chain P&L. Leftovers (no buy of this
+    /// position) keep no P&L.
+    fn queue_chain(&mut self, p: &Position, out: &Out) {
+        if p.dry || p.probe || p.leftover.is_some() {
+            return;
+        }
+        let sigs = Self::position_sigs(p);
+        if sigs.is_empty() {
+            return;
+        }
+        let _ = out.rpc.send(ToRpc::ChainNet { pid: p.id.clone(), sigs, closed_at: p.closed_at.unwrap_or_else(now) });
+        self.chain_wait.insert(p.id.clone(), p.clone());
+    }
+
+    /// The chain's P&L of a closed live position: net_sol / ret from the chain when complete, the record appended
+    /// again (same id: readers keep the last record per id), the totals and the breaker updated.
+    fn on_chain(&mut self, c: ChainNet, out: &Out) {
+        let Some(mut p) = self.chain_wait.remove(&c.pid) else { return };
+        apply_chain(&mut p, c.net_lamports, c.total, c.found, c.complete);
+        let complete = p.chain_complete == Some(true);
+        let label = p.name.clone().unwrap_or_else(|| p.mint[..8].to_string());
+        let est = p.net_sol_est;
+        if complete {
+            if let Some(e) = self.closed.iter_mut().find(|e| e.3 == p.id) {
+                e.1 = p.net_sol.unwrap_or(e.1);
+            } else if let (Some(at), Some(n)) = (p.closed_at, p.net_sol) {
+                self.closed.push((at, n, p.dry, p.id.clone()));
+            }
+            self.log(format!("CHAIN P&L {label}: {:+.6} SOL (estimate {}; {})", c.net_lamports as f64 / 1e9,
+                             est.map_or("none".into(), |e| format!("{e:+.6}, diff {:+.6}", c.net_lamports as f64 / 1e9 - e)), c.detail));
+        } else {
+            self.log(format!("CHAIN P&L {label}: incomplete ({}); keeping the estimate {}", c.detail, est.map_or("none".into(), |e| format!("{e:+.6}"))));
+        }
+        let _ = out.writer.send(ToWriter::Trade(serde_json::to_value(&p).unwrap_or(Value::Null)));
+        self.breaker(p.dry, p.probe, out);
+    }
+
+    // ---- what the other threads answer ------------------------------------------------------------------------
+
+    pub fn on_send(&mut self, r: FromSend, out: &Out) {
+        if let Some(pid) = self.signed.get(&r.signature).map(|s| s.1.clone()) {
+            if let Some(b) = self.pos(&pid).and_then(|p| p.buy.as_mut()) {
+                if b.signatures.contains(&r.signature) && b.send_ms.is_none() {
+                    b.send_ms = Some(r.ms);
+                }
+            }
+        }
+        if r.ok {
+            return;
+        }
+        let why = format!("not sent: {}", r.error.unwrap_or_default());
+        let Some(sent) = self.sent.remove(&r.signature) else { return };
+        if sent.kind == "buy" {
+            self.buy_failed(&r.signature, &sent.pair, why, out);
+        } else {
+            self.sale_failed(&sent.pid, why, out);
+        }
+    }
+
+    pub fn on_rpc(&mut self, m: FromRpc, out: &Out) {
+        match m {
+            FromRpc::Chain { blockhash, last_valid } => self.chain = Some((blockhash, last_valid)),
+            FromRpc::Balance(b) => self.balance = Some(b),
+            FromRpc::Failed(e) => {
+                self.stats.rpc_errors += 1;
+                self.note_error(&format!("RPC: {e}"));
+                if self.stats.rpc_errors % 20 == 1 {
+                    self.log(format!("RPC: {e}"));
+                }
+            }
+            FromRpc::Statuses(list) => {
+                self.following = false;
+                let height = self.chain.map_or(0, |c| c.1.saturating_sub(150));
+                for (sig, st) in list {
+                    let Some(sent) = self.sent.get_mut(&sig) else { continue };
+                    match st {
+                        None => {
+                            if height > sent.last_valid {
+                                let sent = self.sent.remove(&sig).unwrap();
+                                if sent.kind == "buy" {
+                                    self.buy_failed(&sig, &sent.pair, "the buy never landed (blockhash expired)".into(), out);
+                                } else if !self.sent.values().any(|s| s.pid == sent.pid) {
+                                    self.retry_sale(&sent.pid, out);
+                                }
+                            } else if sent.kind == "sell" && !sent.resent && sent.sent_at.elapsed() >= Duration::from_secs_f64(self.settings.resend_s) {
+                                sent.resent = true;
+                                let pid = sent.pid.clone();
+                                self.retry_sale(&pid, out);
+                            }
+                        }
+                        Some(crate::rpc::Status { err: Some(e), .. }) => {
+                            let sent = self.sent.remove(&sig).unwrap();
+                            let fee = 5_000 + (self.settings.cu_limit as u64 * self.settings.cu_price_micro_lamports).div_ceil(1_000_000);
+                            if let Some(p) = self.pos(&sent.pid) {
+                                p.tx_costs += fee;
+                            }
+                            let why = format!("failed on chain: {e}");
+                            if sent.kind == "buy" {
+                                self.buy_failed(&sig, &sent.pair, format!("the buy {why}"), out);
+                            } else {
+                                self.sale_failed(&sent.pid, why, out);
+                            }
+                        }
+                        Some(_) => {
+                            let landed = *sent.landed_at.get_or_insert_with(Instant::now);
+                            if landed.elapsed() >= READ_BACK {
+                                sent.landed_at = Some(Instant::now());
+                                let _ = out.rpc.send(ToRpc::Transaction(sig));
+                            }
+                        }
+                    }
+                }
+            }
+            FromRpc::Transaction(sig, tx) => {
+                let Some((err, logs, slot)) = tx else { return };
+                let Some(sent) = self.sent.get(&sig) else { return };
+                let (kind, pid, pair) = (sent.kind, sent.pid.clone(), sent.pair.clone());
+                if let Some(e) = err {
+                    self.sent.remove(&sig);
+                    if kind == "buy" {
+                        self.buy_failed(&sig, &pair, format!("the buy failed on chain: {e}"), out);
+                    } else {
+                        self.sale_failed(&pid, format!("failed on chain: {e}"), out);
+                    }
+                    return;
+                }
+                let own = crate::ev::from_logs(&logs, slot).into_iter().find_map(|e| match e {
+                    Ev::Trade(t) if t.user == self.wallet => Some(t),
+                    _ => None,
+                });
+                match own {
+                    Some(mut t) => {
+                        t.sig = Some(sig);
+                        self.on_own(&t, out);
+                    }
+                    None => {
+                        self.sent.remove(&sig);
+                    }
+                }
+            }
+            FromRpc::Simulated(tag, res, ms) => self.on_sim(tag, res, ms, out),
+            FromRpc::Holdings(h) => self.on_holdings(h, out),
+            FromRpc::Curve(mint, acc) => {
+                for p in self.positions.iter_mut().filter(|p| p.mint == mint) {
+                    p.sending = false;
+                }
+                match acc {
+                    Some(a) => {
+                        if let Some(m) = crate::events::from_b58(&mint) {
+                            let c = self.coins.entry(m).or_insert_with(|| Coin {
+                                creator: a.creator, creator_now: a.creator, token_program: None, c_slot: 0, t0: 0, name: String::new(),
+                                symbol: String::new(), curve: Curve::default(), slot2: Curve::default(), complete: false, holders: FxHashMap::default(),
+                            });
+                            c.curve = Curve { vsr: a.vsr, vtr: a.vtr, rsr: a.rsr, rtr: a.rtr, fee_bps: 95, creator_fee_bps: 30 };
+                            c.complete = a.complete;
+                            c.creator_now = a.creator;
+                        }
+                        let ids: Vec<(String, String)> = self.positions.iter().filter(|p| p.mint == mint)
+                            .map(|p| (p.id.clone(), p.sale.as_ref().and_then(|s| s.reason.clone()).or(p.sell_request.clone()).unwrap_or("leftover".into()))).collect();
+                        for (id, r) in ids {
+                            self.send_sale(&id, &r, f64::NAN, out);
+                        }
+                    }
+                    None => {
+                        let ids: Vec<String> = self.positions.iter().filter(|p| p.mint == mint).map(|p| p.id.clone()).collect();
+                        for id in ids {
+                            self.close(&id, "stranded", Some("its bonding curve could not be read".into()), out);
+                        }
+                    }
+                }
+            }
+            FromRpc::TokenBalance(id, b) => {
+                if let Some(p) = self.pos(&id) {
+                    p.sending = false;
+                    if let Some(n) = b {
+                        p.tokens = Some(n);
+                    }
+                }
+                match b {
+                    Some(0) => self.close(&id, "closed", Some("no tokens left in the account at the recount".into()), out),
+                    _ => self.retry_sale(&id, out),
+                }
+            }
+            FromRpc::ChainNet(c) => self.on_chain(c, out),
+            FromRpc::Exists(tag, e) => {
+                if tag == "fresh-volume" {
+                    self.log(format!("fresh stand-in payer {}: its pump volume accumulator {}", self.opts.fresh_shadow_payer,
+                                     match e { Some(true) => "EXISTS (not fresh: choose another)", Some(false) => "does not exist (a fresh wallet, as ours)", None => "unknown" }));
+                    if e == Some(true) {
+                        self.fresh_payer = None;
+                    }
+                }
+            }
+        }
+    }
+
+    fn on_sim(&mut self, tag: String, res: Result<SimResult, String>, ms: f64, out: &Out) {
+        let Some(ctx) = self.sims.remove(&tag) else { return };
+        let (class, verdict) = match &res {
+            Ok(r) => classify(ctx.kind, &ctx.role, r),
+            Err(e) if e.starts_with("skipped") => ("skipped (queued too long)".to_string(), "skip"),
+            Err(e) => (format!("rpc error: {}", e.chars().take(120).collect::<String>()), "skip"),
+        };
+        *self.stats.sims.entry(format!("{} | {class}", ctx.role)).or_default() += 1;
+        *self.stats.sim_verdicts.entry(verdict.to_string()).or_default() += 1;
+        let (err, units, logs) = match &res {
+            Ok(r) => (r.err.clone(), r.units, if r.err.is_some() { r.logs.iter().rev().take(10).rev().cloned().collect::<Vec<_>>() } else { vec![] }),
+            Err(e) => (Some(json!(e)), None, vec![]),
+        };
+        let rec = json!({"at": now(), "pid": ctx.pid, "mint": ctx.mint, "name": ctx.name, "role": ctx.role, "probe": ctx.probe,
+                         "payer": ctx.payer, "class": class, "verdict": verdict, "err": err, "units": units, "ms": ms, "logs": logs});
+        if verdict == "fail" {
+            self.note_error(&format!("simulation FAIL {} {}: {class}", ctx.role, ctx.name));
+            self.log(format!("SIM FAIL {} {} ({}…): {class}", ctx.role, ctx.name, &ctx.mint[..8]));
+        } else {
+            self.log(format!("sim {} {}: {class} ({verdict}{})", ctx.role, ctx.name, units.map(|u| format!(", {u} CU")).unwrap_or_default()));
+        }
+        let _ = out.writer.send(ToWriter::Sim(rec));
+    }
+
+    fn retry_sale(&mut self, id: &str, out: &Out) {
+        let reason = self.pos(id).and_then(|p| p.sale.as_ref().and_then(|s| s.reason.clone())).unwrap_or_else(|| "retry".into());
+        self.send_sale(id, &reason, f64::NAN, out);
+    }
+
+    // ---- restart ------------------------------------------------------------------------------------------------
+
+    /// positions.json from the last run: live positions are reconciled with the wallet's token accounts (both token
+    /// programs) and sold; dry ones are dropped.
+    pub fn recover(&mut self, out: &Out) {
+        if self.recovered {
+            return;
+        }
+        self.recovered = true;
+        if let Some(k) = crate::events::from_b58(&self.opts.fresh_shadow_payer) {
+            self.fresh_payer = Some(k);
+            let _ = out.rpc.send(ToRpc::Exists("fresh-volume".into(), pump::user_volume(&k)));
+        }
+        let saved: Value = std::fs::read_to_string(&self.paths.positions).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(json!({}));
+        if let Value::Object(map) = saved {
+            for (_, v) in map {
+                let Ok(p) = serde_json::from_value::<Position>(v) else { continue };
+                for (sig, kind) in &p.sigs {
+                    self.signed.insert(sig.clone(), (if kind == "buy" { "buy" } else { "sell" }, p.id.clone()));
+                }
+                if p.open() {
+                    if p.dry {
+                        let mut p = p;
+                        p.state = "failed".into();
+                        p.closed_at = Some(now());
+                        p.why = Some("dry run position dropped at a restart".into());
+                        let _ = out.writer.send(ToWriter::Trade(serde_json::to_value(&p).unwrap_or(Value::Null)));
+                    } else {
+                        self.positions.push(p);
+                    }
+                }
+            }
+        }
+        if let Ok(text) = std::fs::read_to_string(&self.paths.trades) {
+            // a position's record may come twice (the estimate at the close, then the chain's P&L): the last one counts
+            let mut last: FxHashMap<String, Value> = FxHashMap::default();
+            let mut order: Vec<String> = Vec::new();
+            for l in text.lines() {
+                if let Ok(v) = serde_json::from_str::<Value>(l) {
+                    let id = v["id"].as_str().unwrap_or_default().to_string();
+                    if !last.contains_key(&id) {
+                        order.push(id.clone());
+                    }
+                    last.insert(id, v);
+                }
+            }
+            let t = now();
+            for id in order {
+                let v = &last[&id];
+                if let (Some(at), Some(n)) = (v["closed_at"].as_f64(), v["net_sol"].as_f64()) {
+                    if !v["probe"].as_bool().unwrap_or(false) {
+                        self.closed.push((at, n, v["dry"].as_bool().unwrap_or(true), id.clone()));
+                    }
+                }
+                // closed shortly before a restart: its chain P&L was still being read
+                let recent = v["closed_at"].as_f64().is_some_and(|at| t - at < 6.0 * 3600.0);
+                if recent && !v["dry"].as_bool().unwrap_or(true) && v.get("chain_complete").is_none_or(|c| c.is_null()) {
+                    if let Ok(p) = serde_json::from_value::<Position>(v.clone()) {
+                        let mut p = p;
+                        p.net_sol_est = p.net_sol_est.or(p.net_sol);
+                        self.queue_chain(&p, out);
+                    }
+                }
+            }
+        }
+        let _ = out.rpc.send(ToRpc::Holdings);
+        self.persist(out);
+    }
+
+    /// Mints aiden-live really bought (a non-dry record with a fill or a buy signature) in trades.jsonl or open positions.
+    fn mints_bought_live(&self) -> std::collections::HashSet<String> {
+        let mut s: std::collections::HashSet<String> = self.positions.iter()
+            .filter(|p| !p.dry && (p.fill.is_some() || p.buy.is_some())).map(|p| p.mint.clone()).collect();
+        if let Ok(text) = std::fs::read_to_string(&self.paths.trades) {
+            for l in text.lines() {
+                if let Ok(v) = serde_json::from_str::<Value>(l) {
+                    let real = !v["dry"].as_bool().unwrap_or(true);
+                    let bought = !v["fill"].is_null() || !v["buy"]["signature"].is_null();
+                    if real && bought {
+                        if let Some(m) = v["mint"].as_str() {
+                            s.insert(m.to_string());
+                        }
+                    }
+                }
+            }
+        }
+        s
+    }
+
+    fn on_holdings(&mut self, holdings: Vec<Holding>, out: &Out) {
+        let mut held: FxHashMap<String, Holding> = holdings.into_iter().filter(|h| h.amount > 0).map(|h| (h.mint.clone(), h)).collect();
+        let ids: Vec<String> = self.positions.iter().filter(|p| p.open() && !p.dry).map(|p| p.id.clone()).collect();
+        for id in ids {
+            let mint = self.pos(&id).unwrap().mint.clone();
+            match held.remove(&mint) {
+                None => {
+                    let state = if self.pos(&id).unwrap().state == "buying" { "failed" } else { "closed" };
+                    self.close(&id, state, Some("not in the wallet at the restart".into()), out);
+                }
+                Some(h) => {
+                    let p = self.pos(&id).unwrap();
+                    p.state = "held".into();
+                    p.tokens = Some(h.amount);
+                    p.account = Some(h.account);
+                    p.token_program = Some(h.program);
+                    p.sell_request = Some("restart".into());
+                    p.sending = false;
+                    let name = p.name.clone().unwrap_or_else(|| mint[..8].to_string());
+                    self.log(format!("RESTART: {name} was held: selling it"));
+                }
+            }
+        }
+        let bought = self.mints_bought_live();
+        for (mint, h) in held {
+            if self.foreign.is_some() {
+                self.log(format!("{}… in the wallet left alone: the wallet isn't aiden-live's alone", &mint[..8]));
+                continue;
+            }
+            if !bought.contains(&mint) {
+                // never bought by aiden-live: an airdrop / spam transfer. Leave it alone, no position, no alert.
+                self.log(format!("IGNORED {}…: {} tokens in the wallet that aiden-live never bought (airdrop/transfer)", &mint[..8], h.amount));
+                continue;
+            }
+            let id = new_id();
+            self.positions.push(Position {
+                id: id.clone(), mint: mint.clone(), state: "held".into(), tokens: Some(h.amount), account: Some(h.account),
+                token_program: Some(h.program), opened_at: now(), leftover: Some("in the wallet at the start".into()),
+                sell_request: Some("leftover".into()), model: self.settings.model.clone(), rule: self.settings.rule.clone(), ..Default::default()
+            });
+            self.log(format!("LEFTOVER {}…: {} tokens in the wallet: selling", &mint[..8], h.amount));
+            let _ = out.rpc.send(ToRpc::Curve(mint));
+        }
+        self.persist(out);
+    }
+
+    // ---- the clock ----------------------------------------------------------------------------------------------
+
+    /// Every few ms from the hot loop: control files, time exits, retries, statuses, state, pruning.
+    pub fn tick(&mut self, out: &Out) {
+        if self.last_files.elapsed() >= Duration::from_millis(500) {
+            self.last_files = Instant::now();
+            let k = self.paths.kill.exists();
+            if k != self.kill {
+                self.kill = k;
+                self.log(if k { "KILL file found: no new buys (held positions keep selling)" } else { "KILL file removed" });
+            }
+            let p = std::fs::read_to_string(&self.paths.pause).ok().map(|s| if s.trim().is_empty() { "PAUSED file".to_string() } else { s.trim().to_string() });
+            if p != self.paused {
+                self.log(match &p { Some(r) => format!("buys PAUSED: {r}"), None => "buys resumed (PAUSED file removed)".into() });
+                if p.is_none() {
+                    self.foreign = None;
+                }
+                self.paused = p;
+            }
+            if self.paths.reload.exists() {
+                self.reload(out);
+            }
+            self.control_requests(out);
+            match cfg::read_session(&self.paths, &self.wallet_b58, &self.settings) {
+                Ok(s) => {
+                    let over = s.hours > 0.0 && now() > s.started + s.hours * 3600.0;
+                    if over {
+                        if self.session.is_some() {
+                            self.log("session time is up: buying stops");
+                        }
+                        self.session = None;
+                        self.session_err = "session time is up".into();
+                    } else {
+                        if self.session.is_none() {
+                            self.log(format!("SESSION started (fingerprint {})", self.fingerprint));
+                        }
+                        self.session = Some(s);
+                    }
+                }
+                Err(e) => {
+                    if self.session.is_some() {
+                        self.log(format!("session ended: {e}"));
+                    }
+                    self.session = None;
+                    self.session_err = e;
+                }
+            }
+        }
+        let due: Vec<(String, String, f64)> = self.positions.iter().filter_map(|p| self.exit_due(p).map(|(w, x)| (p.id.clone(), w, x))).collect();
+        for (id, why, x) in due {
+            self.send_sale(&id, &why, x, out);
+        }
+        let ready: Vec<String> = {
+            let t = Instant::now();
+            let (now_, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.retries).into_iter().partition(|(at, _)| *at <= t);
+            self.retries = later;
+            now_.into_iter().map(|(_, id)| id).collect()
+        };
+        for id in ready {
+            if self.pos(&id).is_some_and(|p| p.state == "selling" && !p.sending) {
+                self.retry_sale(&id, out);
+            }
+        }
+        // waiting sales (live, not sendable before): try again
+        if self.last_prune.elapsed() >= Duration::from_secs(1) {
+            let waiting: Vec<(String, String)> = self.positions.iter().filter(|p| p.state == "held" && !p.dry && p.sell_request.is_some())
+                .map(|p| (p.id.clone(), p.sell_request.clone().unwrap())).collect();
+            for (id, r) in waiting {
+                self.send_sale(&id, &r, f64::NAN, out);
+            }
+            self.last_prune = Instant::now();
+            let clock = self.clock;
+            let held: Vec<String> = self.positions.iter().filter(|p| p.open()).map(|p| p.mint.clone()).collect();
+            self.coins.retain(|m, c| c.t0 >= clock - 900 || held.contains(&b58(m)));
+        }
+        if !self.sent.is_empty() && !self.following && self.last_follow.elapsed() >= Duration::from_millis(self.opts.status_every_ms) {
+            self.following = true;
+            self.last_follow = Instant::now();
+            let _ = out.rpc.send(ToRpc::Statuses(self.sent.keys().take(256).cloned().collect()));
+        }
+        if self.last_state.elapsed() >= Duration::from_secs(2) {
+            self.last_state = Instant::now();
+            let st = self.state(out);
+            let _ = out.writer.send(ToWriter::State(st));
+        }
+    }
+
+    /// livectl.sh's requests: CONTROL_DIR/*.json, {"action": "sell" | "sell_all", "mint": .., "any_price": bool,
+    /// "at": .., "by": ..}. Each is logged (CONTROL_LOG) with its outcome, then deleted.
+    fn control_requests(&mut self, out: &Out) {
+        let Ok(rd) = std::fs::read_dir(&self.paths.control) else { return };
+        let mut files: Vec<std::path::PathBuf> = rd.filter_map(|e| e.ok().map(|e| e.path())).filter(|p| p.extension().is_some_and(|x| x == "json")).collect();
+        files.sort();
+        for f in files {
+            let req: Value = std::fs::read_to_string(&f).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(json!({}));
+            let _ = std::fs::remove_file(&f);
+            let action = req["action"].as_str().unwrap_or("").to_string();
+            let any = req["any_price"].as_bool().unwrap_or(false);
+            let outcome = match action.as_str() {
+                "sell" | "sell_all" => {
+                    let mint = req["mint"].as_str().unwrap_or("").to_string();
+                    let ids: Vec<String> = self.positions.iter()
+                        .filter(|p| p.open() && (action == "sell_all" || p.mint == mint || p.id == mint))
+                        .map(|p| p.id.clone()).collect();
+                    let mut n = 0;
+                    let mut waiting = 0;
+                    for id in &ids {
+                        let p = self.pos(id).unwrap();
+                        p.any_price |= any;
+                        let reason = if any { "manual (any price)" } else { "manual" };
+                        match p.state.as_str() {
+                            "held" => {
+                                p.sell_request = Some(reason.into());
+                                n += 1;
+                                self.send_sale(id, reason, f64::NAN, out);
+                            }
+                            // already selling: its retries now use the new price limit
+                            "selling" | "jupiter" => n += 1,
+                            _ => {
+                                p.sell_request = Some(reason.into());
+                                waiting += 1;
+                            }
+                        }
+                    }
+                    if ids.is_empty() { format!("no open position for {}", if action == "sell_all" { "sell-all" } else { &mint }) }
+                    else { format!("selling {n} position(s){}{}", if any { " at any price" } else { " at the configured slippage" },
+                                   if waiting > 0 { format!("; {waiting} still buying: sold once filled") } else { String::new() }) }
+                }
+                other => format!("unknown action {other:?}"),
+            };
+            self.log(format!("MANUAL {action}{}: {outcome}", req["mint"].as_str().map(|m| format!(" {m}")).unwrap_or_default()));
+            let _ = out.writer.send(ToWriter::Control(json!({"at": now(), "by": "engine", "request": req, "outcome": outcome})));
+        }
+    }
+
+    /// The RELOAD file: re-read .env and apply it, only while nothing is held (else it waits). LIVE_SEND, the RPC /
+    /// Sender URLs, the Helius key, the wallet and the paths only change on a restart.
+    fn reload(&mut self, out: &Out) {
+        if self.positions.iter().any(|p| p.open() && !p.probe) {
+            if !self.reload_waiting {
+                self.reload_waiting = true;
+                self.log("RELOAD requested: waits until nothing is held");
+            }
+            return;
+        }
+        self.reload_waiting = false;
+        let _ = std::fs::remove_file(&self.paths.reload);
+        match cfg::load(&self.paths.env) {
+            Ok(c) => {
+                let mut restart = Vec::new();
+                if c.opts.live_send != self.opts.live_send {
+                    restart.push("LIVE_SEND");
+                }
+                if c.opts.rpc_url != self.opts.rpc_url || c.opts.sender_url != self.opts.sender_url || c.helius.is_some() != self.helius {
+                    restart.push("RPC_URL / SENDER_URL / HELIUS_API_KEY");
+                }
+                if c.paths.key != self.paths.key || c.paths.pubkey_expected != self.wallet_b58 {
+                    restart.push("WALLET_KEY_FILE / WALLET_PUBKEY_EXPECTED");
+                }
+                if (c.settings.model == "f1") != self.is_f1() {
+                    self.log(format!("RELOAD refused (settings kept): LIVE_MODEL {} -> {} needs a restart (pm2 restart aiden-live, nothing held): \
+                                      the F1 fast inputs need 6 h of feed history read at start", self.settings.model, c.settings.model));
+                    return;
+                }
+                let mut opts = c.opts.clone();
+                opts.live_send = self.opts.live_send;
+                opts.rpc_url = self.opts.rpc_url.clone();
+                opts.sender_url = self.opts.sender_url.clone();
+                opts.blockhash_every_ms = self.opts.blockhash_every_ms;
+                opts.balance_every_ms = self.opts.balance_every_ms;
+                opts.status_every_ms = self.opts.status_every_ms;
+                if let Err(e) = cfg::check_tips(&c.settings, &opts) {
+                    self.log(&format!("RELOAD refused (settings kept): {e}"));
+                    return;
+                }
+                self.settings = c.settings.clone();
+                self.opts = opts;
+                self.fingerprint = self.settings.fingerprint();
+                self.log(format!("RELOAD applied: settings fingerprint now {}{}\n{}", self.fingerprint,
+                                 if restart.is_empty() { String::new() } else { format!(" ({} change only on a restart)", restart.join(", ")) },
+                                 cfg::describe(&c)));
+            }
+            Err(e) => self.log(format!("RELOAD refused, settings unchanged: {e:#}")),
+        }
+        let _ = out;
+    }
+
+    /// An open position for status: entry, the price now, the move, the P&L if sold now (fees included), its age.
+    fn open_view(&self, p: &Position) -> Value {
+        let c = crate::events::from_b58(&p.mint).and_then(|m| self.coins.get(&m));
+        let now_price = c.map(|c| c.curve.price());
+        let cost = p.fill.as_ref().map(|f| f.cost_sol);
+        let value = c.zip(p.tokens).map(|(c, t)| pump::sell_quote(&c.curve, t, 0).sol_out_net as f64 / 1e9);
+        let fees = (p.tx_costs + self.settings.tx_lamports(self.settings.sell_tip_lamports)) as f64 / 1e9;
+        let pnl = value.zip(cost).map(|(v, c)| v - c - fees);
+        json!({"id": p.id, "mint": p.mint, "name": p.name, "state": p.state, "dry": p.dry, "probe": p.probe, "tokens": p.tokens,
+               "entry_price": p.entry_price, "now_price": now_price, "move": now_price.zip(p.entry_price).map(|(n, e)| n / e - 1.0),
+               "cost_sol": cost, "pnl_if_sold_now_sol": pnl, "age_s": (self.clock - p.t0).max(0), "t0": p.t0,
+               "sell_attempts": p.sell_attempts, "last_error": p.last_error, "sale_reason": p.sale.as_ref().and_then(|s| s.reason.clone())})
+    }
+
+    pub fn state(&self, out: &Out) -> Value {
+        let armed = self.armed(out);
+        let today = (now() / 86400.0).floor();
+        let day = |dry: bool| {
+            let v: Vec<f64> = self.closed.iter().filter(|c| c.2 == dry && (c.0 / 86400.0).floor() == today).map(|c| c.1).collect();
+            json!({"trades": v.len(), "wins": v.iter().filter(|x| **x > 0.0).count(), "net_sol": v.iter().sum::<f64>()})
+        };
+        let sum = |dry: bool| {
+            let v: Vec<f64> = self.closed.iter().filter(|c| c.2 == dry).map(|c| c.1).collect();
+            json!({"trades": v.len(), "wins": v.iter().filter(|x| **x > 0.0).count(), "net_sol": v.iter().sum::<f64>()})
+        };
+        let rug = {
+            let w = self.settings.rug_memory_min as i64 * 60;
+            let (rugs, keys) = self.rug.blocked_now(self.clock, w.max(1));
+            json!({"min": self.settings.rug_memory_min, "rugs_in_window": rugs, "names_blocked_now": keys,
+                   "rugs_seen": self.rug.rugs_total, "launches_followed": self.rug.tracked(), "late_trades": self.rug.late_trades,
+                   "skipped": self.stats.skipped.get("rug memory").copied().unwrap_or(0),
+                   "recent": self.rug.recent(5).map(|r| json!({"name": r.name, "symbol": r.symbol, "mint": b58(&r.mint), "ret": r.ret,
+                                                                "ago_s": self.clock as f64 - (r.vis - 2.0)})).collect::<Vec<_>>()})
+        };
+        json!({
+            "updated": now(), "mode": if armed.is_ok() { "LIVE" } else { "DRY RUN" }, "not_armed_because": armed.err(),
+            "wallet": self.wallet_b58, "balance_sol": self.balance.map(|b| b as f64 / 1e9),
+            "phrase": cfg::phrase(&self.wallet_b58), "fingerprint": self.fingerprint, "settings": self.settings, "options": {
+                "live_send": self.opts.live_send, "rpc_max_rps": self.opts.rpc_max_rps, "sim_per_sec": self.opts.sim_per_sec,
+                "probes": self.opts.probes, "helius_key": self.helius, "jup_sell": self.opts.jup_sell},
+            "session": self.session.as_ref().map(|s| json!({"started": s.started, "hours": s.hours})), "session_error": self.session_err,
+            "kill": self.kill, "paused": self.paused, "dry_paused": self.dry_paused, "foreign": self.foreign,
+            "model_day": if self.is_f1() { self.f1.as_ref().map_or(String::new(), |m| m.model_day.clone()) } else { self.model_day.clone() },
+            "cutoff": if self.is_f1() { self.f1.as_ref().map_or(f64::NAN, |m| m.cut(&self.settings.rule)) } else { self.q99[self.settings.model_index().unwrap()] },
+            "f1": if self.is_f1() {
+                match &self.f1 {
+                    Some(m) => json!({"loaded": true, "model_day": m.model_day, "trading_day": m.trading_day, "cutoff_q98": m.cutoff,
+                                      "cutoff_q99": m.cutoff_q99, "inputs": m.n_features, "train_rows": m.train_rows, "sha256": m.sha256,
+                                      "dir": self.paths.f1_models, "fast_launches_followed": self.rug.fast.as_ref().map_or(0, |f| f.creates)}),
+                    None => json!({"loaded": false, "dir": self.paths.f1_models}),
+                }
+            } else { Value::Null },
+            "open": self.positions.iter().filter(|p| p.open()).map(|p| self.open_view(p)).collect::<Vec<_>>(),
+            "weather": {"pause_on": self.settings.weather_pause, "theta": self.settings.theta_override().unwrap_or(self.meta_theta),
+                        "theta_from": if self.settings.theta_override().is_some() { "WEATHER_THETA" } else { "models/meta.json" },
+                        "crash30": if self.weather.0.is_finite() { json!(self.weather.0) } else { Value::Null }, "n": self.weather.1,
+                        "paused_now": self.weather.2, "paused_by_models_theta": self.weather.3},
+            "today_live": day(false), "today_dry": day(true), "errors": self.errors,
+            "live": sum(false), "dry": sum(true), "session_net_live": self.session_net(false), "session_net_dry": self.session_net(true),
+            "chain_pending": self.chain_wait.len(),
+            "rug_memory": rug,
+            "stats": self.stats,
+            "latency_us": {"decision_line_to_signed": {"p50": pct(&self.lat_build, 0.5), "p90": pct(&self.lat_build, 0.9), "p99": pct(&self.lat_build, 0.99), "max": pct(&self.lat_build, 1.0), "n": self.lat_build.len()},
+                           "on_decision_to_signed": {"p50": pct(&self.lat_sign, 0.5), "p99": pct(&self.lat_sign, 0.99), "max": pct(&self.lat_sign, 1.0)}},
+            "coins_followed": self.coins.len(), "max_slot": self.max_slot, "chain_clock": self.clock,
+            "blockhash_known": self.chain.is_some(),
+            "log": self.lines.iter().rev().take(60).rev().collect::<Vec<_>>(),
+        })
+    }
+}
+
+fn add_sigs(p: &mut Position, sigs: &[String]) {
+    for s in sigs {
+        if !p.sigs.iter().any(|x| &x.0 == s) {
+            p.sigs.push((s.clone(), "sell".into()));
+        }
+    }
+}
+
+/// The chain's P&L on a closed position. Complete: every signature resolved, and at least one found when the
+/// position was filled (a filled position can't have moved no SOL). Then net_sol / ret come from the chain.
+pub fn apply_chain(p: &mut Position, net_lamports: i64, total: u32, found: u32, complete: bool) {
+    let net = net_lamports as f64 / 1e9;
+    let complete = complete && (found > 0 || p.fill.is_none());
+    if p.net_sol_est.is_none() {
+        p.net_sol_est = p.net_sol;
+    }
+    p.chain_net_sol = Some(net);
+    p.chain_sigs = Some(total);
+    p.chain_sigs_found = Some(found);
+    p.chain_complete = Some(complete);
+    if complete {
+        p.net_sol = Some(net);
+        p.ret = (p.size_sol > 0.0).then(|| net / p.size_sol);
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn buy_ixs(s: &Settings, a: &Addresses, vault: &Pubkey, fee: &Pubkey, buyback: &Pubkey, spend: u64, q: &pump::BuyQuote, tip: &Pubkey,
+           idempotent: bool) -> Vec<Ix> {
+    vec![
+        pump::compute_limit(s.cu_limit),
+        pump::compute_price(s.cu_price_micro_lamports),
+        pump::create_ata(a, idempotent),
+        pump::buy_exact_sol_in(a, vault, fee, buyback, spend, q),
+        pump::transfer(&a.user, tip, s.buy_tip_lamports),
+    ]
+}
+
+#[allow(clippy::too_many_arguments)]
+fn sale_ixs(s: &Settings, a: &Addresses, vault: &Pubkey, fee: &Pubkey, buyback: &Pubkey, tokens: u64, min_sol: u64, tip: &Pubkey) -> Vec<Ix> {
+    vec![
+        pump::compute_limit(s.cu_limit),
+        pump::compute_price(s.cu_price_micro_lamports),
+        pump::sell(a, vault, fee, buyback, tokens, min_sol),
+        pump::close_account(a),
+        pump::transfer(&a.user, tip, s.sell_tip_lamports),
+    ]
+}
+
+fn write_file(path: &std::path::Path, text: &str) {
+    if let Some(d) = path.parent() {
+        let _ = std::fs::create_dir_all(d);
+    }
+    let _ = std::fs::write(path, format!("{text}\n"));
+}
+
+/// The `Custom` code in an error string, if any.
+pub fn custom_code(s: &str) -> Option<u64> {
+    let i = s.find("\"Custom\":")? + 9;
+    let rest = s[i..].trim_start();
+    let end = rest.find(|c: char| !c.is_ascii_digit()).unwrap_or(rest.len());
+    rest[..end].parse().ok()
+}
+
+/// A simulation's outcome: (class, verdict). Verdicts: `pass` (the accounts and their order worked up to the
+/// expected point), `info` (a market outcome, not a layout one: slippage, curve complete, a hedge that can't land),
+/// `fail` (accounts or ordering wrong: a layout error to fix).
+pub fn classify(kind: &str, role: &str, r: &SimResult) -> (String, &'static str) {
+    let has = |s: &str| r.logs.iter().any(|l| l.contains(s));
+    let Some(e) = &r.err else { return ("ok: would succeed".into(), "pass") };
+    if let Some(s) = e.as_str() {
+        return match s {
+            "AccountNotFound" | "InsufficientFundsForFee" | "InsufficientFundsForRent" if role.starts_with("own") => {
+                (format!("unfunded wallet: {s} (expected: the fee payer has no SOL yet)"), "pass")
+            }
+            _ => (format!("{s}"), if role.starts_with("own") { "info" } else { "info" }),
+        };
+    }
+    let Some(arr) = e.get("InstructionError").and_then(|x| x.as_array()) else { return (e.to_string(), "fail") };
+    let i = arr.first().and_then(|x| x.as_u64()).unwrap_or(99);
+    let x = arr.get(1).cloned().unwrap_or(Value::Null);
+    let custom = x.get("Custom").and_then(|c| c.as_u64());
+    let what = custom.map_or_else(|| x.to_string(), |c| format!("Custom {c}"));
+    let pump_ix = if kind == "buy" { 3 } else { 2 };
+    let tip_ix = 4;
+    let funds = has("insufficient lamports") || x.as_str() == Some("InsufficientFunds") || (custom == Some(1) && (i == pump_ix || i == tip_ix));
+    if funds && (i == pump_ix || i == tip_ix || i == 2) {
+        return (format!("insufficient funds at instruction {i} (expected point: accounts OK)"), "pass");
+    }
+    if i == pump_ix {
+        return match custom {
+            Some(6042) => ("6042 BuySlippageBelowMinTokensOut (market moved; layout OK)".into(), "info"),
+            Some(6003) => ("6003 TooLittleSolReceived (market moved; layout OK)".into(), "info"),
+            Some(6005) => ("6005 BondingCurveComplete (layout OK)".into(), "info"),
+            Some(6023) => ("6023 NotEnoughTokensToSell (stand-in holder's balance; layout OK)".into(), "info"),
+            Some(2006) if role.contains("hedge") => ("2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched)".into(), "pass"),
+            // the creator vault moved to the sharing config after the decision: the hedge (built for exactly this)
+            // pays the new vault; its own simulation shows whether its accounts pass. A layout bug would fail both.
+            Some(2006) if kind == "buy" && r.logs.iter().any(|l| l.contains("caused by account: creator_vault")) =>
+                ("2006 creator_vault moved (creator switched to the sharing config): the hedge covers it".into(), "info"),
+            Some(2006) => ("2006 ConstraintSeeds: PDA mismatch".into(), "fail"),
+            Some(3012) if role.starts_with("shadow-sell") && has("caused by account: associated_user") =>
+                ("3012 the stand-in holder keeps its tokens outside its canonical token account (not our layout)".into(), "info"),
+            Some(c) if (2000..4000).contains(&c) => (format!("Anchor account error {c} at the trade (layout)"), "fail"),
+            Some(c) => (format!("pump.fun error {c}"), "info"),
+            None => (format!("{what} at the trade"), "fail"),
+        };
+    }
+    if kind == "buy" && i == 2 && role.contains("hedge") {
+        return (format!("hedge's token account create failed ({what}: exists already, as designed)"), "pass");
+    }
+    if kind == "sell" && i == 3 {
+        return (format!("CloseAccount failed ({what})"), if has("Non-native account can only be closed if its balance is zero") { "info" } else { "fail" });
+    }
+    (format!("{what} at instruction {i}"), "fail")
+}
+
+#[cfg(test)]
+mod chain_tests {
+    use super::*;
+
+    fn filled() -> Position {
+        Position {
+            id: "x".into(), size_sol: 0.05, net_sol: Some(-0.0004), ret: Some(-0.008),
+            buy: Some(Buy { signature: "B1".into(), signatures: vec!["B1".into(), "B2".into()], ..Default::default() }),
+            fill: Some(Fill { signature: Some("B1".into()), ..Default::default() }),
+            sale: Some(Sale { signature: Some("S2".into()), ..Default::default() }),
+            sigs: vec![("B1".into(), "buy".into()), ("B2".into(), "buy".into()), ("S1".into(), "sell".into()), ("S2".into(), "sell".into())],
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn every_signature_once() {
+        let mut p = filled();
+        add_sigs(&mut p, &["J1".to_string(), "S2".to_string()]);
+        assert_eq!(Trader::position_sigs(&p), vec!["B1", "B2", "S1", "S2", "J1"]);
+    }
+
+    #[test]
+    fn chain_replaces_the_estimate_when_complete() {
+        let mut p = filled();
+        apply_chain(&mut p, -1_050_000, 4, 3, true);
+        assert_eq!(p.net_sol_est, Some(-0.0004));
+        assert_eq!(p.chain_net_sol, Some(-0.00105));
+        assert_eq!(p.net_sol, Some(-0.00105));
+        assert!((p.ret.unwrap() - -0.021).abs() < 1e-12);
+        assert_eq!((p.chain_sigs, p.chain_sigs_found, p.chain_complete), (Some(4), Some(3), Some(true)));
+    }
+
+    #[test]
+    fn incomplete_keeps_the_estimate() {
+        let mut p = filled();
+        apply_chain(&mut p, -50_000_000, 4, 1, false);
+        assert_eq!((p.net_sol, p.chain_complete), (Some(-0.0004), Some(false)));
+        // a filled position with no transaction found can't be right
+        let mut q = filled();
+        apply_chain(&mut q, 0, 4, 0, true);
+        assert_eq!((q.net_sol, q.chain_complete), (Some(-0.0004), Some(false)));
+        // a failed buy that never landed: 0 is the truth
+        let mut f = Position { id: "f".into(), size_sol: 0.05, net_sol: Some(-0.0), ..Default::default() };
+        apply_chain(&mut f, 0, 2, 0, true);
+        assert_eq!((f.net_sol, f.chain_complete), (Some(0.0), Some(true)));
+    }
+}

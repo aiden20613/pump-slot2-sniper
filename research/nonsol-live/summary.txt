@@ -1,0 +1,108 @@
+NON-SOL launches under the CURRENT LIVE RULE (F1 = fp 81 + 16 fast rug-memory inputs, nightly retrain, yesterday's q98,
+entry end of slot 2, +30/-20/120 s)  --  PAPER RESEARCH ONLY, nothing live was changed.   2026-11-25
+Data: pump-feed relay-HH recordings 2026-10-09..11-24 (+11-25 relay-00 to 00:10) only; our own engine (copy of the
+current src + --scope); no skadoosh data/code.  Full tables: summary_tables.txt, grid.csv (seed mean + min/max),
+grid_runs.csv (per seed), qgroup.csv, picks.parquet (every pick, every option, every seed).
+
+P&L conventions: %/buy = mean engine ret at 0.1 SOL (includes the 0.0006 fixed cost). SOL/day at 0.05 = sum of
+0.05*(ret+0.006) - 0.0006 - 0.00006 per buy (skill formula + 0.00006 live extra; break-even ret ~ +0.72%).
+At 0.1 = 0.1*ret. Swap scenarios at 0.05: 0 (swap inside the tx); -0.0005 SOL per trade; 0.5% per leg.
+Main results BUY only "established" quotes (quote mint had >= 1,000 non-SOL launches on earlier days); training uses all.
+Mean of seeds 11/22/33/44 (min..max over seeds). DD = max drawdown at 0.05 SOL a buy.
+
+== HEADLINE (ALL = 10-30..11-24, 26 trading days) ==
+option                         buys/d  %/buy               SOL/d@0.05 (seeds)        @0.1    +0.0005/tr  0.5%/leg   maxDD@0.05 (worst)  worst day  crash
+A live-as-is, q98 of NS est.    129   -0.24 (-0.47..-0.07)  -0.062 (-0.077..-0.051)  -0.031  -0.127     -0.127     -1.92 (-2.26)       -0.326     0.7%
+A live-as-is, SOL cutoff (*)     23   -0.57 (-0.96..-0.16)  -0.015 (-0.019..-0.010)  -0.013  -0.027     -0.027     -0.53 (-0.55)       -0.112     1.0%
+B non-SOL trained, q98          121   +0.98 (+0.92..+1.04)  +0.016 (+0.012..+0.019)  +0.119  -0.044     -0.045     -0.93 (-0.98)       -0.303     1.4%
+C pooled, q98                   122   +1.09 (+0.87..+1.31)  +0.023 (+0.009..+0.037)  +0.133  -0.038     -0.038     -0.70 (-0.72)       -0.231     1.1%
+B q99 (top 1%)                   61   +1.57 (+1.17..+1.92)  +0.026 (+0.014..+0.036)  +0.096  -0.005     -0.005     -0.55 (-0.72)       -0.220     1.9%
+C q99 (top 1%)                   62   +1.32 (+1.04..+1.78)  +0.018 (+0.010..+0.033)  +0.081  -0.012     -0.013     -0.38 (-0.44)       -0.117     1.3%
+SOL F1 q98 (live bot, SOL)      313   +4.61 (+4.37..+4.71)  +0.609 (+0.573..+0.621)  +1.443  (no swap)              -0.65 (-0.92)       -0.229    13.8%
+SOL F1 q99                      166   +7.07 (+6.94..+7.37)  +0.529 (+0.514..+0.547)  +1.177                         -0.51 (-0.57)       -0.087    16.3%
+leak control (y shuffled within day, seed 22): A -8.5%/buy -0.61 SOL/d, B -7.4% -0.54, C -8.3% -0.60  -> all lose (PASS)
+blind buy every established non-SOL launch: -6.2%/buy.
+(*) literally what the live bot would do if it accepted non-SOL coins: SOL-trained F1 + the SOL cutoff.
+NOT TRADABLE (pitfall reproduced): B q98 incl. non-established quotes +17.2%/buy, +2.1 SOL/day; ~52% of its P&L from
+curve-completed exits on one-off memecoin quotes -> excluded from all main numbers.
+
+== BY PERIOD (mean of 4 seeds; SOL/day @0.05, swap 0; DD @0.05) ==
+period   A(NS cut)        A(SOL cut)       B q98            C q98            B q99            C q99            SOL F1 q98
+VAL      +0.79% +0.005    +1.04% +0.005    +1.34% +0.043    +1.22% +0.034    +1.68% +0.034    +1.46% +0.028    +3.90% +0.537
+  DD     -0.48            -0.17            -0.40            -0.32            -0.30            -0.34            -0.60
+TEST     -0.98% -0.114    -3.14% -0.041    +1.53% +0.048    +1.50% +0.047    +2.58% +0.056    +1.96% +0.036    +5.77% +0.734
+  DD     -0.94            -0.33            -0.49            -0.45            -0.37            -0.29            -0.37
+11-17    +0.02% -0.022    -1.06% -0.024    +0.55% -0.006    +1.82% +0.034    +0.06% -0.006    +2.23% +0.028    +7.79% +0.953
+11-18    -4.09% -0.309    -9.35% -0.095    +0.48% -0.037    -0.83% -0.200    +0.22% -0.034    -0.52% -0.074    +0.83% +0.007
+11-19    -0.90% -0.182    +5.25% +0.107    -1.77% -0.143    +2.02% +0.082    -0.72% -0.043    +3.39% +0.086    +5.38% +1.203
+11-20    -0.19% -0.091    -0.38% -0.021    -0.83% -0.073    -0.06% -0.038    +1.32% +0.012    -0.66% -0.032    +7.58% +1.448
+11-21    -4.03% -0.078    (0 buys)         -3.22% -0.137    -0.71% -0.031    -6.72% -0.132    +1.04% +0.001    +6.14% +0.357
+11-22    +0.40% -0.005    -9.24% -0.012    +0.77% -0.003    +4.54% +0.110    +6.78% +0.063    +0.16% -0.007    +8.50% +0.524
+11-23    +0.51% -0.009    -1.10% -0.022    +0.65% -0.006    -0.74% -0.059    +1.14% +0.006    -2.54% -0.067    +0.06% -0.120
+11-24    -0.75% -0.062    -2.91% -0.044    +0.72% +0.004    +0.16% -0.024    +2.16% +0.031    -0.26% -0.020    +1.75% +0.216
+RECENT 11-17..24: B q98 -0.27%/buy -0.050 SOL/d DD -0.59; C q98 +0.41% -0.016 DD -0.41; B q99 +0.23% -0.013; C q99 +0.29% -0.011;
+                  SOL F1 q98 +4.48% +0.573 DD -0.55.  Buys/day: A 105 / A(SOL cut) 22 / B 100 / C 101 / B99 52 / C99 49 / SOL 306.
+11-23 (SOL crash day): SOL F1 q98 -0.12 SOL/day (crash 19%); non-SOL variants -0.07..+0.006 SOL/day, crash share 0.6-2.2%.
+Crash share of non-SOL picks 0.3-2.7% vs SOL F1 11-21%. Curve-completed exits: 0-1.5% of non-SOL buys (SOL 0.2-0.9%);
+their P&L share is ~13-18% of B/C's small positive total on TEST/ALL (0 for A, C q99).
+
+== PER QUOTE GROUP (B q98, mean of seeds, ALL: buys/day, %/buy, SOL/day@0.05, DD) ==
+other 34.6/d +1.18% +0.008 DD -0.38 | TTWO 21.6/d +1.26% +0.006 DD -0.39 | PUMP 20.0/d +0.02% -0.007 DD -0.35 |
+xStocks 17.7/d +2.40% +0.015 DD -0.16 | SPCX 11.6/d -0.23% -0.006 DD -0.33 | memecoin-quote(established) 9.2/d +1.61% +0.004 |
+USDC 6.2/d -0.62% -0.004 DD -0.31.
+- xStocks (Xs... tokenized stocks) are the only group above the 0.05-SOL break-even (+0.72%/buy) in VAL, TEST and RECENT
+  for both B and C (B: +4.9/+1.3/+1.0%, C: +4.2/+1.9/+2.3%); 'other' does so only under C.
+- TTWO: strong VAL (few buys, +12.9%), +1.7% TEST, negative RECENT (-0.35%; A -2.5%) when it became the biggest group (~40/day).
+- PUMP and SPCX: ~0 or negative in every period; SPCX has the highest non-SOL crash share (2-6%).
+- USDC small and negative recently (-11%/buy RECENT with 10% crashes on few buys).
+- Under A (live-as-is) every group but "other" loses over ALL.
+C q98 ALL: other +1.25%, TTWO +0.71%, PUMP -0.67%, xStocks +2.60%, memecoin-quote +2.17%, SPCX +0.27%, USDC +1.83%.
+
+== VERDICT ==
+- The live rule as-is (A) does NOT work on non-SOL coins: -0.24%/buy at the non-SOL q98, -0.57%/buy with the SOL cutoff
+  (only ~23 buys/day pass it); it loses on TEST and RECENT for all 4 seeds.
+- A non-SOL-trained (B) or pooled (C) F1 has a small gross edge (+1.0..+1.1%/buy at q98, +1.3..+1.6% at q99), all of it
+  in VAL/TEST; RECENT 11-17..11-24 is ~0 to negative for every seed-mean. At 0.05 SOL it is +0.016..+0.026 SOL/day with
+  swap cost 0, and negative with a 0.0005 SOL fixed swap cost per trade or 0.5% per leg. Max DD -0.4..-0.9 SOL at 0.05,
+  i.e. 15-60x the daily profit. The SOL F1 on the same days: +0.61 SOL/day, DD -0.65.
+- Best variant by VAL SOL/day: B (C is tied on VAL profit/DD and better on DD over ALL). Top 1% (q99) halves DD and buys,
+  same or better SOL/day. Recommendation: do not add non-SOL coins to the live bot; if anything, only a separate xStocks-only
+  paper test with in-tx swaps.
+
+== VALIDATION ==
+1. Engine copy (research/nonsol-live/engine = current src + ported --scope / quote decoding / SOL-eq conversion):
+   default scope replay of 2026-11-22 from pipeline/states/state-2026-11-21.bin: launches.jsonl byte-identical to the live
+   binary target/release/aiden-paper (33,812,220 bytes, same sha256), and all 120 columns of pipeline/launches/2026-11-22.parquet
+   equal (12,576 rows, same order).  (val/validation_1122.txt)
+2. --scope all vs live, all 864,275 SOL launches 10-09..11-24: slot-0/1 inputs 100.000% equal, outcomes (ret, why, secs, gap,
+   hole, n_trades) 100.000% equal. History inputs differ because history is shared with non-SOL launches: only 0.30% of SOL
+   rows have all 65 history inputs equal; median input equal on 72.7% of rows (shp/csh/tpl counts 5-45%, cp/th 51-95%,
+   w_* 64-99%, k_* 46-88%). Shared-memory FAST: counts n10..n60 equal 70-83%, rug inputs 92-99%. (val/hist_diff_all_days.txt)
+3. Hand checks from raw relay events (own Python decoder: CreateEvent vq0, TradeEvent quote tails, chain order, +30/-20/120 s):
+   TTWO JBUxVTHq...pump 11-18: hand +0.369733 take profit at +2 s (fee 195 bps, vq0 14,963,387) = engine +0.369733 MATCH;
+   TTWO GSR9ZVR7...pump 11-22: +0.373083 take profit = engine; PUMP-quoted 9e3QzXjr...pump 11-22: -0.232286 stop loss = engine.
+4. Training harness = live learner: seed 1, LAST 11-24 -> same 846,082 train / 16,854 cutoff rows as models-live/f1.json;
+   cutoff 0.004407954417998641 vs live 0.004407954417999801, scores vs the installed f1.txt max diff 3.5e-14 (float noise).
+5. Leak gate: shuffled-label controls lose -7.4..-8.5%/buy (worse than blind -6.2%).
+
+== DEVIATIONS FROM THE LIVE RULE ==
+- Research seeds 11/22/33/44 (live seed 1). Weather pause off and rug memory off = as live (.env WEATHER_PAUSE=0,
+  RUG_MEMORY_MIN=0). Live safety brakes (5 open positions, too-late slot, session loss) not simulated.
+- Non-SOL prices: every quote amount on the SOL-equivalent scale x*30 SOL/vq0 (vq0 = the launch's initial virtual quote
+  reserves), so 0.1 SOL means "0.1 SOL worth at launch prices"; the quote's own SOL price move during the 2 min hold is
+  ignored (measured Jupiter round-trip losses ~0-0.03% for TTWO/SPCX/PUMP/USDC/SPYx).
+- History (creators, wallets, names, templates, copy/theme, weather, fingerprint groups) and the 16 FAST name/symbol
+  memories are computed over ALL launches (SOL + non-SOL, one shared pass). Variant A's SOL training rows and its SOL
+  cutoff use the live pipeline tables with SOL-only memory, exactly like the live learner; its non-SOL rows are scored with
+  the shared-history inputs.
+- Cutoffs for non-SOL: q98/q99 of LAST's established non-SOL launches; "SOL cutoff" rows use the live cutoff.
+- Variant C adds is_nonsol + qgroup (categorical) inputs.
+- P&L at 0.05 uses the skill formula plus 0.00006 live extra fixed cost; engine outcome itself is at 0.1 SOL scale.
+
+== RUN TIMES / PEAK MEMORY (all under systemd-run CPUQuota<=400%, MemoryMax=8G, nice 19) ==
+build (cargo -j4 --offline): 22 s.  Validation replays of 11-22 (3 in parallel): 33-35 s each, 293 MB RSS.
+Cold replay 10-09..11-25 00:10, --scope all, 1,116 relay files: 29 min 32 s, peak RSS 316 MB
+  (1,319,196 launches, 454,298 non-SOL; 13.8 M non-SOL trades converted, 6,525 by the k fallback).
+convert 162 s / 1.3 GB; build_fast 121 s / 7.0 GB; wf seed 22 A+B+C 16.6 min / 6.3 GB; shuffles 14.1 min; seeds 11/33/44 40.1 min;
+eval 19 s / 1.2 GB.  Total wall ~2 h 10 min.
+Charts: pnl_nonsol_live.png (variants, seed 22, + SOL F1), pnl_nonsol_live_quotes.png (B q98 per quote group, seed 22).

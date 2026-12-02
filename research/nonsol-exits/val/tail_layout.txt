@@ -1,0 +1,5 @@
+2026-11-20 relay-14 (first 400k lines): non-SOL trade tails by length {125: 20897, 159: 11}; unknown-layout trades 0, closest u64 in their tail vs the k-fallback quote reserves: median rel. diff nan, p90 nan
+2026-11-24 relay-14 (first 400k lines): non-SOL trade tails by length {125: 10615, 159: 36}; unknown-layout trades 0, closest u64 in their tail vs the k-fallback quote reserves: median rel. diff nan, p90 nan
+2026-11-25 relay-14 (first 400k lines): non-SOL trade tails by length {125: 10399, 159: 3}; unknown-layout trades 0, closest u64 in their tail vs the k-fallback quote reserves: median rel. diff nan, p90 nan
+2026-11-27 relay-14 (first 400k lines): non-SOL trade tails by length {125: 24940}; unknown-layout trades 0, closest u64 in their tail vs the k-fallback quote reserves: median rel. diff nan, p90 nan
+2026-11-29 relay-14 (first 400k lines): non-SOL trade tails by length {133: 14281, 167: 23, 201: 14}; unknown-layout trades 14318, closest u64 in their tail vs the k-fallback quote reserves: median rel. diff 7.00e-08, p90 2.14e-05

@@ -1,0 +1,8 @@
+earlywarn: early-warning sell backtest on Aiden's real live trades (24 Nov 03:46 - 28 Nov 00:00 UTC, 1,523 closed trades, actual +1.144 SOL, max DD -0.526)
+Pipeline: load.py -> extract.py (relay TradeEvents of our mints, 97 files, ~2 min) -> build_tr.py -> fetch.py (Helius: getSignaturesForAddress(mint) from our sale back to launch,
+getTransaction for every successful non-curve tx launch..sale; post-buy list capped at 40 txs (20 for some), within the useful window) -> sim.py -> report.py, example.py, plot.py, amts.py, timing.py
+Sample: all 310 rugs, 540/812 winners, 150/401 flats (random). Unfetched trades imputed from same-class deltas. Anchor: curve maths reproduces real sale proceeds (median ratio 1.0000, 98.5% within 1%).
+RPC: ~20,000 calls (viewer key 15,221, free2 key 4,776), 0 x 429.
+Key findings: post-buy transfers to fresh wallets happen in only 5% of rugs (the fan-out happens at slot +1, BEFORE our buy, in 40% of rugs and 24% of winners).
+Creator-sell exit (W4) loses (-0.52 SOL, DD worse). Pre-buy fan-out with a >=1% chunk (W2_1p / SKIP_W2_1) is the only rule positive every day (+0.67/+0.85 SOL) but its 1% cut matches one factory's 1.03% chunk size: in-sample, fragile, DD not improved.
+Outputs: scratch/earlywarn (events.parquet, res.parquet, table.csv, report.txt, txs*.jsonl, sigs/). Copies of report/examples/chart here.

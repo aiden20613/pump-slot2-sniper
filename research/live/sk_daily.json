@@ -1,0 +1,24 @@
+{
+ "skadoosh": {
+  "11-24": {
+   "trading": -0.7859,
+   "transfers": -0.0,
+   "txs": 928
+  },
+  "11-25": {
+   "trading": -1.3081,
+   "transfers": 0.0,
+   "txs": 793
+  },
+  "11-26": {
+   "trading": 0.0,
+   "transfers": -0.4469,
+   "txs": 2
+  },
+  "11-28": {
+   "trading": 0.0,
+   "transfers": 0.0,
+   "txs": 1
+  }
+ }
+}

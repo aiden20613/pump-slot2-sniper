@@ -1,0 +1,16 @@
+TUNE: per rule (seed-pooled picks): share also picked by BASE same seed | +100% hit under A exit | rug<-40% under own exit | %/buy own exit | %/buy under +30/-20/2m
+  A     n/seed   5608  overlap  53.5%  hit+100  16.9%  rug  24.6%  own +1.26%  now-exit +3.01%
+  B     n/seed   5692  overlap  46.0%  hit+100  17.2%  rug  26.7%  own +0.45%  now-exit +2.23%
+  BASE  n/seed   5710  overlap 100.0%  hit+100  20.3%  rug  11.9%  own +4.68%  now-exit +4.68%
+  C     n/seed   5618  overlap  64.8%  hit+100  21.2%  rug  19.6%  own +4.26%  now-exit +4.15%
+  D     n/seed   5590  overlap  76.1%  hit+100  20.9%  rug  12.6%  own +4.54%  now-exit +4.62%
+TEST: per rule (seed-pooled picks): share also picked by BASE same seed | +100% hit under A exit | rug<-40% under own exit | %/buy own exit | %/buy under +30/-20/2m
+  A     n/seed   2809  overlap  54.9%  hit+100  19.7%  rug  29.5%  own +1.37%  now-exit +2.46%
+  B     n/seed   2859  overlap  47.8%  hit+100  18.4%  rug  28.0%  own +0.90%  now-exit +2.07%
+  BASE  n/seed   2815  overlap 100.0%  hit+100  22.6%  rug  18.3%  own +4.91%  now-exit +4.91%
+  C     n/seed   2765  overlap  70.2%  hit+100  21.3%  rug  24.1%  own +3.19%  now-exit +3.34%
+  D     n/seed   2762  overlap  79.3%  hit+100  21.7%  rug  17.9%  own +4.67%  now-exit +4.07%
+A-only TEST coins (both seeds, no BASE seed): 344, of them +100% hits: 36
+EXAMPLE Larp Final Boss (BJG) 3Gxj7bBie8re6fGwCWycdttEFMgCJTW8MBeqmbgCpump 2026-11-23 04:09:04 UTC: A score 0.1112 vs cut -0.0120 (BUY); BASE seed1 score -0.0164 vs cut 0.0021 (SKIP). Under A exit: ret +109.5% after 11s; under +30/-20/2m: +31.0% (take profit, 2s); +100/-60/5m +109.5%. Inputs: dev 0.03 SOL, slot0-1 buys 18.37 SOL / sells 0.00, buyers 14.0, max buy 10.62, creator prev launches 0.0
+EXAMPLE lens (lens) 2fZU3PxxDxnyWGECwrTAGEoA56mUubxGkecHqKP1pump 2026-11-21 23:09:24 UTC: A score 0.1370 vs cut 0.0165 (BUY); BASE seed1 score 0.0207 vs cut 0.0480 (SKIP). Under A exit: ret +100.5% after 20s; under +30/-20/2m: +89.7% (take profit, 9s); +100/-60/5m +100.5%. Inputs: dev 1.00 SOL, slot0-1 buys 19.51 SOL / sells 0.00, buyers 11.0, max buy 9.59, creator prev launches 0.0
+EXAMPLE Scooby The Hippo (SCOOBY) 54Y1hTxnbNha2kkHAC2LqHGXTiEMg3uNr1pYbMQ9pump 2026-11-24 22:23:53 UTC: A score 0.1016 vs cut -0.0142 (BUY); BASE seed1 score -0.0113 vs cut 0.0009 (SKIP). Under A exit: ret +95.4% after 18s; under +30/-20/2m: +42.7% (take profit, 7s); +100/-60/5m +95.4%. Inputs: dev 0.00 SOL, slot0-1 buys 31.30 SOL / sells 0.00, buyers 13.0, max buy 9.09, creator prev launches 0.0

@@ -1,0 +1,54 @@
+no models (--no-models): scores null, no buys
+warm state v2 to 1795305600: 429484 creators, 285124 names, 271111 wallets, shape windows: 4304 wallets seen, 4297 with results, copy keys 6103, theme words 5514, weather 559, fp groups k_ix/k_full/k_lay 128/277/737, launches in flight 18 (0.3s, RSS 269 MB)
+/root/pump-feed/data/frames/2026-11-22/relay-00.ndjson.gz: 166321 lines in 1.4s, 560 decisions so far, tracked 23; creates in scope 560 out 1576, finalized 555 (gap 0), holes 0, RSS 211 MB
+/root/pump-feed/data/frames/2026-11-22/relay-01.ndjson.gz: 176449 lines in 1.4s, 1248 decisions so far, tracked 26; creates in scope 1248 out 3250, finalized 1240 (gap 0), holes 0, RSS 208 MB
+/root/pump-feed/data/frames/2026-11-22/relay-02.ndjson.gz: 169392 lines in 1.4s, 1741 decisions so far, tracked 19; creates in scope 1741 out 4974, finalized 1740 (gap 0), holes 0, RSS 206 MB
+/root/pump-feed/data/frames/2026-11-22/relay-03.ndjson.gz: 165528 lines in 1.4s, 2302 decisions so far, tracked 23; creates in scope 2302 out 6666, finalized 2297 (gap 0), holes 0, RSS 206 MB
+/root/pump-feed/data/frames/2026-11-22/relay-04.ndjson.gz: 151354 lines in 1.3s, 2753 decisions so far, tracked 6; creates in scope 2753 out 8580, finalized 2765 (gap 0), holes 0, RSS 205 MB
+/root/pump-feed/data/frames/2026-11-22/relay-05.ndjson.gz: 141222 lines in 1.2s, 3054 decisions so far, tracked 12; creates in scope 3054 out 10678, finalized 3060 (gap 0), holes 0, RSS 205 MB
+/root/pump-feed/data/frames/2026-11-22/relay-06.ndjson.gz: 139645 lines in 1.2s, 3425 decisions so far, tracked 19; creates in scope 3425 out 12514, finalized 3424 (gap 0), holes 0, RSS 205 MB
+/root/pump-feed/data/frames/2026-11-22/relay-07.ndjson.gz: 122862 lines in 1.0s, 3826 decisions so far, tracked 16; creates in scope 3826 out 14110, finalized 3828 (gap 0), holes 0, RSS 207 MB
+/root/pump-feed/data/frames/2026-11-22/relay-08.ndjson.gz: 113311 lines in 1.0s, 4185 decisions so far, tracked 12; creates in scope 4185 out 15558, finalized 4191 (gap 0), holes 0, RSS 206 MB
+/root/pump-feed/data/frames/2026-11-22/relay-09.ndjson.gz: 114844 lines in 1.1s, 4467 decisions so far, tracked 13; creates in scope 4467 out 17200, finalized 4472 (gap 0), holes 0, RSS 206 MB
+/root/pump-feed/data/frames/2026-11-22/relay-10.ndjson.gz: 119440 lines in 1.1s, 4788 decisions so far, tracked 37; creates in scope 4788 out 18982, finalized 4769 (gap 0), holes 0, RSS 207 MB
+/root/pump-feed/data/frames/2026-11-22/relay-11.ndjson.gz: 127380 lines in 1.1s, 5146 decisions so far, tracked 6; creates in scope 5146 out 20498, finalized 5158 (gap 0), holes 0, RSS 208 MB
+/root/pump-feed/data/frames/2026-11-22/relay-12.ndjson.gz: 140267 lines in 1.3s, 5500 decisions so far, tracked 12; creates in scope 5500 out 22250, finalized 5506 (gap 0), holes 0, RSS 209 MB
+/root/pump-feed/data/frames/2026-11-22/relay-13.ndjson.gz: 136613 lines in 1.2s, 6004 decisions so far, tracked 28; creates in scope 6004 out 23842, finalized 5994 (gap 0), holes 0, RSS 209 MB
+/root/pump-feed/data/frames/2026-11-22/relay-14.ndjson.gz: 137818 lines in 1.2s, 6504 decisions so far, tracked 16; creates in scope 6504 out 25398, finalized 6506 (gap 0), holes 0, RSS 209 MB
+/root/pump-feed/data/frames/2026-11-22/relay-15.ndjson.gz: 152587 lines in 1.4s, 7070 decisions so far, tracked 22; creates in scope 7070 out 26908, finalized 7066 (gap 0), holes 0, RSS 209 MB
+/root/pump-feed/data/frames/2026-11-22/relay-16.ndjson.gz: 182074 lines in 1.7s, 7679 decisions so far, tracked 32; creates in scope 7679 out 28672, finalized 7665 (gap 0), holes 0, RSS 209 MB
+/root/pump-feed/data/frames/2026-11-22/relay-17.ndjson.gz: 169004 lines in 1.5s, 8372 decisions so far, tracked 56; creates in scope 8372 out 30920, finalized 8334 (gap 0), holes 0, RSS 209 MB
+/root/pump-feed/data/frames/2026-11-22/relay-18.ndjson.gz: 191053 lines in 1.9s, 9209 decisions so far, tracked 30; creates in scope 9209 out 33038, finalized 9197 (gap 0), holes 0, RSS 209 MB
+/root/pump-feed/data/frames/2026-11-22/relay-19.ndjson.gz: 190936 lines in 1.7s, 9900 decisions so far, tracked 32; creates in scope 9901 out 35212, finalized 9887 (gap 0), holes 0, RSS 209 MB
+/root/pump-feed/data/frames/2026-11-22/relay-20.ndjson.gz: 232597 lines in 2.1s, 10661 decisions so far, tracked 18; creates in scope 10661 out 38118, finalized 10661 (gap 0), holes 0, RSS 209 MB
+/root/pump-feed/data/frames/2026-11-22/relay-21.ndjson.gz: 218042 lines in 1.9s, 11353 decisions so far, tracked 26; creates in scope 11354 out 41276, finalized 11346 (gap 0), holes 0, RSS 209 MB
+/root/pump-feed/data/frames/2026-11-22/relay-22.ndjson.gz: 211602 lines in 2.3s, 11890 decisions so far, tracked 47; creates in scope 11890 out 43938, finalized 11861 (gap 0), holes 0, RSS 208 MB
+/root/pump-feed/data/frames/2026-11-22/relay-23.ndjson.gz: 170994 lines in 1.7s, 12576 decisions so far, tracked 24; creates in scope 12576 out 45902, finalized 12570 (gap 0), holes 0, RSS 209 MB
+/root/pump-feed/data/frames/2026-11-23/relay-00.ndjson.gz: 23849 lines in 0.2s, 12665 decisions so far, tracked 32; creates in scope 12665 out 46170, finalized 12651 (gap 0), holes 0, RSS 209 MB
+replay: 3865183 lines (16706 MB) in 34.7s = 111349 lines/s; launches 12665 in scope (46170 out), 12665 decisions (0 immediate), 12651 finalized (0 gap), buys base 0 template 0 shape 0 copy 0 ens 0 fp 0 (weather-paused decisions 0, paused buys [0, 0, 0, 0, 0, 0]), late slot-0/1 trades 0, orphans used 0, holes 0, key moves 0, no quote mint 0; fp: decisions without the create tx 3, group keys moved after the decision (k_ix, k_full, k_lay) [3, 3, 1]
+decision processing µs (line read -> decided, last 12665 decisions): p50 1.6 p90 3.4 p99 11.1 max 48.7
+speculative features+scores (when a slot-0/1 trade arrives, off the decision path): p50 12.4 p99 47.3 µs; decisions that had to update at the trigger: 67 (67 by patching counts + rescoring)
+net SOL at 0.1: base +0.000 (0 trades), template +0.000 (0 trades), shape +0.000 (0 trades), copy +0.000 (0 trades), ens +0.000 (0 trades), fp +0.000 (0 trades); paused buys would have made [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] SOL; peak RSS 285 MB
+	Command being timed: "/root/aiden-bot/target/release/aiden-paper --no-models --research --out /root/aiden-bot/research/nonsol-live/val/live --stop-after-us 1795392600000000 --state /root/aiden-bot/pipeline/states/state-2026-11-21.bin --replay /root/pump-feed/data/frames/2026-11-22/relay-00.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-01.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-02.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-03.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-04.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-05.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-06.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-07.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-08.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-09.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-10.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-11.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-12.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-13.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-14.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-15.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-16.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-17.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-18.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-19.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-20.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-21.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-22.ndjson.gz /root/pump-feed/data/frames/2026-11-22/relay-23.ndjson.gz /root/pump-feed/data/frames/2026-11-23/relay-00.ndjson.gz"
+	User time (seconds): 35.28
+	System time (seconds): 0.77
+	Percent of CPU this job got: 103%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:34.97
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 292628
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 3610
+	Voluntary context switches: 46712
+	Involuntary context switches: 6613
+	Swaps: 0
+	File system inputs: 55752
+	File system outputs: 13832
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

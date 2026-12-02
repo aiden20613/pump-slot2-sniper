@@ -1,0 +1,63 @@
+STAGE 3 - WHICH DATA SEPARATES RUGS (causal at our decision), RANKED
+Window 26 Nov 12:00 -> 27 Nov 12:00 UTC. Populations: BUSY = 4,113 launches with >= 8 SOL in the curve at slot 1 (803 rugs, 19.5%;
+holds 99.6% of all rugs). PICKS = F1 top 2% (354, 84 rugs = 23.7%, mean ret +0.3%). RPC/image/pump.fun features: sample of 2,406 coins
+(all 806 rugs, all 270 non-rug picks, 630 other F1-top-10% non-rugs, 500 random busy non-rugs, 200 quiet), re-weighted to the population.
+AUC: 0.5 = no info, 1.0 = perfect. "AUC|F1" = inside same-F1-score x same-SOL-in-curve groups = what F1 does NOT already know.
+"Picks risky 20%": rug share and mean ret of the 20% of picks the feature calls riskiest, vs the other 80%.
+ALL thresholds/buckets below were looked at on this same window: in-sample, a 1-day study. 45.7k Helius calls used (0 x 429).
+
+RANK  FEATURE (plain words)                               READY BY      AUC    AUC|F1  AUC    COVER  PICKS risky 20%:      FAKE    IN F1
+                                                                        busy           picks         rug%  ret  | rest ret  EASE
+ 1  early wallets' earlier coins: share that rugged         slot 1        0.78   0.67    0.72   91%    46%  -1% |  +2%       hard    no
+ 2  launch-template crash share 6 h (k_full_crash6h)       slot 1        0.79   0.67    0.73   92%    38%  +3% |   0%       medium  YES
+ 3  same image bytes used by an earlier RUG (6 h)          slot 1-2      0.67   0.63    0.66   32%*   39%  -6% |  +4%       easy    no
+ 4  creator's last tx before the create, seconds ago       slot 1 (RPC)  0.73   0.62    0.70   70%    35%  -6% |  +3%       medium  no
+ 5  creator funded N s before create                       slot 1 (RPC)  0.69   0.62    0.67   59%    33%  -6% |  +3%       medium  no
+ 6  creator funding amount (big = rug)                     slot 1 (RPC)  0.69   0.61    0.67  100%    38%  -6% |  +2%       easy    no
+ 7  twitter link reused by earlier coins (6 h)             slot 1 (JSON) 0.69   0.61    0.67   87%    36%  -7% |  +4%       easy    no
+ 8  website reused by earlier coins (6 h)                  slot 1 (JSON) 0.68   0.61    0.74   51%    40%  -7% |  +9%       easy    no
+ 9  create tx fee / priority (high = rug)                  slot 0        0.62   0.60    0.67  100%    42% -18% |  +5%       easy    no
+10  creator pump.fun followers (few = rug)                 slot 1 (API)  0.67   0.60    0.59   15%    32%  -7% |  +6%       easy    no
+11  no tip/fee transfer inside the create tx               slot 0        0.70   0.59    0.66  100%    31%  -2% |  +8%       easy    ~(tip)
+12  most buys packed in one tx at slots 0-1 (mtx_max)      slot 1        0.70   0.58    0.75  100%    40%  -5% |  +6%       medium  no
+13  creator SOL left after dev buy (rich burner = rug)     slot 0        0.61   0.58    0.71   71%    39%  -5% |  +1%       easy    no
+14  same-name copies last hour (cp_n_1h)                   slot 0        0.65   0.58    0.71   97%    43% -16% |  +4%       easy    YES
+15  slot0-1 buys on exact 0.01-SOL amounts                 slot 1        0.59   0.57    0.72   97%    44% -11% |  +2%       trivial no
+16  same image link used by an earlier rug (6 h)           slot 1 (JSON) 0.61   0.57    0.63   93%    40%  -7% |  +4%       easy    no
+17  create tx compute units                                slot 0        0.67   0.56    0.66  100%    37%   0% |  +1%       easy    no
+18  creator funded by an earlier RUG's creator             slot 1 (RPC)  0.58   0.56    0.57   59%   (28 picks: 54% rug, -18%) medium no
+19  others' slot0-1 SOL in MULTI-WALLET buy txs            slot 1        0.69   0.56    0.73   97%    46% -15% |  +3%       medium  no
+20  slot0-1 buy txs without compute budget (bundle style)  slot 1        0.54   0.55    0.64   97%    34%  -5% |  +1%       easy    no
+21  biggest early buyer's share (low = many equal wallets) slot 1        0.66   0.56    0.70   97%    34%  -4% |  +1%       easy    no
+22  wallets given tokens by TRANSFER by slot +1 (fan-out)  slot 1+0.1s   0.56   0.55    0.62   75%    46% -12% |  +4%       medium  no
+23  failed txs on the mint in slots 0-1 (lost snipes;      slot 1+0.1s   0.60   0.55    0.56   75%    (>3 failed: 14% rug, +9%) hard no
+    more = real demand = fewer rugs)
+24  creator wallet fresh (<= 2 earlier txs)                slot 1 (RPC)  0.58   0.56    0.55  100%    26%   0% |  +1%       easy    no
+25  early buyers' wallet age (fresh / veteran)             slot 1+0.1s   0.51   0.51    0.60   97%    no busy signal; factory buyers   -
+                                                                                                    are OLD wallets (94% >= 50 txs)
+(* image bytes only fetched for the first 1,906 sample coins; dead links today count as missing.)
+
+PICKS, PLAIN BUCKETS (F1 top 2%, exact, 354 coins; rug% / mean ret per buy)
+  multi-wallet buy txs share  <=1%: 143 picks  7% / +4.5%      >90%: 183 picks  40% / -4.8%
+  tip/fee transfer in create  none: 262        31% / -2.4%     >=1:   92        2% / +8.0%
+  create fee                  <=0.0002 SOL: 239  15% / +7.5%   >0.0002: 115     43% / -14.6%
+  creator funded              <=5 s before: 156  35% / -6.3%   >30 s: 119       11% / +4.4%
+  creator funding size        <=1.2 SOL: 113    9% / +6.9%     >10 SOL: 119     42% / -10.9%
+  early wallets' rug history  <=10%: 99         7% / +6.1%     >20%: 157        38% / -1.6%
+  same image link as a rug    no: 257          17% / +4.0%     yes: 76          40% / -7.2%
+  number of tells (multi-wallet tx, no tip, wallet rug history > 20%, funded <= 5 s; IN-SAMPLE illustration, not a rule):
+     0 tells:  86 picks  2% rugs  +8.6%/buy | 1: 70  9%  +3.7% | 2: 15 20% -3.2% | 3: 74 46% -5.9% | 4: 109 36% -3.7%
+
+STABILITY (launch tables 1-27 Nov, busy starts)
+- "buys packed in one tx" (mtx_max >= 2): rug share 3-22% (often BELOW single-tx coins) until 12 Nov, 31-46% since 18 Nov.
+  -> it is the CURRENT factory's signature, not a law; it can vanish when the factory changes its tool. Use it as a model input
+     with recent-rug-share memory, not as a fixed filter.
+- "no tip in create": rugs 2-4x more than tipped creates on EVERY day since 1 Nov (busy starts), but on picks the ret gap flips by day.
+
+NOT CAUSAL / CAN'T HAVE IN TIME
+- who dumps (types, transfer wallets selling, crash-slot sellers), seconds from transfer to sell (median 9-12 s), token transfers after
+  slot +2, unbought sellers: only visible at or after the dump (AUC up to 0.75 but hindsight).
+- mint signature/failed-tx counts over 120 s (hindsight); holders after +5/+30 s (no historical holder API; rebuild needs transfers).
+- metadata "dead now" (rugs delete later: hindsight; at fetch time it gave AUC 0.49 = nothing); pump.fun coin page/replies (listed ~3 s after).
+- pump.fun created-coins count / profile are "now" values, not "as of launch" (AUC 0.52 on picks: weak anyway).
+- fresh early-buyer wallets: no signal (0.51); the factory's slot-0 wallets are old on-chain wallets.

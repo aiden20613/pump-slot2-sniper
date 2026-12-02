@@ -1,0 +1,585 @@
+--- backup/pre-fp-src-20261119-131444/src/events.rs	2026-11-18 20:07:48.380457923 -0600
++++ research/engine-nonsol/src/events.rs	2026-11-18 21:37:07.489909406 -0600
+@@ -33,6 +33,8 @@
+     pub vsr: Option<u64>,
+     pub rtr: Option<u64>,
+     pub supply: Option<u64>,
++    /// --scope research: the create's explicit `virtual_quote_reserves` (after quote_mint), if present
++    pub vqr: Option<u64>,
+ }
+ 
+ impl Create {
+@@ -94,6 +96,31 @@
+     }
+ }
+ 
++/// The quote tail of a trade event, read after `creator_fee_basis_points`: creator_fee u64, track_volume bool,
++/// total_unclaimed u64, total_claimed u64, current_sol_volume u64, last_update_timestamp i64, ix_name string, then
++/// 37 bytes (71 when an optional 34-byte block is present) before quote_mint and 3 u64s (quote_amount,
++/// virtual_quote_reserves, real_quote_reserves). Layout measured on the recordings (tail after ix_name 117/125 bytes,
++/// or 151/159 with the optional block); anything else gives None (the engine then falls back to k = vq0 * vtr0).
++fn quote_tail(r: &mut R) -> Option<(Key, u64, u64, u64)> {
++    r.u64()?;
++    r.b()?;
++    r.u64()?;
++    r.u64()?;
++    r.u64()?;
++    r.i64()?;
++    r.string()?;
++    let rest = r.0;
++    let off = match rest.len() {
++        117 | 125 => 37,
++        151 | 159 => 71,
++        _ => return None,
++    };
++    let b = rest.get(off..off + 56)?;
++    let q: Key = b[..32].try_into().ok()?;
++    let u = |i: usize| u64::from_le_bytes(b[32 + 8 * i..40 + 8 * i].try_into().unwrap());
++    Some((q, u(0), u(1), u(2)))
++}
++
+ /// An event from discriminator + Borsh payload.
+ pub fn decode_bytes(bytes: &[u8]) -> Option<Event> {
+     let disc: [u8; 8] = bytes.get(..8)?.try_into().ok()?;
+@@ -117,6 +144,19 @@
+                 t.fee_bps = r.u64();
+                 if r.u64().is_some() && r.key().is_some() {
+                     t.creator_fee_bps = r.u64();
++                    // non-SOL curves (nonsol research): sol_amount and the SOL reserves are 0; the event's tail carries
++                    // quote_mint, quote_amount, virtual_quote_reserves, real_quote_reserves. They replace the zero SOL
++                    // fields (in the QUOTE token's raw units); the engine converts them to the SOL-equivalent scale.
++                    // SOL trades (non-zero SOL fields) are never touched.
++                    if t.sol == 0 && t.vsr == 0 {
++                        if let Some((q, amt, vq, rq)) = quote_tail(&mut r) {
++                            if q != [0u8; 32] && q != WSOL && vq > 0 {
++                                t.sol = amt;
++                                t.vsr = vq;
++                                t.rsr = rq;
++                            }
++                        }
++                    }
+                 }
+             }
+             Some(Event::Trade(t))
+@@ -142,6 +182,9 @@
+                     c.mayhem = m;
+                     if r.b().is_some() {
+                         c.quote_mint = r.key();
++                        if c.quote_mint.is_some() {
++                            c.vqr = r.u64();
++                        }
+                     }
+                 }
+             }
+--- backup/pre-fp-src-20261119-131444/src/out.rs	2026-11-18 20:10:18.339040211 -0600
++++ research/engine-nonsol/src/out.rs	2026-11-18 21:37:51.028869007 -0600
+@@ -137,6 +137,8 @@
+     pub creator_sell_lamports: u64,
+     pub buyers: Vec<BuyerRec>,
+     pub path: Vec<SlotRec>,
++    /// --scope nonsol/all: (quote mint, initial virtual quote reserves) of a non-SOL launch; None for SOL launches
++    pub quote: Option<(Key, u64)>,
+ }
+ 
+ pub enum Out {
+@@ -251,6 +253,12 @@
+                 let _ = write!(s, ",\"why\":\"{}\",\"secs\":{},\"gap\":{},\"crash\":{},\"hole\":{},\"entry_vsr\":{},\"entry_vtr\":{},\"entry_fee_bps\":{},\"exit_vsr\":{},\"exit_vtr\":{},\"exit_fee_bps\":{},\"n_trades\":{},\"late01\":{},\"creator_sell_sol_120\":{},\"n_early_buyers_final\":{},\"n_path_slots\":{}}}\n",
+                     WHY[r.why as usize], r.secs, r.gap, r.ret < -0.4, r.hole, r.entry.0, r.entry.1, r.entry.2, r.exit.0, r.exit.1, r.exit.2,
+                     r.n_trades, r.late01, r.creator_sell_lamports as f64 / 1e9, r.buyers.len(), r.path.len());
++                if let Some((q, vq0)) = r.quote {
++                    // non-SOL rows only (SOL rows stay byte-identical): replace the closing brace
++                    s.pop();
++                    s.pop();
++                    let _ = write!(s, ",\"quote_mint\":\"{}\",\"init_vqr\":{vq0}}}\n", b58(&q));
++                }
+                 let _ = lau.write_all(s.as_bytes());
+                 if !full {
+                     continue;
+--- backup/pre-fp-src-20261119-131444/src/engine.rs	2026-11-19 09:40:20.168856887 -0600
++++ research/engine-nonsol/src/engine.rs	2026-11-18 21:38:23.177839228 -0600
+@@ -32,12 +32,9 @@
+ const MARGIN: i64 = 600;
+ 
+ pub const NF: usize = 60;
+-/// Models scored per launch: base, template, shape, copy (shape + the 11 copy/theme inputs) and ens (copy's 60 inputs,
+-/// the mean of several boosters trained on busy launches only; non-busy launches get no score).
+-pub const NM: usize = 5;
+-pub const MODEL_NAMES: [&str; NM] = ["base", "template", "shape", "copy", "ens"];
+-/// Index of the ens model.
+-pub const ENS: usize = 4;
++/// Models scored per launch: base, template, shape, copy (shape + the 11 copy/theme inputs).
++pub const NM: usize = 4;
++pub const MODEL_NAMES: [&str; NM] = ["base", "template", "shape", "copy"];
+ /// Index of the first copy/theme input in FEATURES.
+ pub const CP0: usize = 49;
+ /// Weather: the crash share of launches revealed in the last 30 min (needs >= WX_MIN of them).
+@@ -748,11 +745,6 @@
+     pub shape: Option<Model>,
+     /// None with an export before the copy model: its score is NaN and it never buys
+     pub copy: Option<Model>,
+-    /// ens: its boosters (empty with an export before the ens model: score NaN, never buys). Score = the mean of their
+-    /// predictions (summed in order, then / n: numpy's `np.mean(axis=0)` over the stacked predictions).
+-    pub ens: Vec<Model>,
+-    /// ens busy gate: (index of s_buy_sol, index of dev_sol, min): scored only when s_buy_sol + dev_sol >= min
+-    busy: (usize, usize, f64),
+     idx: [Vec<usize>; NM],
+     /// per model: bit i set when it uses feature i (which models a patch must score again)
+     uses: [u64; NM],
+@@ -792,36 +784,10 @@
+         let (tpl, idx_tpl, ct) = load("template")?;
+         let (shape, idx_shape, cs) = opt("shape")?;
+         let (copy, idx_copy, cc) = opt("copy")?;
+-        // ens (optional): {"files": [...], "features": [...], "cutoff": .., "busy_min": 0.5}
+-        let pos = |n: &str| FEATURES.iter().position(|f| *f == n).unwrap();
+-        let (mut ens, mut idx_ens, mut ce, mut busy_min) = (vec![], vec![], f64::NAN, 0.5);
+-        let me = &meta["models"]["ens"];
+-        if me.is_object() {
+-            let names: Vec<String> = me["features"].as_array().context("ens features")?.iter()
+-                .map(|v| v.as_str().unwrap_or("").to_string()).collect();
+-            idx_ens = names.iter().map(|n| FEATURES.iter().position(|f| f == n).with_context(|| format!("unknown feature {n}")))
+-                .collect::<anyhow::Result<Vec<_>>>()?;
+-            for f in me["files"].as_array().context("ens files")? {
+-                let file = f.as_str().context("ens file")?;
+-                let model = Model::parse(&std::fs::read_to_string(format!("{dir}/{file}"))?).with_context(|| format!("ens {file}"))?;
+-                if names != model.feature_names {
+-                    anyhow::bail!("ens {file}: meta features differ from the model's");
+-                }
+-                ens.push(model);
+-            }
+-            if ens.is_empty() {
+-                anyhow::bail!("ens: no files");
+-            }
+-            ce = me["cutoff"].as_f64().context("ens cutoff")?;
+-            busy_min = me["busy_min"].as_f64().unwrap_or(0.5);
+-        }
+         let mask = |v: &Vec<usize>| v.iter().fold(0u64, |a, &i| a | (1u64 << i));
+-        // ens also depends on its busy gate's inputs
+-        let uses_ens = if ens.is_empty() { 0 } else { mask(&idx_ens) | (1u64 << pos("s_buy_sol")) | (1u64 << pos("dev_sol")) };
+-        let uses = [mask(&idx_base), mask(&idx_tpl), mask(&idx_shape), mask(&idx_copy), uses_ens];
++        let uses = [mask(&idx_base), mask(&idx_tpl), mask(&idx_shape), mask(&idx_copy)];
+         Ok(ModelSet {
+-            base, tpl, shape, copy, ens, busy: (pos("s_buy_sol"), pos("dev_sol"), busy_min),
+-            idx: [idx_base, idx_tpl, idx_shape, idx_copy, idx_ens], uses, cut: [cb, ct, cs, cc, ce],
++            base, tpl, shape, copy, idx: [idx_base, idx_tpl, idx_shape, idx_copy], uses, cut: [cb, ct, cs, cc],
+             theta: meta["weather_theta"].as_f64().unwrap_or(f64::INFINITY),
+             last_day: meta["last_day"].as_str().unwrap_or("").to_string(),
+             exported_at: meta["exported_at"].as_str().unwrap_or("").to_string(),
+@@ -830,34 +796,12 @@
+ 
+     #[inline]
+     pub fn score(&self, f: &[f64; NF]) -> [f64; NM] {
+-        [self.score_one(0, f), self.score_one(1, f), self.score_one(2, f), self.score_one(3, f), self.score_one(4, f)]
++        [self.score_one(0, f), self.score_one(1, f), self.score_one(2, f), self.score_one(3, f)]
+     }
+ 
+-    /// Whether the ens busy gate lets this launch be scored: s_buy_sol + dev_sol >= busy_min (NaN: no).
+-    #[inline]
+-    pub fn busy(&self, f: &[f64; NF]) -> bool {
+-        f[self.busy.0] + f[self.busy.1] >= self.busy.2
+-    }
+-
+-    /// One model's score (0 base, 1 template, 2 shape, 3 copy, 4 ens).
++    /// One model's score (0 base, 1 template, 2 shape, 3 copy).
+     #[inline]
+     pub fn score_one(&self, i: usize, f: &[f64; NF]) -> f64 {
+-        if i == ENS {
+-            if self.ens.is_empty() || !self.busy(f) {
+-                return f64::NAN;
+-            }
+-            let idx = &self.idx[i];
+-            let mut x = [0.0f64; NF];
+-            for (j, &k) in idx.iter().enumerate() {
+-                x[j] = f[k];
+-            }
+-            let x = &x[..idx.len()];
+-            let mut s = self.ens[0].predict(x);
+-            for m in &self.ens[1..] {
+-                s += m.predict(x);
+-            }
+-            return s / self.ens.len() as f64;
+-        }
+         let m = match i {
+             0 => &self.base,
+             1 => &self.tpl,
+@@ -880,7 +824,7 @@
+ 
+     pub fn touch(&self) -> f64 {
+         self.base.touch() + self.tpl.touch() + self.shape.as_ref().map_or(0.0, |m| m.touch())
+-            + self.copy.as_ref().map_or(0.0, |m| m.touch()) + self.ens.iter().map(|m| m.touch()).sum::<f64>()
++            + self.copy.as_ref().map_or(0.0, |m| m.touch())
+     }
+ }
+ 
+@@ -890,6 +834,12 @@
+     pub lines: u64,
+     pub events: u64,
+     pub creates_in_scope: u64,
++    /// --scope nonsol/all: non-SOL launches processed, their trades with the event's quote fields, trades priced by
++    /// the k = vq0 * vtr0 fallback (no quote fields), trades whose quote reserves are off k by > 1e-6
++    pub q_launches: u64,
++    pub q_trades: u64,
++    pub q_fallback: u64,
++    pub q_kdev: u64,
+     pub creates_out_of_scope: u64,
+     pub creates_no_quote: u64,
+     pub decisions: u64,
+@@ -958,6 +908,12 @@
+     /// --research: write the research records (all creates, launches with outcome, early buyers, paths) instead of
+     /// decisions/outcomes/trades. Feature and outcome logic is unchanged.
+     pub research: bool,
++    /// --scope (research): 0 = sol (the bot's scope, default; byte-identical to the live engine), 1 = nonsol (every
++    /// non-Mayhem launch is processed so the history is shared; only non-SOL launches are written), 2 = all (every
++    /// non-Mayhem launch processed and written)
++    pub scope: u8,
++    /// non-SOL launches in flight: mint -> (quote mint, initial virtual quote reserves)
++    qinfo: FxHashMap<Key, (Key, u64)>,
+     pub(crate) create_seen: FxHashSet<Key>,
+     pub(crate) create_q: VecDeque<(i64, Key)>,
+ }
+@@ -1007,6 +963,8 @@
+             model_gen: 0,
+             no_patch: std::env::var("AIDEN_NO_PATCH").is_ok_and(|v| v == "1"),
+             research: false,
++            scope: 0,
++            qinfo: FxHashMap::default(),
+             create_seen: FxHashSet::default(),
+             create_q: VecDeque::new(),
+         }
+@@ -1085,7 +1043,8 @@
+         if c.quote_mint.is_none() {
+             self.stats.creates_no_quote += 1;
+         }
+-        if !c.in_scope() {
++        let nonsol = !c.in_scope();
++        if nonsol && (self.scope == 0 || c.mayhem) {
+             self.stats.creates_out_of_scope += 1;
+             return;
+         }
+@@ -1099,6 +1058,21 @@
+             return;
+         }
+         self.stats.creates_in_scope += 1;
++        let qi = if nonsol {
++            // the SOL-equivalent scale: x_eq = x * 30 SOL / this launch's initial virtual quote reserves
++            let vq0 = c.vqr.filter(|v| *v > 0).or(c.vsr).unwrap_or(0);
++            if vq0 == 0 {
++                self.stats.creates_out_of_scope += 1;
++                self.stats.creates_in_scope -= 1;
++                return;
++            }
++            self.stats.q_launches += 1;
++            let q = (c.quote_mint.unwrap_or([0u8; 32]), vq0);
++            self.qinfo.insert(c.mint, q);
++            Some(q)
++        } else {
++            None
++        };
+         if fp.is_some() {
+             self.stats.full_tx += 1;
+         }
+@@ -1176,7 +1150,11 @@
+         if let Some(os) = self.orphans.remove(&c.mint) {
+             for o in os {
+                 self.stats.orphans_used += 1;
+-                add_trade(&mut la, &o.t, o.slot, o.recv_ms, o.sig, o.seq, &self.exclude);
++                let tq = match qi {
++                    Some(q) => to_eq(&o.t, q.1, &mut self.stats),
++                    None => o.t,
++                };
++                add_trade(&mut la, &tq, o.slot, o.recv_ms, o.sig, o.seq, &self.exclude);
+             }
+         }
+         let due = l.slot + 2;
+@@ -1203,6 +1181,10 @@
+             self.clock = t.timestamp;
+         }
+         self.seq += 1;
++        let t = match self.qinfo.get(&t.mint) {
++            Some(q) => to_eq(&t, q.1, &mut self.stats),
++            None => t,
++        };
+         match self.launches.get_mut(&t.mint) {
+             Some(la) => {
+                 if add_trade(la, &t, slot, recv_ms, sig, self.seq, &self.exclude) && slot <= la.c_slot + 1 {
+@@ -1256,7 +1238,7 @@
+         let wal = std::mem::take(&mut sp.wal);
+         let cut = self.models.as_ref().map_or([f64::NAN; NM], |m| m.cut);
+         let theta = self.models.as_ref().map_or(f64::INFINITY, |m| m.theta);
+-        let buy_raw: [bool; NM] = std::array::from_fn(|i| scores[i] >= cut[i]);
++        let buy_raw = [scores[0] >= cut[0], scores[1] >= cut[1], scores[2] >= cut[2], scores[3] >= cut[3]];
+         // weather pause (all models): the crash share of the launches revealed in the last 30 min (NaN under 20)
+         let paused = la.wx.0 >= theta;
+         let wx = (la.wx.0, la.wx.1, paused);
+@@ -1446,8 +1428,11 @@
+                 self.stats.paused_net_sol[i] += o.ret * SIZE;
+             }
+         }
++        let quote = self.qinfo.remove(mint);
+         if let (Some(out), true) = (&self.out, self.research) {
+-            let _ = out.send(Out::Research(Box::new(research_rec(&la, d, &v, &o, gap))));
++            if !(self.scope == 1 && quote.is_none()) {
++                let _ = out.send(Out::Research(Box::new(research_rec(&la, d, &v, &o, gap, quote))));
++            }
+         }
+         if let (Some(out), false, false) = (&self.out, la.catchup, self.research) {
+             let _ = out.send(Out::Outcome(Box::new(OutcomeRec {
+@@ -1848,7 +1833,7 @@
+ 
+ /// Research record of a finalized launch: decision inputs, outcome, complete early buyers and the per-slot path
+ /// (execution order, trades with ts <= t0 + REVEAL_S), from exactly the trades `outcome` saw.
+-fn research_rec(la: &Launch, d: &Decided, v: &[View], o: &Outcome, gap: bool) -> ResearchRec {
++fn research_rec(la: &Launch, d: &Decided, v: &[View], o: &Outcome, gap: bool, quote: Option<(Key, u64)>) -> ResearchRec {
+     let tr = &la.trades;
+     let mut buyers: Vec<BuyerRec> = Vec::new();
+     for x in v.iter().take_while(|x| tr[x.i].rel <= 1) {
+@@ -1929,5 +1914,34 @@
+         create_recv_us: la.recv_us, name: la.name.clone(), symbol: la.symbol.clone(), uri: la.uri.clone(),
+         creator: la.creator, feats: d.feats, wx: (d.wx.0, d.wx.1), ret: o.ret, why: o.why, secs: o.secs, gap, hole: o.hole, entry: o.entry,
+         exit: o.exit, n_trades: v.len() as u32, late01: la.late01, creator_sell_lamports: o.creator_sell, buyers, path,
++        quote,
+     }
+ }
++
++/// A non-SOL trade on the SOL-equivalent scale (nonsol research): every quote amount x (raw quote units) becomes
++/// round(x * 30e9 / vq0) "lamports", so the launch's curve starts at the SOL curve's 30 SOL and every SOL input,
++/// key and threshold means the same position on the curve. Tokens are unchanged (1.073e15 initial virtual tokens on
++/// every curve). Without the event's quote fields (vsr still 0) the quote reserves come from k = vq0 * vtr0.
++fn to_eq(t: &Trade, vq0: u64, st: &mut Stats) -> Trade {
++    let k = vq0 as u128 * INITIAL_VTR as u128;
++    let sc = |x: u128| -> u64 { ((x * INITIAL_VSR as u128 + vq0 as u128 / 2) / vq0 as u128) as u64 };
++    let mut o = *t;
++    st.q_trades += 1;
++    let (amt, vq, rq) = if t.vsr == 0 {
++        st.q_fallback += 1;
++        let vq = (k + t.vtr as u128 / 2) / (t.vtr.max(1) as u128);
++        let pre_vtr = if t.is_buy { t.vtr as u128 + t.tokens as u128 } else { (t.vtr as u128).saturating_sub(t.tokens as u128) };
++        let pre = (k + pre_vtr / 2) / pre_vtr.max(1);
++        (vq.abs_diff(pre), vq, 0u128)
++    } else {
++        let kk = t.vsr as u128 * t.vtr as u128;
++        if (kk as f64 - k as f64).abs() > 1e-6 * k as f64 {
++            st.q_kdev += 1;
++        }
++        (t.sol as u128, t.vsr as u128, t.rsr as u128)
++    };
++    o.sol = sc(amt);
++    o.vsr = sc(vq);
++    o.rsr = sc(rq);
++    o
++}
+--- backup/pre-fp-src-20261119-131444/src/main.rs	2026-11-19 09:40:20.169856888 -0600
++++ research/engine-nonsol/src/main.rs	2026-11-18 21:38:07.908853366 -0600
+@@ -48,6 +48,8 @@
+     /// research build: write the research dataset files instead of decisions/outcomes/trades
+     research: bool,
+     research_full: bool,
++    /// research: sol (default) | nonsol | all (see Engine::scope)
++    scope: u8,
+     state: Option<String>,
+     save_states: Vec<(String, String)>,
+ }
+@@ -56,7 +58,7 @@
+     let mut a = Args {
+         replay: vec![], models: "models".into(), out: "data".into(), socket: feed::SOCKET.into(),
+         frames: "/root/pump-feed/data/frames".into(), exclude: None, stop_after_us: u64::MAX, catchup: true,
+-        cold: false, no_models: false, research: false, research_full: false, state: None, save_states: vec![],
++        cold: false, no_models: false, research: false, research_full: false, scope: 0, state: None, save_states: vec![],
+     };
+     let v: Vec<String> = std::env::args().skip(1).collect();
+     let mut i = 0;
+@@ -84,6 +86,14 @@
+                 a.research_full = true;
+             }
+             "--state" => a.state = Some(val()),
++            "--scope" => {
++                a.scope = match val().as_str() {
++                    "sol" => 0,
++                    "nonsol" => 1,
++                    "all" => 2,
++                    o => panic!("--scope sol|nonsol|all, not {o}"),
++                }
++            }
+             "--save-state" => {
+                 let v = val();
+                 let (d, p) = v.split_once('=').expect("--save-state DAY=PATH");
+@@ -104,7 +114,6 @@
+ fn shape_cut(ms: &ModelSet) -> String {
+     let mut s = if ms.shape.is_some() { format!("{:.6}", ms.cut[2]) } else { "- (no shape model in meta.json)".into() };
+     s += &if ms.copy.is_some() { format!(" copy {:.6}", ms.cut[3]) } else { " copy - (no copy model in meta.json)".into() };
+-    s += &if !ms.ens.is_empty() { format!(" ens {:.6} ({} boosters, busy gate)", ms.cut[4], ms.ens.len()) } else { " ens - (no ens model in meta.json)".into() };
+     s += &format!(", weather_theta {}", ms.theta);
+     s
+ }
+@@ -128,6 +137,11 @@
+     let t = Instant::now();
+     let mut e = Engine::new();
+     e.research = a.research;
++    e.scope = a.scope;
++    if a.scope != 0 {
++        eprintln!("scope {}: every non-Mayhem launch (any quote mint), shared history; non-SOL amounts on the SOL-equivalent scale",
++                  ["sol", "nonsol", "all"][a.scope as usize]);
++    }
+     if a.no_models {
+         eprintln!("no models (--no-models): scores null, no buys");
+     } else {
+@@ -195,25 +209,25 @@
+         "tracked_now": e.pending(), "decisions": s.decisions, "decided_immediately": s.decided_immediately,
+         "finalized": s.finalized, "gap_launches": s.gap_launches, "holes": s.holes,
+         "late_slot01_trades": s.late01_trades, "orphans_used": s.orphans_used,
+-        "buys": {"base": s.buys[0], "template": s.buys[1], "shape": s.buys[2], "copy": s.buys[3], "ens": s.buys[4]},
+-        "closed": {"base": s.closed[0], "template": s.closed[1], "shape": s.closed[2], "copy": s.closed[3], "ens": s.closed[4]},
+-        "net_sol": {"base": s.net_sol[0], "template": s.net_sol[1], "shape": s.net_sol[2], "copy": s.net_sol[3], "ens": s.net_sol[4]},
++        "buys": {"base": s.buys[0], "template": s.buys[1], "shape": s.buys[2], "copy": s.buys[3]},
++        "closed": {"base": s.closed[0], "template": s.closed[1], "shape": s.closed[2], "copy": s.closed[3]},
++        "net_sol": {"base": s.net_sol[0], "template": s.net_sol[1], "shape": s.net_sol[2], "copy": s.net_sol[3]},
+         "weather": {
+             "theta": m.map(|m| if m.theta.is_finite() { serde_json::json!(m.theta) } else { serde_json::Value::Null }),
+             "crash30": if s.last_wx.0.is_finite() { serde_json::json!(s.last_wx.0) } else { serde_json::Value::Null },
+             "n": s.last_wx.1,
+             "paused_now": m.is_some_and(|m| s.last_wx.0 >= m.theta),
+             "paused_decisions": s.paused_decisions,
+-            "paused_buys": {"base": s.paused_buys[0], "template": s.paused_buys[1], "shape": s.paused_buys[2], "copy": s.paused_buys[3], "ens": s.paused_buys[4]},
+-            "paused_closed": {"base": s.paused_closed[0], "template": s.paused_closed[1], "shape": s.paused_closed[2], "copy": s.paused_closed[3], "ens": s.paused_closed[4]},
+-            "paused_net_sol": {"base": s.paused_net_sol[0], "template": s.paused_net_sol[1], "shape": s.paused_net_sol[2], "copy": s.paused_net_sol[3], "ens": s.paused_net_sol[4]},
++            "paused_buys": {"base": s.paused_buys[0], "template": s.paused_buys[1], "shape": s.paused_buys[2], "copy": s.paused_buys[3]},
++            "paused_closed": {"base": s.paused_closed[0], "template": s.paused_closed[1], "shape": s.paused_closed[2], "copy": s.paused_closed[3]},
++            "paused_net_sol": {"base": s.paused_net_sol[0], "template": s.paused_net_sol[1], "shape": s.paused_net_sol[2], "copy": s.paused_net_sol[3]},
+         },
+         "decision_us_since_recv": {"p50": pct(&s.lat_us, 0.5), "p99": pct(&s.lat_us, 0.99), "n": s.lat_us.len()},
+         "decision_proc_us": {"p50": pct(&s.proc_us, 0.5), "p99": pct(&s.proc_us, 0.99)},
+         "speculative_compute_us": {"p50": pct(&s.spec_us, 0.5), "p99": pct(&s.spec_us, 0.99)}, "decisions_computed_at_trigger": s.spec_miss, "decisions_patched_at_trigger": s.spec_patched,
+         "decision_ms_since_create": {"p50": pct(&s.since_create_ms, 0.5), "p99": pct(&s.since_create_ms, 0.99)},
+         "model_day": m.map(|m| m.last_day.clone()), "model_exported": m.map(|m| m.exported_at.clone()),
+-        "cutoff": m.map(|m| serde_json::json!({"base": m.cut[0], "template": m.cut[1], "shape": m.cut[2], "copy": m.cut[3], "ens": m.cut[4]})),
++        "cutoff": m.map(|m| serde_json::json!({"base": m.cut[0], "template": m.cut[1], "shape": m.cut[2], "copy": m.cut[3]})),
+         "chain_clock": e.clock, "max_slot": e.max_slot,
+         "rss_mb": rss_kb("VmRSS:") / 1024, "peak_rss_mb": rss_kb("VmHWM:") / 1024,
+     }).to_string()
+@@ -294,18 +308,22 @@
+     let el = t.elapsed().as_secs_f64();
+     let s = &e.stats;
+     eprintln!("replay: {} lines ({:.0} MB) in {el:.1}s = {:.0} lines/s; launches {} in scope ({} out), {} decisions ({} immediate), \
+-               {} finalized ({} gap), buys base {} template {} shape {} copy {} ens {} (weather-paused decisions {}, paused buys {:?}), late slot-0/1 trades {}, orphans used {}, holes {}, key moves {}, no quote mint {}",
++               {} finalized ({} gap), buys base {} template {} shape {} copy {} (weather-paused decisions {}, paused buys {:?}), late slot-0/1 trades {}, orphans used {}, holes {}, key moves {}, no quote mint {}",
+               s.lines, bytes as f64 / 1e6, s.lines as f64 / el, s.creates_in_scope, s.creates_out_of_scope, s.decisions,
+-              s.decided_immediately, s.finalized, s.gap_launches, s.buys[0], s.buys[1], s.buys[2], s.buys[3], s.buys[4], s.paused_decisions, s.paused_buys, s.late01_trades, s.orphans_used, s.holes,
++              s.decided_immediately, s.finalized, s.gap_launches, s.buys[0], s.buys[1], s.buys[2], s.buys[3], s.paused_decisions, s.paused_buys, s.late01_trades, s.orphans_used, s.holes,
+               s.key_moved, s.creates_no_quote);
++    if a.scope != 0 {
++        eprintln!("nonsol: {} non-SOL launches, {} of their trades converted ({} by the k fallback, {} off k by > 1e-6)",
++                  s.q_launches, s.q_trades, s.q_fallback, s.q_kdev);
++    }
+     eprintln!("decision processing µs (line read -> decided, last {} decisions): p50 {:.1} p90 {:.1} p99 {:.1} max {:.1}",
+               s.proc_us.len(), pct(&s.proc_us, 0.5), pct(&s.proc_us, 0.9), pct(&s.proc_us, 0.99), pct(&s.proc_us, 1.0));
+     eprintln!("speculative features+scores (when a slot-0/1 trade arrives, off the decision path): p50 {:.1} p99 {:.1} µs; \
+                decisions that had to update at the trigger: {} ({} by patching counts + rescoring)", pct(&s.spec_us, 0.5),
+               pct(&s.spec_us, 0.99), s.spec_miss, s.spec_patched);
+-    eprintln!("net SOL at 0.1: base {:+.3} ({} trades), template {:+.3} ({} trades), shape {:+.3} ({} trades), copy {:+.3} ({} trades), ens {:+.3} ({} trades); \
++    eprintln!("net SOL at 0.1: base {:+.3} ({} trades), template {:+.3} ({} trades), shape {:+.3} ({} trades), copy {:+.3} ({} trades); \
+                paused buys would have made {:?} SOL; peak RSS {} MB",
+-              s.net_sol[0], s.closed[0], s.net_sol[1], s.closed[1], s.net_sol[2], s.closed[2], s.net_sol[3], s.closed[3], s.net_sol[4], s.closed[4],
++              s.net_sol[0], s.closed[0], s.net_sol[1], s.closed[1], s.net_sol[2], s.closed[2], s.net_sol[3], s.closed[3],
+               s.paused_net_sol, rss_kb("VmHWM:") / 1024);
+     let _ = tx.send(Out::State(state_json(&e, None, SystemTime::now(), "replay")));
+     let _ = tx.send(Out::Stop);
+@@ -449,8 +467,8 @@
+         dedupe = tail.iter().map(|x| (x.1, x.2)).collect();
+         dedupe_until_us = last_recv + 10_000_000;
+         let s = &e.stats;
+-        eprintln!("catch-up from {end_ts}: {} lines in {:.1}s, {} decisions, buys base {} template {} shape {} copy {} ens {}, up to recv {}; RSS {} MB",
+-                  s.lines, t.elapsed().as_secs_f64(), s.decisions, s.buys[0], s.buys[1], s.buys[2], s.buys[3], s.buys[4], last_recv, rss_kb("VmRSS:") / 1024);
++        eprintln!("catch-up from {end_ts}: {} lines in {:.1}s, {} decisions, buys base {} template {} shape {} copy {}, up to recv {}; RSS {} MB",
++                  s.lines, t.elapsed().as_secs_f64(), s.decisions, s.buys[0], s.buys[1], s.buys[2], s.buys[3], last_recv, rss_kb("VmRSS:") / 1024);
+         e.catchup = false;
+     }
+     e.live = true;
+--- backup/pre-fp-src-20261119-131444/src/snap.rs	2026-11-19 09:40:20.169856888 -0600
++++ research/engine-nonsol/src/snap.rs	2026-11-18 20:11:31.087854582 -0600
+@@ -249,85 +249,8 @@
+ ser_struct!(Fingerprint { cu_price, tip_lamports, alt });
+ ser_struct!(Trade { mint, sol, tokens, is_buy, user, timestamp, vsr, vtr, rsr, rtr, fee_bps, creator_fee_bps });
+ ser_struct!(Orphan { t, slot, recv_ms, sig, seq });
+-/// Per-model arrays in a state hold the first NM_STATE models only (base, template, shape, copy): the v2 format predates
+-/// the ens model, so states stay byte-identical and old states load. Loaded ens entries are NaN / false: states come
+-/// from --no-models replays (no scores), loaded speculative scores are recomputed when models are set, and launches
+-/// decided before the state's end are catch-up (no output).
+-const NM_STATE: usize = 4;
+-struct Sc<'a, T>(&'a [T; NM]);
+-impl Ser for Sc<'_, f64> {
+-    fn w(&self, w: &mut W) {
+-        for x in &self.0[..NM_STATE] {
+-            x.w(w);
+-        }
+-    }
+-    fn r(_: &mut R) -> anyhow::Result<Self> {
+-        unreachable!()
+-    }
+-}
+-impl Ser for Sc<'_, bool> {
+-    fn w(&self, w: &mut W) {
+-        for x in &self.0[..NM_STATE] {
+-            x.w(w);
+-        }
+-    }
+-    fn r(_: &mut R) -> anyhow::Result<Self> {
+-        unreachable!()
+-    }
+-}
+-fn r_f(r: &mut R) -> anyhow::Result<[f64; NM]> {
+-    let mut a = [f64::NAN; NM];
+-    for x in a[..NM_STATE].iter_mut() {
+-        *x = f64::r(r)?;
+-    }
+-    Ok(a)
+-}
+-fn r_b(r: &mut R) -> anyhow::Result<[bool; NM]> {
+-    let mut a = [false; NM];
+-    for x in a[..NM_STATE].iter_mut() {
+-        *x = bool::r(r)?;
+-    }
+-    Ok(a)
+-}
+-impl Ser for Spec {
+-    fn w(&self, w: &mut W) {
+-        self.feats.w(w);
+-        Sc(&self.scores).w(w);
+-        self.key.w(w);
+-        self.shp_key.w(w);
+-        self.csh_key.w(w);
+-        self.wal.w(w);
+-        self.version.w(w);
+-        self.model_gen.w(w);
+-        self.seen_pushes.w(w);
+-    }
+-    fn r(r: &mut R) -> anyhow::Result<Self> {
+-        Ok(Spec { feats: Ser::r(r)?, scores: r_f(r)?, key: Ser::r(r)?, shp_key: Ser::r(r)?, csh_key: Ser::r(r)?, wal: Ser::r(r)?,
+-                  version: Ser::r(r)?, model_gen: Ser::r(r)?, seen_pushes: Ser::r(r)? })
+-    }
+-}
+-impl Ser for Decided {
+-    fn w(&self, w: &mut W) {
+-        self.feats.w(w);
+-        Sc(&self.scores).w(w);
+-        Sc(&self.buy).w(w);
+-        Sc(&self.buy_raw).w(w);
+-        self.wx.w(w);
+-        Sc(&self.cut).w(w);
+-        self.tpl_key.w(w);
+-        self.shp_key.w(w);
+-        self.csh_key.w(w);
+-        self.wal.w(w);
+-        self.decided_recv_us.w(w);
+-        self.trig_slot.w(w);
+-        self.immediate.w(w);
+-    }
+-    fn r(r: &mut R) -> anyhow::Result<Self> {
+-        Ok(Decided { feats: Ser::r(r)?, scores: r_f(r)?, buy: r_b(r)?, buy_raw: r_b(r)?, wx: Ser::r(r)?, cut: r_f(r)?,
+-                     tpl_key: Ser::r(r)?, shp_key: Ser::r(r)?, csh_key: Ser::r(r)?, wal: Ser::r(r)?,
+-                     decided_recv_us: Ser::r(r)?, trig_slot: Ser::r(r)?, immediate: Ser::r(r)? })
+-    }
+-}
++ser_struct!(Spec { feats, scores, key, shp_key, csh_key, wal, version, model_gen, seen_pushes });
++ser_struct!(Decided { feats, scores, buy, buy_raw, wx, cut, tpl_key, shp_key, csh_key, wal, decided_recv_us, trig_slot, immediate });
+ ser_struct!(Launch { mint, c_slot, t0, creator, name, symbol, uri, recv_us, seq, fp, trades, keys, nm_base, base_hist, name_tpl,
+     nm_tpl, cpk, words, cp, wx, decided, spec, version, late01, catchup });
+ 

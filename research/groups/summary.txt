@@ -1,0 +1,12 @@
+groups: are our live rugs from wallet groups, and why F1 can't see them (27 Nov 2026, read-only study)
+Data: data-live/trades.jsonl, dry=false, probe=false, last row per id, closed, t0 from 24 Nov 03:46 UTC to 27 Nov 23:36: 1517 trades,
+308 rugs (ret<-0.4, -9.461 SOL), 809 winners (+13.282), 400 flat (-2.675).
+Pipeline (outputs in /root/.hermes/cache/scratch/groups):
+  xg.py      648 relay files from 1-27 Nov, about 10 min at 4 procs. Gives CreateEvents for all launches, slot 0-1 trades for all launches with the wallet, and all trades for our coins up to 900 s.
+             1 Nov decoded 0 creates, so all-market history starts on 2 Nov. The current hour is partial.
+  trades.py -> our.parquet; coins.py -> coins/coin_wallets (creator, dev buy, slot 0-1 buyers, rug sellers = the biggest sells from entry-2 to sale+1 that cover 70% of the sell SOL)
+  rpc.py + mk_tasks.py  Helius, about 2,640 calls: 303 rug creators plus 29 random winner creators (funder before the create, SOL destination after the rug),
+             and 268 top rug sellers (funder, token source)
+  allw.py (all-market wallet index), group.py (union-find; strict/loose), gtab.py, why.py, ideas.py, idea_mkt.py, chain.py, activity.py, shape_days.py, example.py
+Hubs: wallets with >=100 slot 0-1 launches since 21 Nov, or RPC counterparties of >=20 traced wallets (975 in total). Hubs never link coins.
+Key numbers: see the final report in the thread. Thresholds for the ideas (k, H, hub cut) were chosen on the same window, so they are in-sample.

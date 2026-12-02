@@ -1,0 +1,44 @@
+FACTORY DETECTOR (types F1+F2 of the rug study) as veto / no-double on the live F1 rule. 29 Nov 2026. SIMULATED unless "REAL".
+Scripts + outputs: /root/aiden-bot/research/factory/ (scratch: /root/.hermes/cache/scratch/factory/). Live bot untouched. Relay only, no RPC.
+
+Pipeline: xr.py targets|rugs|tx (relay pass 1,213 files ~20 min at 4 procs: every TradeEvent <=150 s of all 27,047 rug launches + 28 Nov
+slot-0/1 traces) -> labels.py (study type rules; window 26 Nov 12h-27 Nov 12h = study EXACTLY: 806 rugs, F1 345, F2 284, S 88, D 74, O 15)
+-> build_f1.py / traces.py / wf.py (copies of research/traces with 28 Nov; traces parity 99.99%+, F1 scores 26-27 Nov = stored to 1e-15)
+-> feats2.py (new causal inputs) -> rc.py (generic rug classifier to 28 Nov) -> det.py (detector, 4 seeds x busy|top10 x full|nonew)
+-> auc.py, stage1.py, eval_f.py (option grid), live_f.py (REAL trades), example.py, imp.py, plot_f.py.
+
+LABELS: the factory (by the study's rules) exists from 9 Oct: 13-18 factory rugs per 1k launches in Oct (55-65% of rugs), ~2.5x more from
+24 Nov (36-45 per 1k, 71-81% of rugs). Its share of F1 picks: 3-12% before 13 Nov, 10-19% 17-27 Nov, 25% on 28 Nov.
+Multi-wallet buy txs in factory rugs: 10-50% in Oct, 75-84% from 21 Nov (the regime change).
+
+AUC on F1 picks (target factory rug, 4-seed mean)   TUNE  TEST  NEW   28Nov  TUNE2 TEST2
+  detector busy_full (chosen family)               0.850 0.842 0.810 0.764  0.821 0.854
+  detector busy_nonew (no new inputs)              0.843 0.838 0.815 0.747  0.817 0.854
+  generic rug classifier (rc, P(ret<-0.4))         0.772 0.788 0.799 0.725  0.720 0.834
+  F1 score itself (low = factory)                  0.393 0.421 0.496 0.494
+Gain (busy_full): F1 inputs 37%, NEW factory wallet history 26% (fw_frugshare 25% alone), NEW wallet-pair co-occurrence 11%, traces 17%.
+
+OPTION GRID (4 seeds, live rule; full: STAGE_2.txt, summary.csv, runs.csv, daily.csv). Base F1 reproduces TEST +0.846/-0.557, TUNE +0.796/-0.501.
+option                    TEST/d DD(mean/worst)  buys rug% fac% | TUNE/d DD   | NEW/d DD     | 28Nov/d DD   | TEST2/d DD  | seeds DD better TEST/TUNE/TEST2
+FAC-busy VETO 0.05        +0.340 -0.217/-0.258  144  6.4  0.6 | +0.398 -0.301 | +0.118 -0.230 | +0.069 -0.081 | +0.205 -0.249 | 4/4/4
+FAC-busy VETO 0.1         +0.441 -0.250/-0.260  180  8.9  1.5 | +0.498 -0.304 | +0.326 -0.226 | +0.207 -0.067 | +0.327 -0.253 | 4/4/4
+FAC-busy VETO 0.2         +0.592 -0.382/-0.418  228 12.6  5.6 | +0.668 -0.454 | +0.351 -0.318 | +0.210 -0.135 | +0.391 -0.337 | 4/2/4
+FAC-busy VETO 0.3 [TUNE]  +0.847 -0.409/-0.444  280 16.0  9.8 | +0.775 -0.466 | +0.250 -0.450 | +0.072 -0.285 | +0.396 -0.450 | 4/4/4
+F1 + rug veto 0.3 (ref)   +0.785 -0.425/-0.472  259 14.9  9.2 | +0.734 -0.495 | +0.283 -0.477 | +0.141 -0.264 | +0.423 -0.477 | 4/2/4
+FAC-top10_nonew VETO 0.3 [TUNE2] +0.836 -0.441  289 16.7 10.8 | +0.769 -0.509 | +0.247 -0.504 | -0.014 -0.298 | +0.394 -0.512 | 4/0/2
+F1 (live)                 +0.846 -0.557/-0.683  312 18.3 12.7 | +0.796 -0.501 | +0.150 -0.567 | +0.024 -0.316 | +0.332 -0.584 | -
+Choice rule (fixed before TEST): TUNE DD better than F1, TUNE SOL/day >= 90% of F1, best TUNE SOL/day per |DD| -> FAC-busy_full VETO 0.3.
+Split 2 (TUNE2 13-20 -> TEST2 21-28): same rule picks FAC-top10_nonew VETO 0.3 (TEST2 +0.394/-0.512 vs F1 +0.332/-0.584, 2/4 seeds better);
+the TUNE choice (busy VETO 0.3) does TEST2 +0.396/-0.450, 4/4 seeds better.
+
+REAL live trades 24 Nov 03:46 -> 28 Nov 23:59 (1,711 closed, actual +0.989 SOL, DD -0.654; 376 rugs, 298 factory):
+  FAC-busy VETO 0.3 seed 1: +2.101 / DD -0.502 (4 seeds +1.871 / -0.494); skips 248: 116 factory rugs, 1 other rug, 115 winners.
+  FAC-busy VETO 0.1 seed 1: +1.856 / DD -0.253; skips 814: 289 of 298 factory rugs, 473 winners.
+  F1 + rug veto 0.3 seed 1: +2.227 / DD -0.481 (4 seeds +1.646 / -0.523).  Details: live_check.txt, live_names_*.csv.
+
+CAVEATS: types/traces were found on 26-27 Nov and the new inputs designed after the study (look-ahead in the CHOICE of inputs; the
+walk-forward itself is causal). 28 Nov is unseen by every choice. Detector trains on days <= D-2 (like wf.py). Label = hindsight
+dump rules, visible to the memories only at the rug's exit. Multi-buy fee payer NOT testable (relay logs carry no account keys).
+Live check keeps live sizes and only removes/halves trades; option-only buys not valued. The factory's own coins sometimes pump
+(MoonBoy +145% vetoed), so a veto always costs winners.
+Chart: pnl_factory.png (= /root/.hermes/cache/scratch/clf/pnl_factory.png).

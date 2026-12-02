@@ -1,0 +1,20 @@
+STAGE 3: what happens under stop -60% / take profit +100% (SIMULATED, F1 picks 30 Oct-25 Nov, 4 seeds, 11,757 unique coins)
+
+Stops today (+30/-20/2 min): 3,377 coins (29%) hit the -20% stop, booked avg -41% in the replay. Live: 627 real stops, avg -50%, median -58%, 48% below -60%.
+Where was the price at the FIRST trade below -20%?
+```
+first trade below -20%   coins  share  booked now  came from above -10% in one trade
+-20..-30%                2,546   76%     -38%        20%
+-30..-40%                  331   10%     -46%        58%
+-40..-50%                  233    7%     -45%        90%
+-50..-60%                   78    2%     -52%        94%
+below -60%                 175    5%     -67%        94%
+```
+So the "0% -> -65% in one trade" rug is only ~5% of stops. Most stops see a first trade just past -20% (median live trigger 0.76x), but the dump keeps going in the same ~0.2 s slot, so the sale fills at -40..-60%. A wider stop does not change these sales, because the price has already crashed by the time the sale can land.
+
+(a) Rugs (first trade already below -60%, n=175): -67.4% now, -67.4% at SL -60. Nothing changes. Example Ccpzt8ZhQAPp…pump (17 Nov): +19%, then the next trade was -64% at 11 s; sold -65.6% under both rules.
+(b) Other stop-outs (n=3,202): -40.0% now vs -43.1% at SL-60/TP100/2 min (-44.2% at 5 min). Only 6% recover above 0; 36% end below -60%. Example that fell further: FfJJun4e…pump, -21% at 4 s: now -29%, with SL -60 -62% (stopped at 54 s). Example that recovered: CD6aWmP8…pump, -21% at 25 s: now -26%, with SL -60 +40% (it later peaked at +132%).
+(c) Winners (5,655 coins hit +30%): +34.5% now vs +26.7% with TP +100 (2 min). 40% of them do reach +100%, but 31% rug after hitting +30%, and 44% end below 0. Example runner: ANt31zPF…pump, +35% now -> +95% with TP +100 (peak +537%). Example give-back: GN3ULiAa…pump, +34% now -> -44% with TP +100 (peak only +39%).
+
+Cap (max 5 open), TEST buys lost/day: now 0.8 | TP30/SL20 5 min 1.6 | 10 min 3.7 | TP100/SL60 10 min 19. The cap changes SOL/day by at most ~0.03 for the top rows.
+Fill sensitivity (sale after the next trade instead of at the slot end) lifts every rule, e.g. now +1.20/-0.26. Live stops (-50% avg) were WORSE than the replay's (-41%), so the slot-end fill is the realistic one.

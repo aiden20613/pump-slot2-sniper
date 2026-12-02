@@ -1,0 +1,29 @@
+Rug-factory TRACES walk-forward (Aiden step 4), 28 Nov 2026. SIMULATED. Scripts + outputs: /root/aiden-bot/research/traces/
+Live bot untouched. Relay-only (pump-feed), no RPC.
+
+Pipeline: tx.py (one pass over 1,188 relay files: rel<=1 TradeEvents + full create tx; ~15 min at 5 procs) -> traces.py (29 traces,
+1 min) -> chk_study.py (= rug study values 99.87-100% per trace on 26-27 Nov window) -> build_f1.py (rugwave fast inputs incl 26-27 Nov)
+-> wf.py (= rugwave/wf.py; F1 scores bit-identical to stored; numpy loader ~2.3-3 GB/proc) -> rc.py (rug classifier, rugmodel design)
+-> eval.py (live tiers, max 5 open; TUNE choice rule) -> stab.py, live.py, look.py, plot.py.
+Trace groups: packed (multi-wallet buy txs, wallets/tx, + 6h rug-share memory of packed launches), tipfee (create fee, transfers/tips,
+CU price/limit, + no-tip memory), wallet (early wallets' earlier coins' rug share, full history from 9 Oct, visible at exit),
+amtcu (exact 0.01 buys, CU used, no-compute-budget buys, top buyer share, creator SOL left, keys, ALT).
+Not testable: failed txs (frames only since 13 Nov AND failed-tx logs carry no mint), image/twitter/website (no history),
+creator funding (RPC, skipped), transfer wallets (not in relay).
+
+4 seeds, TEST 17-25 Nov | TUNE 30 Oct-16 Nov | NEW 26-27 Nov   (full table: table.txt, summary.csv, runs.csv, daily.csv)
+option                    TEST/d  DD(mean/worst) buys rug% | TUNE/d  DD    | NEW/d  DD    | seeds DD better TEST/TUNE
+F1 + rug veto 0.2         +0.508  -0.331/-0.379   182  8.9 | +0.561 -0.488 | +0.433 -0.206 | 4/2
+F1 + rug veto 0.3         +0.785  -0.425/-0.472   259 14.9 | +0.734 -0.495 | +0.354 -0.477 | 4/2
+F1 + rug(no traces) 0.3   +0.741  -0.439/-0.486   258 15.1 | +0.739 -0.511 | +0.325 -0.442 | 3/1
+F1 + wallet group (post-hoc) +0.862 -0.525/-0.603 310 18.2 | +0.792 -0.523 | +0.413 -0.496 | 3/1
+F1 (live)                 +0.846  -0.557/-0.683   312 18.3 | +0.795 -0.501 | +0.212 -0.540 | -
+A = F1 + 29 traces  [TUNE-chosen]  +0.869 -0.611/-0.691 316 19.3 | +0.802 -0.447 | +1.144 -0.487 | 1/4
+TUNE rule (fixed before TEST): TUNE DD better than F1, TUNE profit >= 90% of F1, best TUNE SOL/day per |DD| -> A.
+A fails DD-first on TEST (3/4 seeds worse). Its gains sit on 23-27 Nov = the window the traces were chosen from (look-ahead).
+Ablation (3 seeds, A = TEST +0.854/-0.617, TUNE +0.808/-0.435, NEW +1.139/-0.517): without packed +0.918/-0.521 | +0.834/-0.465 | +0.947/-0.429;
+without tipfee +0.880/-0.490 | +0.778/-0.504 | +0.086/-0.567; without wallet +0.868/-0.690 | +0.780/-0.556 | +0.810/-0.629;
+without amtcu +0.869/-0.529 | +0.771/-0.489 | +0.742/-0.674. Wallet history = the only group that helps in every period.
+Real live trades 24 Nov 03:46 -> 27 Nov (1,523, actual +1.144 SOL, DD -0.526), seed 1: A +3.14 / DD -0.64; veto 0.3 +2.04 / -0.48;
+veto 0.2 +2.00 / -0.21; veto 0.5 +1.30 / -0.45 (live sizes kept; only the option's skip/size change applied; A-only coins not valued).
+Chart: pnl_traces.png (copy of /root/.hermes/cache/scratch/clf/pnl_traces.png).

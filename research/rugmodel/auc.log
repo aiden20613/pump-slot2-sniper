@@ -1,0 +1,53 @@
+                              n    rugs    auc  auc_F1score_raw
+set   period variant                                           
+cands TEST   burstlab  15121.00  1076.0  0.919            0.757
+             f1in      15121.00  1076.0  0.921            0.757
+             full      15121.00  1076.0  0.925            0.757
+             nowal     15121.00  1076.0  0.922            0.757
+             sonly     15121.00  1076.0  0.744            0.757
+      TUNE   burstlab  22876.75  1222.5  0.908            0.716
+             f1in      22876.75  1222.5  0.915            0.716
+             full      22876.75  1222.5  0.916            0.716
+             nowal     22876.75  1222.5  0.915            0.716
+             sonly     22876.75  1222.5  0.697            0.716
+picks TEST   burstlab   3224.25   591.0  0.765            0.567
+             f1in       3224.25   591.0  0.761            0.567
+             full       3224.25   591.0  0.774            0.567
+             nowal      3224.25   591.0  0.765            0.567
+             sonly      3224.25   591.0  0.561            0.567
+      TUNE   burstlab   4787.25   581.0  0.777            0.584
+             f1in       4787.25   581.0  0.789            0.584
+             full       4787.25   581.0  0.792            0.584
+             nowal      4787.25   581.0  0.792            0.584
+             sonly      4787.25   581.0  0.569            0.584
+
+Top 20 (full, TEST-day models, gain share):
+feat
+s_rsr_sol         49.18
+k_full_crash6h     9.66
+s_buy_sol          4.73
+k_lay_crash6h      2.58
+dev_sol            2.50
+fw_w_rugsh60       1.69
+tpl_crash_6h       1.56
+s_sell_sol         1.36
+k_ix_crash6h       1.14
+fw_new_n           1.09
+max_buy            0.89
+fw_new_sh          0.86
+csh_crash_6h       0.70
+k_ix_ret6h         0.61
+w_known            0.57
+cu_price           0.52
+shp_crash_6h       0.51
+fw_ov_rugsh        0.50
+k_lay_ret6h        0.49
+w_hist_n           0.48
+
+Gain by group (%):
+feat
+F1 fp inputs          88.9
+wallet                 6.0
+name burst/creator     2.9
+F1 fast rug memory     1.3
+F1 score/margin        0.8

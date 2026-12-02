@@ -1,0 +1,108 @@
+STAGE 2: 300 random winners done; rugs 200/310 (random), flats partial (fetch running). All-trades net/DD = fetched trades exact + unfetched trades imputed from same-class fetched trades (200 draws; median [p10..p90]). Rule key: W1 transfer to never-bought wallet after our buy slot; W2_x >= x% of supply; W3 from creator/slot0-1 buyer; W4 creator sells on curve; 'p' = transfers BEFORE our buy also count (we sell d slots after our buy); SKIP_* = don't buy if such a transfer happened before our buy slot. Post-buy transfer lists capped at 40 (20 for the first 180 winners/60 flats) txs per trade; W4 and pre-buy rules unaffected.
+coverage (complete RPC fetch, buy..sale): {'rug': '200/310', 'win': '300/812', 'flat': '72/401'}
+non-curve txs fetched per trade (median): {'flat': 4.5, 'rug': 17.0, 'win': 11.0} | pump txs missing from relay: 134
+rug: any token transfer between our buy and sale 10%, to a wallet that never bought 5%, no transfer at all 90%, closeAccount seen 2% | BEFORE our buy (slot < buy slot): any transfer 38%, to a never-bought wallet 38%, >=1% supply 16%, from creator/slot0-1 buyer 38% | no transfer at all from launch to sale 56% | post-buy list truncated at 40 14%
+win: any token transfer between our buy and sale 4%, to a wallet that never bought 4%, no transfer at all 96%, closeAccount seen 0% | BEFORE our buy (slot < buy slot): any transfer 22%, to a never-bought wallet 22%, >=1% supply 4%, from creator/slot0-1 buyer 22% | no transfer at all from launch to sale 77% | post-buy list truncated at 40 25%
+flat: any token transfer between our buy and sale 1%, to a wallet that never bought 0%, no transfer at all 99%, closeAccount seen 0% | BEFORE our buy (slot < buy slot): any transfer 4%, to a never-bought wallet 3%, >=1% supply 1%, from creator/slot0-1 buyer 3% | no transfer at all from launch to sale 94% | post-buy list truncated at 40 25%
+actual (all 1523 closed live trades): net +1.144 SOL, max DD -0.526 SOL
+
+rule  d | rugs fired/sold-early/better  SOL saved | winners sold-early  SOL lost | flat sold-early dSOL | sample dSOL | all-trades est: net (actual +1.144)  maxDD (actual -0.526)
+W1      1 |  10/ 10/ 10 of 200 +0.276 |  12 of 300 -0.199 |   0 of 72 +0.000 | +0.077 | +1.033 -0.501 [-0.538..-0.465] | rug sale before dump 10
+W1      2 |  10/ 10/ 10 of 200 +0.279 |  12 of 300 -0.199 |   0 of 72 +0.000 | +0.079 | +1.037 -0.497 [-0.536..-0.464] | rug sale before dump 10
+W1      3 |  10/ 10/ 10 of 200 +0.280 |  12 of 300 -0.199 |   0 of 72 +0.000 | +0.081 | +1.040 -0.496 [-0.538..-0.461] | rug sale before dump 10
+W1      5 |  10/  9/  9 of 200 +0.265 |  12 of 300 -0.197 |   0 of 72 +0.000 | +0.067 | +1.019 -0.495 [-0.527..-0.465] | rug sale before dump 9
+W2_0.5  1 |   9/  9/  9 of 200 +0.246 |  12 of 300 -0.199 |   0 of 72 +0.000 | +0.047 | +0.986 -0.500 [-0.534..-0.465] | rug sale before dump 9
+W2_0.5  2 |   9/  9/  9 of 200 +0.249 |  12 of 300 -0.199 |   0 of 72 +0.000 | +0.050 | +0.991 -0.499 [-0.538..-0.468] | rug sale before dump 9
+W2_0.5  3 |   9/  9/  9 of 200 +0.250 |  12 of 300 -0.199 |   0 of 72 +0.000 | +0.052 | +0.994 -0.493 [-0.530..-0.463] | rug sale before dump 9
+W2_0.5  5 |   9/  8/  8 of 200 +0.234 |  12 of 300 -0.197 |   0 of 72 +0.000 | +0.037 | +0.972 -0.502 [-0.546..-0.476] | rug sale before dump 8
+W2_1    1 |   1/  1/  1 of 200 +0.037 |   2 of 300 -0.009 |   0 of 72 +0.000 | +0.028 | +1.177 -0.489 [-0.493..-0.489] | rug sale before dump 1
+W2_1    2 |   1/  1/  1 of 200 +0.037 |   2 of 300 -0.009 |   0 of 72 +0.000 | +0.028 | +1.177 -0.489 [-0.496..-0.489] | rug sale before dump 1
+W2_1    3 |   1/  1/  1 of 200 +0.037 |   2 of 300 -0.009 |   0 of 72 +0.000 | +0.028 | +1.177 -0.489 [-0.491..-0.489] | rug sale before dump 1
+W2_1    5 |   1/  1/  1 of 200 +0.037 |   2 of 300 -0.009 |   0 of 72 +0.000 | +0.028 | +1.177 -0.489 [-0.493..-0.489] | rug sale before dump 1
+W2_2    1 |   1/  1/  1 of 200 +0.037 |   2 of 300 -0.009 |   0 of 72 +0.000 | +0.028 | +1.177 -0.489 [-0.493..-0.489] | rug sale before dump 1
+W2_2    2 |   1/  1/  1 of 200 +0.037 |   2 of 300 -0.009 |   0 of 72 +0.000 | +0.028 | +1.177 -0.489 [-0.493..-0.489] | rug sale before dump 1
+W2_2    3 |   1/  1/  1 of 200 +0.037 |   2 of 300 -0.009 |   0 of 72 +0.000 | +0.028 | +1.177 -0.489 [-0.489..-0.489] | rug sale before dump 1
+W2_2    5 |   1/  1/  1 of 200 +0.037 |   2 of 300 -0.009 |   0 of 72 +0.000 | +0.028 | +1.177 -0.489 [-0.493..-0.489] | rug sale before dump 1
+W3      1 |   9/  9/  9 of 200 +0.253 |  10 of 300 -0.169 |   0 of 72 +0.000 | +0.084 | +1.079 -0.491 [-0.528..-0.464] | rug sale before dump 9
+W3      2 |   9/  9/  9 of 200 +0.256 |  10 of 300 -0.169 |   0 of 72 +0.000 | +0.087 | +1.083 -0.492 [-0.524..-0.466] | rug sale before dump 9
+W3      3 |   9/  9/  9 of 200 +0.257 |  10 of 300 -0.169 |   0 of 72 +0.000 | +0.089 | +1.086 -0.490 [-0.523..-0.463] | rug sale before dump 9
+W3      5 |   9/  8/  8 of 200 +0.242 |  10 of 300 -0.168 |   0 of 72 +0.000 | +0.074 | +1.064 -0.489 [-0.521..-0.462] | rug sale before dump 8
+W4      1 | 117/ 82/ 82 of 200 +2.333 |  86 of 300 -1.545 |  16 of 72 +0.076 | +0.864 | +1.002 -0.491 [-0.596..-0.415] | rug sale before dump 82
+W4      2 | 117/ 81/ 81 of 200 +2.320 |  86 of 300 -1.535 |  15 of 72 +0.077 | +0.862 | +1.015 -0.507 [-0.610..-0.435] | rug sale before dump 80
+W4      3 | 117/ 80/ 80 of 200 +2.295 |  85 of 300 -1.510 |  14 of 72 +0.075 | +0.860 | +1.032 -0.498 [-0.606..-0.432] | rug sale before dump 79
+W4      5 | 117/ 78/ 78 of 200 +2.237 |  83 of 300 -1.485 |  13 of 72 +0.057 | +0.809 | +0.911 -0.521 [-0.614..-0.446] | rug sale before dump 78
+W1|W4   1 | 119/ 84/ 84 of 200 +2.408 |  89 of 300 -1.543 |  16 of 72 +0.076 | +0.940 | +1.122 -0.467 [-0.578..-0.386] | rug sale before dump 84
+W1|W4   2 | 119/ 84/ 84 of 200 +2.422 |  89 of 300 -1.531 |  15 of 72 +0.077 | +0.968 | +1.183 -0.458 [-0.568..-0.377] | rug sale before dump 83
+W1|W4   3 | 119/ 83/ 83 of 200 +2.399 |  89 of 300 -1.510 |  14 of 72 +0.075 | +0.963 | +1.191 -0.458 [-0.556..-0.383] | rug sale before dump 82
+W1|W4   5 | 119/ 80/ 80 of 200 +2.327 |  87 of 300 -1.485 |  13 of 72 +0.057 | +0.899 | +1.051 -0.459 [-0.561..-0.385] | rug sale before dump 80
+W3|W4   1 | 119/ 84/ 84 of 200 +2.403 |  89 of 300 -1.538 |  16 of 72 +0.076 | +0.942 | +1.131 -0.458 [-0.567..-0.366] | rug sale before dump 84
+W3|W4   2 | 119/ 84/ 84 of 200 +2.417 |  89 of 300 -1.526 |  15 of 72 +0.077 | +0.969 | +1.191 -0.460 [-0.561..-0.382] | rug sale before dump 83
+W3|W4   3 | 119/ 83/ 83 of 200 +2.394 |  88 of 300 -1.501 |  14 of 72 +0.075 | +0.968 | +1.210 -0.448 [-0.544..-0.374] | rug sale before dump 82
+W3|W4   5 | 119/ 80/ 80 of 200 +2.322 |  86 of 300 -1.476 |  13 of 72 +0.057 | +0.904 | +1.068 -0.472 [-0.583..-0.387] | rug sale before dump 80
+W1p     1 |  80/ 80/ 80 of 200 +2.472 |  69 of 300 -1.289 |   2 of 72 +0.019 | +1.202 | +1.593 -0.412 [-0.501..-0.347] | rug sale before dump 80
+W1p     2 |  80/ 79/ 79 of 200 +2.452 |  69 of 300 -1.282 |   2 of 72 +0.020 | +1.190 | +1.584 -0.411 [-0.505..-0.342] | rug sale before dump 79
+W1p     3 |  80/ 79/ 79 of 200 +2.460 |  69 of 300 -1.272 |   2 of 72 +0.020 | +1.208 | +1.624 -0.413 [-0.499..-0.341] | rug sale before dump 79
+W1p     5 |  80/ 77/ 77 of 200 +2.362 |  69 of 300 -1.262 |   2 of 72 +0.019 | +1.118 | +1.491 -0.407 [-0.501..-0.330] | rug sale before dump 77
+W2_0.5p 1 |  73/ 73/ 73 of 200 +2.306 |  63 of 300 -1.191 |   2 of 72 +0.019 | +1.133 | +1.599 -0.427 [-0.518..-0.354] | rug sale before dump 73
+W2_0.5p 2 |  73/ 72/ 72 of 200 +2.284 |  63 of 300 -1.185 |   2 of 72 +0.020 | +1.119 | +1.586 -0.438 [-0.523..-0.366] | rug sale before dump 72
+W2_0.5p 3 |  73/ 72/ 72 of 200 +2.292 |  63 of 300 -1.176 |   2 of 72 +0.020 | +1.136 | +1.624 -0.428 [-0.519..-0.367] | rug sale before dump 72
+W2_0.5p 5 |  73/ 70/ 70 of 200 +2.194 |  63 of 300 -1.167 |   2 of 72 +0.019 | +1.046 | +1.490 -0.423 [-0.506..-0.350] | rug sale before dump 70
+W2_1p   1 |  34/ 34/ 34 of 200 +1.050 |  14 of 300 -0.305 |   1 of 72 +0.009 | +0.754 | +1.995 -0.485 [-0.530..-0.414] | rug sale before dump 34
+W2_1p   2 |  34/ 33/ 33 of 200 +1.022 |  14 of 300 -0.304 |   1 of 72 +0.009 | +0.728 | +1.958 -0.489 [-0.538..-0.434] | rug sale before dump 33
+W2_1p   3 |  34/ 33/ 33 of 200 +1.023 |  14 of 300 -0.303 |   1 of 72 +0.009 | +0.729 | +1.960 -0.485 [-0.540..-0.430] | rug sale before dump 33
+W2_1p   5 |  34/ 32/ 32 of 200 +0.966 |  14 of 300 -0.302 |   1 of 72 +0.008 | +0.672 | +1.869 -0.486 [-0.531..-0.430] | rug sale before dump 32
+W2_2p   1 |   1/  1/  1 of 200 +0.037 |   2 of 300 -0.009 |   0 of 72 +0.000 | +0.028 | +1.177 -0.489 [-0.493..-0.489] | rug sale before dump 1
+W2_2p   2 |   1/  1/  1 of 200 +0.037 |   2 of 300 -0.009 |   0 of 72 +0.000 | +0.028 | +1.177 -0.489 [-0.489..-0.489] | rug sale before dump 1
+W2_2p   3 |   1/  1/  1 of 200 +0.037 |   2 of 300 -0.009 |   0 of 72 +0.000 | +0.028 | +1.177 -0.489 [-0.493..-0.489] | rug sale before dump 1
+W2_2p   5 |   1/  1/  1 of 200 +0.037 |   2 of 300 -0.009 |   0 of 72 +0.000 | +0.028 | +1.177 -0.489 [-0.493..-0.489] | rug sale before dump 1
+W3p     1 |  79/ 79/ 79 of 200 +2.442 |  68 of 300 -1.273 |   2 of 72 +0.019 | +1.188 | +1.590 -0.402 [-0.482..-0.341] | rug sale before dump 79
+W3p     2 |  79/ 78/ 78 of 200 +2.422 |  68 of 300 -1.266 |   2 of 72 +0.020 | +1.175 | +1.581 -0.416 [-0.493..-0.346] | rug sale before dump 78
+W3p     3 |  79/ 78/ 78 of 200 +2.430 |  68 of 300 -1.256 |   2 of 72 +0.020 | +1.194 | +1.621 -0.399 [-0.480..-0.333] | rug sale before dump 78
+W3p     5 |  79/ 76/ 76 of 200 +2.331 |  68 of 300 -1.246 |   2 of 72 +0.019 | +1.104 | +1.488 -0.396 [-0.485..-0.335] | rug sale before dump 76
+W1p|W4  1 | 127/104/104 of 200 +3.223 | 113 of 300 -1.870 |  16 of 72 +0.086 | +1.440 | +1.560 -0.423 [-0.516..-0.325] | rug sale before dump 104
+W1p|W4  2 | 127/103/103 of 200 +3.212 | 113 of 300 -1.856 |  15 of 72 +0.089 | +1.444 | +1.591 -0.404 [-0.504..-0.329] | rug sale before dump 102
+W1p|W4  3 | 127/102/102 of 200 +3.191 | 113 of 300 -1.837 |  14 of 72 +0.086 | +1.440 | +1.598 -0.407 [-0.498..-0.318] | rug sale before dump 101
+W1p|W4  5 | 127/ 98/ 98 of 200 +3.031 | 112 of 300 -1.803 |  13 of 72 +0.068 | +1.295 | +1.338 -0.415 [-0.507..-0.325] | rug sale before dump 98
+W2_1p|W4 1 | 120/ 90/ 90 of 200 +2.710 |  89 of 300 -1.519 |  16 of 72 +0.082 | +1.274 | +1.693 -0.427 [-0.519..-0.342] | rug sale before dump 90
+W2_1p|W4 2 | 120/ 88/ 88 of 200 +2.667 |  89 of 300 -1.513 |  15 of 72 +0.084 | +1.238 | +1.652 -0.451 [-0.553..-0.372] | rug sale before dump 87
+W2_1p|W4 3 | 120/ 87/ 87 of 200 +2.641 |  88 of 300 -1.488 |  14 of 72 +0.082 | +1.236 | +1.669 -0.439 [-0.550..-0.356] | rug sale before dump 86
+W2_1p|W4 5 | 120/ 84/ 84 of 200 +2.524 |  86 of 300 -1.462 |  13 of 72 +0.064 | +1.125 | +1.452 -0.452 [-0.541..-0.368] | rug sale before dump 84
+SKIP_W1 0 |  76/ 76/ 76 of 200 +2.443 |  66 of 300 -1.178 |   2 of 72 +0.021 | +1.286 | +1.859 -0.405 [-0.496..-0.348] | rug sale before dump 76
+SKIP_W2_0.5 0 |  69/ 69/ 69 of 200 +2.268 |  60 of 300 -1.087 |   2 of 72 +0.021 | +1.202 | +1.833 -0.450 [-0.518..-0.380] | rug sale before dump 69
+SKIP_W2_1 0 |  33/ 33/ 33 of 200 +1.055 |  12 of 300 -0.278 |   1 of 72 +0.009 | +0.786 | +2.077 -0.518 [-0.567..-0.466] | rug sale before dump 33
+SKIP_W2_2 0 |   0/  0/  0 of 200 +0.000 |   0 of 300 +0.000 |   0 of 72 +0.000 | +0.000 | +1.144 -0.526 [-0.526..-0.526] | rug sale before dump 0
+SKIP_W3 0 |  75/ 75/ 75 of 200 +2.411 |  65 of 300 -1.163 |   2 of 72 +0.021 | +1.269 | +1.850 -0.414 [-0.484..-0.342] | rug sale before dump 75
+rugs, W1: fires before our real sale 10/200; lead to dump start (slots) median 72.5, >=2 slots early 10, >=6 slots (~1.3 s) 9, fires at/after dump start 0
+rugs, W3: fires before our real sale 9/200; lead to dump start (slots) median 54.0, >=2 slots early 9, >=6 slots (~1.3 s) 8, fires at/after dump start 0
+rugs, W4: fires before our real sale 117/200; lead to dump start (slots) median 18.0, >=2 slots early 82, >=6 slots (~1.3 s) 78, fires at/after dump start 33
+rugs: dump start (first trade <= -20% of entry) slots after our buy: median 31.0, within 1 slot 1, within 3 4, of 200
+W1 d=1: rugs 200: no warning before our real exit 190 (95%), warning too late (stop already hit / dump started first) 0 (0%), sold early 10 (5%), of which before the dump start 10
+W1 d=3: rugs 200: no warning before our real exit 190 (95%), warning too late (stop already hit / dump started first) 0 (0%), sold early 10 (5%), of which before the dump start 10
+W3 d=1: rugs 200: no warning before our real exit 191 (96%), warning too late (stop already hit / dump started first) 0 (0%), sold early 9 (4%), of which before the dump start 9
+W3 d=3: rugs 200: no warning before our real exit 191 (96%), warning too late (stop already hit / dump started first) 0 (0%), sold early 9 (4%), of which before the dump start 9
+W4 d=1: rugs 200: no warning before our real exit 83 (42%), warning too late (stop already hit / dump started first) 35 (18%), sold early 82 (41%), of which before the dump start 82
+W4 d=3: rugs 200: no warning before our real exit 83 (42%), warning too late (stop already hit / dump started first) 37 (18%), sold early 80 (40%), of which before the dump start 79
+W1p d=1: rugs 200: no warning before our real exit 120 (60%), warning too late (stop already hit / dump started first) 0 (0%), sold early 80 (40%), of which before the dump start 80
+W1p d=3: rugs 200: no warning before our real exit 120 (60%), warning too late (stop already hit / dump started first) 1 (0%), sold early 79 (40%), of which before the dump start 79
+W1p|W4 d=1: rugs 200: no warning before our real exit 73 (36%), warning too late (stop already hit / dump started first) 23 (12%), sold early 104 (52%), of which before the dump start 104
+W1p|W4 d=3: rugs 200: no warning before our real exit 73 (36%), warning too late (stop already hit / dump started first) 25 (12%), sold early 102 (51%), of which before the dump start 101
+rugs with a never-bought-wallet transfer BEFORE our buy: 76/200; their dump start, slots after our buy: median 39.5, p25 18.0, within 2 slots 1
+rug: share with pre-buy new-wallet transfer 38%, with creator curve sell before our exit 58% (n=200)
+win: share with pre-buy new-wallet transfer 22%, with creator curve sell before our exit 29% (n=300)
+flat: share with pre-buy new-wallet transfer 3%, with creator curve sell before our exit 31% (n=72)
+
+robustness (d=1; SKIP d=0): scaled all-trades dSOL vs actual, by UTC day, and 90% bootstrap interval (resampling fetched trades within class)
+W1        total -0.111 [-0.500..+0.260] | 11-24 +0.000 11-25 +0.025 11-26 -0.064 11-27 -0.071
+W3        total -0.065 [-0.423..+0.277] | 11-24 +0.000 11-25 -0.011 11-26 -0.019 11-27 -0.036
+W4        total -0.142 [-1.190..+0.955] | 11-24 -0.438 11-25 +0.166 11-26 -0.156 11-27 +0.285
+W2_0.5p   total +0.455 [-0.527..+1.359] | 11-24 -0.027 11-25 +0.016 11-26 -0.242 11-27 +0.708
+W2_1p     total +0.851 [+0.192..+1.454] | 11-24 +0.198 11-25 +0.153 11-26 +0.092 11-27 +0.408
+W2_2p     total +0.034 [-0.043..+0.150] | 11-24 +0.000 11-25 +0.000 11-26 +0.052 11-27 -0.019
+W1p       total +0.449 [-0.542..+1.406] | 11-24 -0.064 11-25 +0.094 11-26 -0.248 11-27 +0.667
+W1p|W4    total +0.416 [-0.781..+1.465] | 11-24 -0.209 11-25 +0.454 11-26 -0.206 11-27 +0.378
+W2_1p|W4  total +0.549 [-0.543..+1.623] | 11-24 -0.272 11-25 +0.257 11-26 +0.022 11-27 +0.542
+SKIP_W1   total +0.715 [-0.236..+1.645] | 11-24 +0.000 11-25 +0.118 11-26 -0.185 11-27 +0.781
+SKIP_W2_0.5 total +0.690 [-0.219..+1.604] | 11-24 +0.028 11-25 +0.030 11-26 -0.187 11-27 +0.819
+SKIP_W2_1 total +0.934 [+0.325..+1.547] | 11-24 +0.219 11-25 +0.166 11-26 +0.075 11-27 +0.474
+SKIP_W2_2 total +0.000 [+0.000..+0.000] | 11-24 +0.000 11-25 +0.000 11-26 +0.000 11-27 +0.000
+SKIP_W3   total +0.706 [-0.165..+1.635] | 11-24 -0.009 11-25 +0.118 11-26 -0.185 11-27 +0.781

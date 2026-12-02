@@ -1,0 +1,3 @@
+train rows 846082 (live 846082), cutoff rows 16854 (live 16854)
+cutoff q98 0.004407954417998641 live 0.004407954417999801 equal=False; q99 0.027357037217361522 live 0.027357037217364103 equal=False
+scores vs the installed models-live/f1.txt on 11-24 rows: max abs diff 3.49e-14

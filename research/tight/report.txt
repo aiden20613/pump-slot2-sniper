@@ -1,0 +1,18 @@
+SIMULATED walk-forward, F1 (live model) scores, 4 seeds, exits +30/-20/120 s, max 5 open. TEST 17-25 Nov, TUNE 2-16 Nov.
+option                         TEST/d   DD    wDD  wDay buys/d rug% perbuy SOLin/d | TUNE/d   DD    wDD | SOL/d per 1 DD (TEST, TUNE)
+top 1% (q99), flat 0.0425      +0.374 -0.427 -0.564 -0.10   162 21.5  +6.3%    6.9 | +0.484 -0.294 -0.333 | 0.88, 1.65
+top 1% (q99), own tiers        +0.516 -0.495 -0.586 -0.09   162 21.5  +6.3%    7.9 | +0.650 -0.433 -0.473 | 1.04, 1.50
+top 2%, skip half-size tier    +0.843 -0.536 -0.638 +0.16   259 19.7  +5.5%   14.4 | +0.883 -0.467 -0.542 | 1.57, 1.89
+top 2% (NOW)                   +0.846 -0.557 -0.683 +0.11   312 18.3  +4.9%   15.6 | +0.871 -0.461 -0.516 | 1.52, 1.89
+top 2%, margin > 1.55 pts      +0.779 -0.568 -0.689 +0.12   205 20.9  +6.0%   12.1 | +0.827 -0.439 -0.506 | 1.37, 1.88
+top 1% (q99), same sizes       +0.705 -0.578 -0.698 +0.02   162 21.5  +6.3%   10.3 | +0.805 -0.455 -0.516 | 1.22, 1.77
+top 2%, margin > 2.92 pts      +0.706 -0.604 -0.762 -0.04   147 22.1  +6.8%    9.7 | +0.720 -0.461 -0.535 | 1.17, 1.56
+top 1% (q99), own tiers x1.5   +0.823 -0.701 -0.833 -0.09   162 21.5  +6.3%   11.9 | +1.027 -0.627 -0.694 | 1.17, 1.64
+top 2%, skip half-size tier    DD better than NOW on seeds: TEST 3/4, TUNE 1/4
+top 2%, margin > 1.55 pts      DD better than NOW on seeds: TEST 1/4, TUNE 4/4
+top 2%, margin > 2.92 pts      DD better than NOW on seeds: TEST 3/4, TUNE 1/4
+top 1% (q99), same sizes       DD better than NOW on seeds: TEST 1/4, TUNE 3/4
+top 1% (q99), own tiers        DD better than NOW on seeds: TEST 3/4, TUNE 2/4
+top 1% (q99), flat 0.0425      DD better than NOW on seeds: TEST 4/4, TUNE 4/4
+top 1% (q99), own tiers x1.5   DD better than NOW on seeds: TEST 1/4, TUNE 0/4
+q99 own tier edges (TUNE): [0.0077, 0.018, 0.033, 0.0584]

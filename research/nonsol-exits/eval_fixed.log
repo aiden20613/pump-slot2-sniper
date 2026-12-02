@@ -1,0 +1,3 @@
+non-SOL first copies 479848, with a simulated path 99.923%
+runs 6480 retrained rules ['BASE', 'BASE_parity'] sol f1 seeds 4
+37.76 s wall, peak RSS 4018688 KB

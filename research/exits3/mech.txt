@@ -1,0 +1,54 @@
+unique picks 11757 with sim 11724
+
+== NOW +30/-20/120: TP 48.2%  SL 28.8%  time-out 23.0%; mean ret +3.75%
+stop-losses at -20: avg sale -41.4%, share sold worse than -30% (gapped) 58.4%
+
+== tighter TP (SL -20, 120 s)
+TP+15: TP hits 60.4% (now 48.2%); capped winners 48.2% of picks, avg -11.9 pt each; rescued 12.2%, avg +39.5 pt each; net -0.92 pt/buy
+TP+20: TP hits 55.9% (now 48.2%); capped winners 48.2% of picks, avg -8.1 pt each; rescued 7.7%, avg +42.5 pt each; net -0.65 pt/buy
+TP+25: TP hits 51.9% (now 48.2%); capped winners 48.2% of picks, avg -3.8 pt each; rescued 3.7%, avg +47.3 pt each; net -0.07 pt/buy
+TP+40: TP hits 41.8%; bigger wins 41.8% avg +8.1 pt; reached +30 not +40 and fell back 6.5% avg -51.2 pt; net +0.06 pt/buy
+
+== tighter SL (TP +30, 120 s)
+SL-10: stops 37.5% (now 28.8%), avg stop sale -30.1%; false stops (now ends in profit) 4.8% of picks, avg -45.1 pt each; saved (slow losers) 14.1% avg +13.8 pt; same result (gaps) 18.5%; net -0.27 pt/buy
+SL-15: stops 32.2% (now 28.8%), avg stop sale -36.5%; false stops (now ends in profit) 1.9% of picks, avg -49.2 pt each; saved (slow losers) 8.6% avg +9.2 pt; same result (gaps) 21.7%; net -0.13 pt/buy
+SL-30: net -0.25 pt/buy, stops 23.4%
+
+== shorter hold (+30/-20)
+hold 30s: timed out 34.8% of picks, sold at avg -1.3%; of them later TP 23% (avg -32.2 pt), later SL 11% (avg +36.6 pt); net -0.93 pt/buy; avg hold 16s vs 40s
+hold 60s: timed out 28.0% of picks, sold at avg -2.2%; of them later TP 13% (avg -30.1 pt), later SL 5% (avg +33.8 pt); net -0.48 pt/buy; avg hold 25s vs 40s
+
+EX TP capped (TP+20 sold, would have hit +30): C3DbmRuP7hxpeoKz2izQe8Q8YNWQngb5geyePNKtpump (2026-11-24)
+   t20s20h120: ret +19.4%  why TP  sold at 3s
+   t30s20h120: ret +30.2%  why TP  sold at 5s
+   path from our entry: 5s +39% | 10s +54% | 20s +85% | 30s +123% | 45s +153% | 60s +260% | 90s -63% | 120s -62% | min -63% max +308%
+
+EX TP rescued (hit +20, never +30, then stop): 6Ew3RRD1hkemy1Jqi42bC251rEb1wAAsHe7URoGUpump (2026-11-24)
+   t20s20h120: ret +16.6%  why TP  sold at 14s
+   t30s20h120: ret -63.6%  why SL  sold at 31s
+   path from our entry: 5s +7% | 10s +11% | 20s +1% | 30s +11% | 45s -63% | 60s -63% | 90s -63% | 120s -63% | min -63% max +21%
+
+EX false stop (-10 stop, coin recovered to +30): Fh26U2sbt5vDmFu57prMhSoxd951Ns21RHkM7JRCpump (2026-11-25)
+   t30s10h120: ret -17.4%  why SL  sold at 5s
+   t30s20h120: ret +27.2%  why TP  sold at 20s
+   path from our entry: 5s -3% | 10s +1% | 20s +32% | 30s +77% | 45s -61% | 60s -59% | 90s -59% | 120s -59% | min -65% max +88%
+
+EX slow loser saved by -10: AMNZJGJ6mKY4ithXKKGuBa2JCMkAMoykQXU8sQMUpump (2026-11-24)
+   t30s10h120: ret -14.2%  why SL  sold at 6s
+   t30s20h120: ret -39.0%  why SL  sold at 48s
+   path from our entry: 5s -8% | 10s -11% | 20s -8% | 30s +3% | 45s +13% | 60s -39% | 90s -39% | 120s -39% | min -39% max +13%
+
+EX gap (same loss at -10 and -20): 23MW7Ya1ioPBqMt2rG4AWiBte16yh3X4n9y8DfgFpump (2026-11-25)
+   t30s10h120: ret -65.4%  why SL  sold at 4s
+   t30s20h120: ret -65.4%  why SL  sold at 4s
+   path from our entry: 5s -64% | 10s -64% | 20s -64% | 30s -64% | 45s -64% | 60s -64% | 90s -64% | 120s -64% | min -64% max +8%
+
+EX 30s hold cut a late winner: GrYSWg5QqEB5xamf5x9Svk8RRBeYY2Tvzq5116JTpump (2026-11-24)
+   t30s20h30: ret +7.1%  why time  sold at 30s
+   t30s20h120: ret +28.5%  why TP  sold at 86s
+   path from our entry: 5s +2% | 10s +2% | 20s +6% | 30s +11% | 45s +10% | 60s +5% | 90s -31% | 120s -34% | min -34% max +33%
+
+EX 30s hold escaped a late loser: j7axDEgZqdkoDo29iUbcHTUmKPiQovj7BHb9vJ1pump (2026-11-24)
+   t30s20h30: ret +0.3%  why time  sold at 30s
+   t30s20h120: ret -66.5%  why SL  sold at 90s
+   path from our entry: 5s +0% | 10s +3% | 20s +4% | 30s +4% | 45s +4% | 60s -10% | 90s -65% | 120s -65% | min -65% max +23%

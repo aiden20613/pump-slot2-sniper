@@ -1,0 +1,138 @@
+=================== D dev dump
+--- Duckroll (Duckroll) 8hMy68ziEdAXJiFZrnYf1ayDjtGype6s4BMKhPN9pump  type=D dev dump  ret=-0.92 exit 32s  F1=0.031 (cut 0.023)  live buys=1  dev buy 69.14 SOL, creator held 76.50 SOL before
+    at slot 1: SOL in curve 69.8, buyers 4, others' buy 0.6 SOL, multi-buy-tx share 0.00, buys with no compute-budget (ATA-first) 0.00, tip/fee transfers in create 0, uri host ipfs.io
+    slot  t(s)  buys(SOL)            sells(SOL) by role                 price x entry
+       0     0    1 ( 69.1)                                           0.98
+       1     0    4 (  0.6)                                           0.99
+       2     0    4 (  0.3)   s01:1x0.1                               1.00
+       3     1    5 (  1.1)   s01:1x0.1                               1.02
+     148    32    0 (  0.0)   DEV:1x70.7                              0.09
+     149    33    0 (  0.0)   late:3x0.0                              0.09
+     150    33    1 (  0.1)                                           0.09
+--- CocaCola | Offical (Coca-Cola) BeSdPDyHbTZoSVcjT8LrgXK7pszjyxGetCLbFbCpump  type=D dev dump  ret=-0.66 exit 12s  F1=0.040 (cut 0.023)  live buys=0  dev buy 3.36 SOL, creator held 113.58 SOL before
+    at slot 1: SOL in curve 21.0, buyers 9, others' buy 14.7 SOL, multi-buy-tx share 1.00, buys with no compute-budget (ATA-first) 0.00, tip/fee transfers in create 0, uri host ipfs.io
+    slot  t(s)  buys(SOL)            sells(SOL) by role                 price x entry
+       0     0    9 ( 18.0)                                           0.88
+       1     0    1 (  0.1)                                           0.99
+       2     0    3 (  0.2)                                           1.00
+      54    12    0 (  0.0)   DEV:1x21.7                              0.35
+      55    12    0 (  0.0)   late:3x0.1 s01:1x0.0                    0.35
+      56    12    0 (  0.0)   late:1x0.0                              0.35
+=================== F1 factory dump via transfer wallets
+--- Cash Inu (CI) 7KmVE1nHwiLTo1E5ekXSaF4yHv2yVoJFXVrzvahapump  type=F1 factory dump via transfer wallets  ret=-0.68 exit 15s  F1=0.083 (cut 0.023)  live buys=1  dev buy 3.49 SOL, creator held 27.44 SOL before
+    at slot 1: SOL in curve 21.7, buyers 16, others' buy 10.0 SOL, multi-buy-tx share 0.95, buys with no compute-budget (ATA-first) 0.29, tip/fee transfers in create 0, uri host turbo-gateway.com
+    slot  t(s)  buys(SOL)            sells(SOL) by role                 price x entry
+       0     0   10 ( 13.4)                                           0.98
+       1     0    5 (  0.1)                                           0.99
+       2     0    4 (  0.3)                                           1.00
+      71    15    0 (  0.0)   DEV:1x4.8 s01:5x10.4 unb:4x6.6          0.34
+      72    15    0 (  0.0)   late:3x0.1 s01:3x0.0                    0.34
+      73    15    0 (  0.0)   late:1x0.0 s01:1x0.1                    0.33
+--- little guy (guy) GKNhsVpGfP5Rj1KdPakR8x6ZUFE6XxKziunP8NEypump  type=F1 factory dump via transfer wallets  ret=-0.66 exit 16s  F1=0.043 (cut 0.023)  live buys=0  dev buy 0.98 SOL, creator held 15.96 SOL before
+    at slot 1: SOL in curve 20.5, buyers 11, others' buy 15.4 SOL, multi-buy-tx share 0.99, buys with no compute-budget (ATA-first) 0.45, tip/fee transfers in create 0, uri host ipfs.io
+    slot  t(s)  buys(SOL)            sells(SOL) by role                 price x entry
+       0     0    9 ( 16.2)                                           0.84
+       1     0    3 (  0.2)                                           1.00
+      25     5    1 (  0.2)   DEV:1x2.6                               0.91
+      77    16    0 (  0.0)   late:2x0.6 unb:41x10.2                  0.36
+      78    16    0 (  0.0)   s01:2x0.0                               0.36
+      79    16    0 (  0.0)   late:2x0.0                              0.36
+=================== F2 factory dump by slot0-1 wallets
+--- Jae (Jae) 5rGLhXkMHcT4HJwn6DQVrG1gYHngVYtTfbQE8Nmcpump  type=F2 factory dump by slot0-1 wallets  ret=-0.66 exit 1s  F1=0.106 (cut 0.023)  live buys=1  dev buy 0.54 SOL, creator held 3.78 SOL before
+    at slot 1: SOL in curve 20.3, buyers 8, others' buy 11.5 SOL, multi-buy-tx share 1.00, buys with no compute-budget (ATA-first) 0.75, tip/fee transfers in create 0, uri host meta.sdfgsdfsdf.uk
+    slot  t(s)  buys(SOL)            sells(SOL) by role                 price x entry
+       0     0    7 ( 12.0)                                           0.77
+       1     0    2 (  0.0)                                           0.99
+       2     1    5 (  0.3)   s01:1x0.0                               1.00
+       3     1    8 (  0.5)                                           1.02
+       4     1    0 (  0.0)   late:4x0.1 s01:5x13.1 unb:2x3.9         0.36
+       5     1    0 (  0.0)   late:7x0.1                              0.35
+       6     1    1 (  0.0)   late:2x0.1                              0.35
+--- Basket (BASKET) ArmnYjqqz2Zvi8xygQ1CVvGuSSjgyDqEwWxxjN4spump  type=F2 factory dump by slot0-1 wallets  ret=-0.68 exit 103s  F1=-0.002 (cut 0.023)  live buys=0  dev buy 3.49 SOL, creator held 51.21 SOL before
+    at slot 1: SOL in curve 22.0, buyers 18, others' buy 10.3 SOL, multi-buy-tx share 0.93, buys with no compute-budget (ATA-first) 0.25, tip/fee transfers in create 0, uri host turbo-gateway.com
+    slot  t(s)  buys(SOL)            sells(SOL) by role                 price x entry
+       0     0   11 ( 13.5)                                           0.99
+       1     0    6 (  0.2)                                           1.00
+       2     0    1 (  0.0)                                           1.00
+     492   103    0 (  0.0)   DEV:1x7.3 s01:5x8.2 unb:4x6.3           0.34
+     493   103    0 (  0.0)   late:1x0.0 s01:2x0.1                    0.34
+     494   104    0 (  0.0)   late:2x0.0 s01:3x0.0                    0.34
+=================== O other / late-buyer selling
+--- Hush (HUSH) GJwNGjMYmNw7jwwTEKEzU6noGCjfCqWtCJdYXkKMpump  type=O other / late-buyer selling  ret=-0.43 exit 3s  F1=0.123 (cut 0.023)  live buys=1  dev buy 4.88 SOL, creator held 5.96 SOL before
+    at slot 1: SOL in curve 12.7, buyers 7, others' buy 7.8 SOL, multi-buy-tx share 0.00, buys with no compute-budget (ATA-first) 0.00, tip/fee transfers in create 1, uri host ipfs.io
+    slot  t(s)  buys(SOL)            sells(SOL) by role                 price x entry
+       0     0    6 ( 12.5)                                           0.95
+       1     1    2 (  0.2)                                           0.96
+       2     1   10 (  0.9)                                           1.00
+       4     1    4 (  2.3)   s01:1x2.1                               1.03
+       5     1    4 (  2.6)   s01:1x1.6                               1.08
+       6     2    5 (  1.5)   s01:2x1.5                               1.08
+       8     2    1 (  1.5)   late:2x0.2 s01:3x2.1                    1.07
+       9     2    2 (  1.6)   s01:1x0.0                               1.14
+      10     3    3 (  2.0)   late:2x0.2 s01:1x1.4                    1.16
+      11     3    8 (  2.7)   late:3x0.7 s01:2x0.7                    1.22
+      12     3    5 (  1.7)   DEV:1x6.9 late:18x9.1 s01:1x0.4         0.59
+      13     3    0 (  0.0)   late:7x1.3 s01:1x0.0                    0.55
+      14     4    1 (  0.0)   late:7x1.3 s01:2x0.3                    0.49
+--- Taxed (TAXED) 9P9AW4ZcPZrryE2a771qePnkzzKVLasbu5XeHkMXpump  type=O other / late-buyer selling  ret=-0.44 exit 91s  F1=-0.013 (cut 0.023)  live buys=0  dev buy 0.99 SOL, creator held 1.25 SOL before
+    at slot 1: SOL in curve 10.1, buyers 10, others' buy 9.1 SOL, multi-buy-tx share 0.00, buys with no compute-budget (ATA-first) 0.30, tip/fee transfers in create 2, uri host ipfs.io
+    slot  t(s)  buys(SOL)            sells(SOL) by role                 price x entry
+       0     0    8 (  9.3)                                           0.96
+       1     0    3 (  0.8)                                           1.00
+       3     0    0 (  0.0)   s01:2x2.7                               0.87
+       4     0    4 (  1.1)   s01:1x1.4                               0.86
+       7     1    3 (  1.5)   s01:1x1.2                               0.88
+       9     2    1 (  1.0)                                           0.93
+      10     2    5 (  2.4)   s01:1x0.2                               1.04
+      11     2    2 (  2.0)   late:1x0.6 s01:1x0.6                    1.08
+      12     2    1 (  1.0)   late:3x0.8                              1.09
+      13     2    1 (  1.0)   late:2x1.2                              1.08
+      14     3    2 (  2.0)   late:4x1.5                              1.11
+      17     3    0 (  0.0)   s01:2x1.4                               1.09
+      41     8    0 (  0.0)   s01:1x0.8                               1.03
+      55    11    0 (  0.0)   s01:1x1.5                               0.96
+     430    91    0 (  0.0)   late:4x3.7                              0.87
+    ...
+=================== S early-buyer exit (not coordinated)
+--- MEMESTOCK (MEMESTOCK) P6J323JVq8QaGx7dKxairZxGuZiioxaSCd2xBkHpump  type=S early-buyer exit (not coordinated)  ret=-0.50 exit 2s  F1=0.064 (cut 0.023)  live buys=1  dev buy 0.50 SOL, creator held 1.62 SOL before
+    at slot 1: SOL in curve 12.6, buyers 7, others' buy 12.1 SOL, multi-buy-tx share 0.00, buys with no compute-budget (ATA-first) 0.00, tip/fee transfers in create 0, uri host ipfs.io
+    slot  t(s)  buys(SOL)            sells(SOL) by role                 price x entry
+       0     0    2 ( 11.6)                                           0.93
+       1     0    5 (  0.4)                                           0.95
+       2     0    2 (  1.0)                                           1.00
+       5     1    3 (  1.1)                                           1.07
+       6     1    1 (  2.0)                                           1.16
+       9     2    1 (  0.7)   late:1x2.0                              1.09
+      10     2    1 (  1.2)   late:5x0.3 s01:2x15.0                   0.52
+      11     2    0 (  0.0)   s01:1x0.0                               0.52
+--- ber (ber) 13fjhnaF4CV2J5VxQ1jeGp4n9TAxKzYdMmhQcxe5pump  type=S early-buyer exit (not coordinated)  ret=-0.65 exit 5s  F1=0.011 (cut 0.023)  live buys=0  dev buy 0.00 SOL, creator held nan SOL before
+    at slot 1: SOL in curve 23.8, buyers 6, others' buy 23.8 SOL, multi-buy-tx share 0.00, buys with no compute-budget (ATA-first) 0.00, tip/fee transfers in create 0, uri host ipfs.io
+    slot  t(s)  buys(SOL)            sells(SOL) by role                 price x entry
+       0     0    5 ( 23.7)                                           0.96
+       1     1    1 (  0.1)                                           0.97
+       2     1    1 (  1.0)                                           1.00
+      11     3    1 (  0.0)   s01:1x3.0                               0.90
+      12     3    2 (  1.8)                                           0.97
+      23     5    3 (  3.0)   late:3x0.1 s01:1x22.9                   0.37
+      25     6    0 (  0.0)   late:2x0.2                              0.37
+=================== U transfer-wallet exit (not coordinated)
+--- N3ON COIN (N3ON) 9c8uvxqhQW19UDv7FwUMBNugWnJHvVSCSrevt8Y3pump  type=U transfer-wallet exit (not coordinated)  ret=-0.66 exit 11s  F1=0.036 (cut 0.023)  live buys=1  dev buy 0.99 SOL, creator held 12.50 SOL before
+    at slot 1: SOL in curve 20.7, buyers 11, others' buy 17.8 SOL, multi-buy-tx share 0.99, buys with no compute-budget (ATA-first) 0.27, tip/fee transfers in create 0, uri host meta.sdfgsdfsdf.uk
+    slot  t(s)  buys(SOL)            sells(SOL) by role                 price x entry
+       0     0   12 ( 18.8)                                           0.99
+       2     1    2 (  0.1)                                           1.00
+      38     8    0 (  0.0)   DEV:1x2.6                               0.90
+      47    10    9 (  8.6)                                           1.25
+      48    11    2 (  0.1)   late:8x6.0 s01:1x0.0 unb:38x9.9         0.35
+      49    11    0 (  0.0)   late:2x0.1                              0.35
+      50    11    0 (  0.0)   late:2x0.0                              0.35
+--- Doomscrolling Monkey (Doomscroll) 7KAMoz86yjMnLvSidM4P8JBKYAzzzQ7kNb2jG1Y4pump  type=U transfer-wallet exit (not coordinated)  ret=-0.66 exit 26s  F1=-0.003 (cut 0.023)  live buys=0  dev buy 1.00 SOL, creator held 3.98 SOL before
+    at slot 1: SOL in curve 20.9, buyers 7, others' buy 13.9 SOL, multi-buy-tx share 1.00, buys with no compute-budget (ATA-first) 0.71, tip/fee transfers in create 0, uri host ipfs.io
+    slot  t(s)  buys(SOL)            sells(SOL) by role                 price x entry
+       0     0    8 ( 14.9)                                           1.00
+       2     0    1 (  0.1)                                           1.00
+      20     4    0 (  0.0)   DEV:1x2.6                               0.90
+      84    17    6 (  7.3)                                           1.30
+     125    26    2 (  0.7)                                           1.28
+     126    26    0 (  0.0)   late:19x7.7 unb:37x8.3                  0.36
+     127    26    0 (  0.0)   late:2x0.0 unb:1x0.2                    0.35

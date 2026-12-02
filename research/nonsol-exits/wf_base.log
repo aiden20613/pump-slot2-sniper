@@ -1,0 +1,43 @@
+[11:03:36      3s] all-scope rows 1418188 (non-SOL 479074, established 304464); rules ['BASE']; BASE mean y NS -0.0570
+[11:03:45     12s] BASE B s11 2026-11-25: train 447841 rows (..2026-11-24 excl), cut98 0.01472 (LAST est 3182), picks q98 231 q99.8 81
+[11:03:53     20s] BASE B s11 2026-11-26: train 453130 rows (..2026-11-25 excl), cut98 0.00752 (LAST est 3168), picks q98 242 q99.8 101
+[11:04:01     28s] BASE B s11 2026-11-27: train 459281 rows (..2026-11-26 excl), cut98 0.00974 (LAST est 2984), picks q98 235 q99.8 101
+[11:04:10     37s] BASE B s11 2026-11-28: train 465624 rows (..2026-11-27 excl), cut98 0.01651 (LAST est 2419), picks q98 219 q99.8 44
+[11:04:19     46s] BASE B s11 2026-11-29: train 470459 rows (..2026-11-28 excl), cut98 0.01655 (LAST est 2372), picks q98 111 q99.8 34
+[11:04:42     69s] BASE C s11 2026-11-25: train 1293923 rows (..2026-11-24 excl), cut98 0.00415 (LAST est 3182), picks q98 311 q99.8 123
+[11:05:06     93s] BASE C s11 2026-11-26: train 1316066 rows (..2026-11-25 excl), cut98 -0.00240 (LAST est 3168), picks q98 348 q99.8 120
+[11:05:29    116s] BASE C s11 2026-11-27: train 1338389 rows (..2026-11-26 excl), cut98 -0.00207 (LAST est 2984), picks q98 347 q99.8 89
+[11:05:53    140s] BASE C s11 2026-11-28: train 1361194 rows (..2026-11-27 excl), cut98 0.00515 (LAST est 2419), picks q98 260 q99.8 59
+[11:06:19    166s] BASE C s11 2026-11-29: train 1381369 rows (..2026-11-28 excl), cut98 0.00356 (LAST est 2372), picks q98 216 q99.8 23
+[11:06:27    174s] BASE B s22 2026-11-25: train 447841 rows (..2026-11-24 excl), cut98 0.01380 (LAST est 3182), picks q98 237 q99.8 64
+[11:06:37    184s] BASE B s22 2026-11-26: train 453130 rows (..2026-11-25 excl), cut98 0.00708 (LAST est 3168), picks q98 257 q99.8 109
+[11:06:45    192s] BASE B s22 2026-11-27: train 459281 rows (..2026-11-26 excl), cut98 0.00759 (LAST est 2984), picks q98 250 q99.8 91
+[11:06:52    199s] BASE B s22 2026-11-28: train 465624 rows (..2026-11-27 excl), cut98 0.01772 (LAST est 2419), picks q98 215 q99.8 50
+[11:07:01    208s] BASE B s22 2026-11-29: train 470459 rows (..2026-11-28 excl), cut98 0.01444 (LAST est 2372), picks q98 119 q99.8 30
+[11:07:25    232s] BASE C s22 2026-11-25: train 1293923 rows (..2026-11-24 excl), cut98 0.00458 (LAST est 3182), picks q98 275 q99.8 109
+[11:07:48    255s] BASE C s22 2026-11-26: train 1316066 rows (..2026-11-25 excl), cut98 -0.00377 (LAST est 3168), picks q98 397 q99.8 118
+[11:08:12    279s] BASE C s22 2026-11-27: train 1338389 rows (..2026-11-26 excl), cut98 -0.00114 (LAST est 2984), picks q98 296 q99.8 102
+[11:08:36    303s] BASE C s22 2026-11-28: train 1361194 rows (..2026-11-27 excl), cut98 0.00619 (LAST est 2419), picks q98 263 q99.8 63
+[11:09:00    327s] BASE C s22 2026-11-29: train 1381369 rows (..2026-11-28 excl), cut98 0.00333 (LAST est 2372), picks q98 239 q99.8 49
+[11:09:10    336s] BASE B s33 2026-11-25: train 447841 rows (..2026-11-24 excl), cut98 0.01345 (LAST est 3182), picks q98 251 q99.8 72
+[11:09:18    345s] BASE B s33 2026-11-26: train 453130 rows (..2026-11-25 excl), cut98 0.00883 (LAST est 3168), picks q98 223 q99.8 102
+[11:09:27    354s] BASE B s33 2026-11-27: train 459281 rows (..2026-11-26 excl), cut98 0.00887 (LAST est 2984), picks q98 240 q99.8 105
+[11:09:36    363s] BASE B s33 2026-11-28: train 465624 rows (..2026-11-27 excl), cut98 0.01891 (LAST est 2419), picks q98 194 q99.8 56
+[11:09:45    372s] BASE B s33 2026-11-29: train 470459 rows (..2026-11-28 excl), cut98 0.01580 (LAST est 2372), picks q98 112 q99.8 33
+[11:10:09    396s] BASE C s33 2026-11-25: train 1293923 rows (..2026-11-24 excl), cut98 0.00524 (LAST est 3182), picks q98 274 q99.8 87
+[11:10:35    422s] BASE C s33 2026-11-26: train 1316066 rows (..2026-11-25 excl), cut98 -0.00283 (LAST est 3168), picks q98 337 q99.8 119
+[11:11:03    450s] BASE C s33 2026-11-27: train 1338389 rows (..2026-11-26 excl), cut98 -0.00065 (LAST est 2984), picks q98 304 q99.8 95
+[11:11:26    473s] BASE C s33 2026-11-28: train 1361194 rows (..2026-11-27 excl), cut98 0.00693 (LAST est 2419), picks q98 258 q99.8 54
+[11:11:48    495s] BASE C s33 2026-11-29: train 1381369 rows (..2026-11-28 excl), cut98 0.00315 (LAST est 2372), picks q98 208 q99.8 33
+[11:11:56    503s] BASE B s44 2026-11-25: train 447841 rows (..2026-11-24 excl), cut98 0.01189 (LAST est 3182), picks q98 249 q99.8 63
+[11:12:03    510s] BASE B s44 2026-11-26: train 453130 rows (..2026-11-25 excl), cut98 0.00858 (LAST est 3168), picks q98 236 q99.8 114
+[11:12:11    518s] BASE B s44 2026-11-27: train 459281 rows (..2026-11-26 excl), cut98 0.00946 (LAST est 2984), picks q98 240 q99.8 94
+[11:12:19    526s] BASE B s44 2026-11-28: train 465624 rows (..2026-11-27 excl), cut98 0.01916 (LAST est 2419), picks q98 208 q99.8 39
+[11:12:27    534s] BASE B s44 2026-11-29: train 470459 rows (..2026-11-28 excl), cut98 0.01673 (LAST est 2372), picks q98 113 q99.8 34
+[11:12:50    557s] BASE C s44 2026-11-25: train 1293923 rows (..2026-11-24 excl), cut98 0.00391 (LAST est 3182), picks q98 302 q99.8 111
+[11:13:14    581s] BASE C s44 2026-11-26: train 1316066 rows (..2026-11-25 excl), cut98 -0.00331 (LAST est 3168), picks q98 366 q99.8 107
+[11:13:38    605s] BASE C s44 2026-11-27: train 1338389 rows (..2026-11-26 excl), cut98 -0.00164 (LAST est 2984), picks q98 310 q99.8 113
+[11:14:02    628s] BASE C s44 2026-11-28: train 1361194 rows (..2026-11-27 excl), cut98 0.00628 (LAST est 2419), picks q98 225 q99.8 53
+[11:14:25    652s] BASE C s44 2026-11-29: train 1381369 rows (..2026-11-28 excl), cut98 0.00398 (LAST est 2372), picks q98 238 q99.8 27
+[11:14:25    652s] done
+653.49 s wall, peak RSS 6780364 KB: /root/skadoosh-pump/.venv/bin/python wf.py BASE B,C 11 22 33 44

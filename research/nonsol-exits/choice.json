@@ -1,0 +1,75 @@
+{
+ "chosen": {
+  "variant": "C",
+  "q": "q99.8",
+  "rule": "tp30_sl20_30",
+  "src": "retrained",
+  "tune_sol": 0.0182761529886821,
+  "tune_dd": -0.1176164628799702
+ },
+ "cands": [
+  {
+   "variant": "B",
+   "q": "q98",
+   "rule": "tp100_sl60_120",
+   "src": "retrained",
+   "tune_sol": 0.2884948046721425,
+   "tune_dd": -0.3831632300856591
+  },
+  {
+   "variant": "B",
+   "q": "q99",
+   "rule": "tp100_sl60_120",
+   "src": "retrained",
+   "tune_sol": 0.2103867518385486,
+   "tune_dd": -0.2189629655950657
+  },
+  {
+   "variant": "B",
+   "q": "q99.8",
+   "rule": "tp100_sl60_120",
+   "src": "retrained",
+   "tune_sol": 0.0572777005713572,
+   "tune_dd": -0.1375797574897533
+  },
+  {
+   "variant": "C",
+   "q": "q98",
+   "rule": "tp30_sl20_120",
+   "src": "fixed",
+   "tune_sol": 0.0387232315249553,
+   "tune_dd": -0.3502144409126141
+  },
+  {
+   "variant": "C",
+   "q": "q99",
+   "rule": "tp30_sl20_300",
+   "src": "retrained",
+   "tune_sol": 0.0205902664045821,
+   "tune_dd": -0.3389421854346985
+  },
+  {
+   "variant": "C",
+   "q": "q99.8",
+   "rule": "tp30_sl20_30",
+   "src": "retrained",
+   "tune_sol": 0.0182761529886821,
+   "tune_dd": -0.1176164628799702
+  }
+ ],
+ "plot_options": [
+  [
+   "C",
+   "q99.8"
+  ],
+  [
+   "B",
+   "q98"
+  ]
+ ],
+ "plot_rules": [
+  "tp30_sl20_30",
+  "tp30_sl20_300",
+  "tp100_sl60_120"
+ ]
+}

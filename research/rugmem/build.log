@@ -1,0 +1,16 @@
+[     1s] rows 830849
+[     6s] keys done; folded name differs from ascii key on 1.54% of launches
+[    18s] parity cp_n_15m: 99.897% equal
+[    18s] parity cp_n_1h: 99.897% equal
+[    18s] parity cp_first_age_m: 100.000% equal
+[    18s] parity cp_best_1h: 99.998% equal
+[    18s] parity cp_ret_1h: 99.986% equal
+[    18s] parity cp_crash_1h: 99.997% equal
+[    36s] cpf done
+[    54s] fast memory nm done
+[    74s] fast memory sy done
+[    75s] wrote feats.parquet (830849, 36)
+[    75s] nm_rug10: share > 0 3.70%
+[    75s] nm_rug60: share > 0 4.88%
+[    75s] sy_rug60: share > 0 7.18%
+[    75s] nm_n10: share > 0 38.26%

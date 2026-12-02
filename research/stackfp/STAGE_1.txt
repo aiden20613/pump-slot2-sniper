@@ -1,0 +1,23 @@
+STACKFP STAGE 1 (picks/scores built + baseline reproduced). SIMULATED. 2 Dec 01:15 UTC.
+Dir: /root/aiden-bot/research/stackfp/ (scripts, cache/, logs/). Live bot untouched.
+
+BASELINE (F1, tiers, max 5 open, 4 seeds, no factory) = EXACT match:
+  TEST 17-25 Nov +0.846 SOL/day, max DD -0.557 (worst seed -0.683)   [target +0.846 / -0.557 / -0.683]
+  TUNE 30 Oct-16 Nov +0.796, DD -0.501                                [target +0.796 / -0.501]
+  NEW 26-29 Nov +0.303, DD -0.567 (worst -0.725)
+
+R0F = F1 + factory veto 0.3 (= live now), detector rebuilt from the production cache (pipeline-fac/cache copied to
+research/stackfp/cache; research scratch was pruned), 4 seeds, scores every launch:
+  TEST +0.880 / DD -0.414 (worst -0.468)   [research/factory: +0.847 / -0.409]
+  TUNE +0.786 / DD -0.482                   [research/factory: +0.775 / -0.466]
+  NEW  +0.337 / DD -0.468
+  Close, not bit-equal: seed-1 veto decisions agree on 98% of F1 picks (625 vs 632 vetoed, 95 / 102 differ) - the
+  production cache rebuild of labels/feats + 1 vs 2 LightGBM threads. All F rules below use THIS rebuild, so the
+  comparison is like-for-like.
+
+F1 scores: research/rugwave/scores (to 25 Nov) + exits3 STORED (26-29 Nov); this study's wf.py reproduces them
+(11-20 seed 1 bit-identical; 11-28 seed 2 max diff 1e-16).
+fp (= rugwave 'base', fp's 81 inputs, own yesterday-q98 cut): seeds 1-2 done, 3-4 running.
+ens (paper 'ens' per learner/daily.py: copy's 60 inputs, busy-trained s_buy_sol+dev_sol>=0.5, 5-seed mean, q99 of LAST
+with non-busy = -inf; seed SETS {1-5},{6-10},{11-15},{16-20}, set 1 = the paper bot's own seeds): running (~1 h/set).
+Next: 2-seed grid (STAGE_2) when ens sets 1-2 finish (~02:00 UTC), final 4 seeds ~02:30 UTC.

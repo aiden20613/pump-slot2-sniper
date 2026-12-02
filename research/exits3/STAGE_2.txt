@@ -1,0 +1,39 @@
+STAGE 2 - F1 RETRAINED on each exit's own result (fair test), walk-forward daily, seeds [1, 2, 3, 4] (mean; wDD = worst seed). SIMULATED.
+Top 2% (yesterday's q98), tiers 0.0425x[0.5,1,1,1,2] (edges refit on TUNE margin quintiles; BASE = live model + live edges), max 5 open.
+TUNE 30 Oct-16 Nov | TEST 17-25 Nov | NEW 26-29 Nov (unseen, never looked at before). dd+ = seeds (of 4) with smaller DD than BASE.
+"old" rows = same exit on the current (un-retrained) F1 picks, from stage 1.
+```
+exit               TUNE/d    DD   wDD  wDay dd+ | TEST/d    DD   wDD  wDay dd+ |  NEW/d    DD dd+ | buy/d win% aWin aLos rug% hold capL
++25/-10/30s retr   +0.563 -0.41 -0.43 -0.07   4 | +0.632 -0.68 -0.78 -0.21   1 | +0.532 -0.49   4 |   314   55  +30  -28 15.8   13  0.1
+  old picks        +0.508 -0.45 -0.50 -0.17     | +0.630 -0.63 -0.83 -0.31     | +0.209 -0.69
++30/-15/60s retr   +0.681 -0.43 -0.46 +0.03   4 | +0.615 -0.60 -0.62 -0.17   1 | +0.394 -0.49   3 |   307   54  +34  -32 18.5   23  0.4
+  old picks        +0.678 -0.43 -0.49 +0.08     | +0.697 -0.54 -0.60 +0.05     | +0.278 -0.57
++30/-20/120 NOW    +0.796 -0.50 -0.58 +0.08   - | +0.846 -0.56 -0.68 +0.11   - | +0.303 -0.57   - |   312   55  +36  -33 18.3   38  0.8
++30/-10/30s retr   +0.650 -0.51 -0.66 -0.35   2 | +0.566 -0.91 -1.09 -0.39   0 | +0.465 -0.61   1 |   310   52  +32  -28 16.9   14  0.1
+  old picks        +0.572 -0.42 -0.49 -0.15     | +0.624 -0.56 -0.67 -0.10     | +0.208 -0.63
++30/-10/60s retr   +0.673 -0.60 -0.82 -0.05   1 | +0.643 -0.83 -0.95 -0.25   0 | +0.366 -0.64   1 |   307   53  +34  -30 18.0   21  0.2
+  old picks        +0.647 -0.41 -0.49 +0.10     | +0.671 -0.55 -0.63 -0.06     | +0.267 -0.56
++40/-15/120s retr  +0.884 -0.70 -0.78 -0.09   0 | +0.660 -0.63 -0.71 -0.06   1 | +0.666 -0.50   2 |   308   48  +43  -32 21.3   40  0.5
+  old picks        +0.877 -0.63 -0.71 -0.01     | +0.708 -0.73 -0.87 +0.06     | +0.399 -0.57
++40/-20/120s retr  +0.887 -0.85 -0.95 -0.35   0 | +0.653 -0.69 -0.78 -0.05   0 | +0.550 -0.51   3 |   305   49  +43  -33 21.7   41  1.4
+  old picks        +0.874 -0.66 -0.76 -0.10     | +0.771 -0.74 -0.90 +0.09     | +0.407 -0.51
+```
+(buy/d .. capL = TEST period, cap on)
+TUNE choice (best TUNE max DD, then TUNE SOL/day): +25/-10/30s -> TEST +0.632/day DD -0.677; NEW +0.532/day DD -0.486
+Honest check (smaller DD than now on TUNE AND TEST, >= 3/4 seeds each, profit >= 90% of now in both): NONE
+No cap (tiers):
+```
++25/-10/30s retr   TUNE +0.563 -0.41 | TEST +0.632 -0.68 | NEW +0.532 -0.49
++30/-15/60s retr   TUNE +0.681 -0.43 | TEST +0.614 -0.60 | NEW +0.394 -0.49
++30/-20/120 NOW    TUNE +0.798 -0.50 | TEST +0.844 -0.56 | NEW +0.303 -0.57
++30/-10/30s retr   TUNE +0.650 -0.51 | TEST +0.566 -0.91 | NEW +0.465 -0.61
++30/-10/60s retr   TUNE +0.673 -0.60 | TEST +0.643 -0.83 | NEW +0.366 -0.64
++40/-15/120s retr  TUNE +0.886 -0.70 | TEST +0.661 -0.63 | NEW +0.665 -0.50
++40/-20/120s retr  TUNE +0.887 -0.85 | TEST +0.651 -0.69 | NEW +0.549 -0.51
+```
+edges +30/-10/60s: 0.0062, 0.0150, 0.0293, 0.0548
+edges +30/-10/30s: 0.0059, 0.0144, 0.0275, 0.0518
+edges +30/-15/60s: 0.0060, 0.0144, 0.0279, 0.0533
+edges +25/-10/30s: 0.0057, 0.0136, 0.0257, 0.0480
+edges +40/-15/120s: 0.0071, 0.0176, 0.0333, 0.0623
+edges +40/-20/120s: 0.0071, 0.0173, 0.0334, 0.0627

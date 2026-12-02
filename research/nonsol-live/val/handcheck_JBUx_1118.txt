@@ -1,0 +1,5 @@
+create: {'name': 'Narcotics', 'vtr': 1073000000000000, 'vsr': 14963387, 'rtr': 793100000000000, 'supply': 1000000000000000, 'mayhem': False, 'quote': 'TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo', 'vq0': 14963387}
+778 trade events decoded, 778 distinct; quote tails present 778; quote mints {'TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo'}
+hand: entry after slot 1 (trade 9/778), entry price 4.540120e-05 SOL-eq/token, exit take profit at +2s price x1.4385, fee bps 195/195, ret +0.369733
+engine: ret +0.369733 why take profit secs 2.0 init_vqr 14963387.0 (hand 14963387) quote TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo
+MATCH

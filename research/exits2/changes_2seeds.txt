@@ -1,0 +1,16 @@
+TUNE: per rule (seed-pooled picks): share also picked by BASE same seed | +100% hit under A exit | rug<-40% under own exit | %/buy own exit | %/buy under +30/-20/2m
+  A     n/seed   5584  overlap  53.9%  hit+100  17.1%  rug  24.5%  own +1.34%  now-exit +2.95%
+  B     n/seed   5705  overlap  46.0%  hit+100  17.2%  rug  27.0%  own +0.29%  now-exit +2.29%
+  BASE  n/seed   5719  overlap 100.0%  hit+100  20.1%  rug  11.9%  own +4.62%  now-exit +4.62%
+  C     n/seed   5648  overlap  64.5%  hit+100  21.0%  rug  19.4%  own +4.36%  now-exit +4.15%
+  D     n/seed   5634  overlap  76.0%  hit+100  20.8%  rug  12.6%  own +4.44%  now-exit +4.51%
+TEST: per rule (seed-pooled picks): share also picked by BASE same seed | +100% hit under A exit | rug<-40% under own exit | %/buy own exit | %/buy under +30/-20/2m
+  A     n/seed   2760  overlap  55.5%  hit+100  19.9%  rug  30.0%  own +1.31%  now-exit +2.75%
+  B     n/seed   2900  overlap  47.7%  hit+100  18.8%  rug  28.1%  own +1.23%  now-exit +2.10%
+  BASE  n/seed   2833  overlap 100.0%  hit+100  22.6%  rug  18.6%  own +4.84%  now-exit +4.84%
+  C     n/seed   2787  overlap  70.3%  hit+100  21.1%  rug  24.2%  own +3.07%  now-exit +3.02%
+  D     n/seed   2743  overlap  80.4%  hit+100  21.7%  rug  17.9%  own +4.66%  now-exit +4.00%
+A-only TEST coins (both seeds, no BASE seed): 654, of them +100% hits: 84
+EXAMPLE inulink (inulink) AwBkUdMcoa4uHXeM93vSwBwt3XKCkG1gQvCGwcUEpump 2026-11-25 20:59:59 UTC: A score 0.1535 vs cut -0.0119 (BUY); BASE seed1 score -0.0633 vs cut 0.0044 (SKIP). Under A exit: ret +93.8% after 28s; under +30/-20/2m: +58.7% (take profit, 21s); +100/-60/5m +93.8%. Inputs: dev 1.00 SOL, slot0-1 buys 15.16 SOL / sells 0.00, buyers 11.0, max buy 2.70, creator prev launches 0.0
+EXAMPLE 5.6coin (5.6) 4qSCaQGkQteQS6uKHtDGq8mErYNBcKPRBjHzf3x6pump 2026-11-25 23:13:19 UTC: A score 0.1308 vs cut -0.0122 (BUY); BASE seed1 score -0.0086 vs cut 0.0044 (SKIP). Under A exit: ret +112.5% after 56s; under +30/-20/2m: +61.6% (take profit, 19s); +100/-60/5m +112.5%. Inputs: dev 0.99 SOL, slot0-1 buys 12.48 SOL / sells 0.00, buyers 6.0, max buy 2.90, creator prev launches 0.0
+EXAMPLE lens (lens) 2fZU3PxxDxnyWGECwrTAGEoA56mUubxGkecHqKP1pump 2026-11-21 23:09:24 UTC: A score 0.1370 vs cut 0.0165 (BUY); BASE seed1 score 0.0207 vs cut 0.0480 (SKIP). Under A exit: ret +100.5% after 20s; under +30/-20/2m: +89.7% (take profit, 9s); +100/-60/5m +100.5%. Inputs: dev 1.00 SOL, slot0-1 buys 19.51 SOL / sells 0.00, buyers 11.0, max buy 9.59, creator prev launches 0.0

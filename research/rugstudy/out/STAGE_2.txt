@@ -1,0 +1,60 @@
+STAGE 2 - HOW RUGS BEHAVE AND THEIR TYPES (market-wide, 26 Nov 12:00 -> 27 Nov 12:00 UTC)
+Data: relay trades of ALL 15,840 SOL launches (first 150 s, every wallet), 806 rugs (ret < -0.4 under +30/-20/120 s, 5.1%).
+"Trigger slot" = the slot where the price first ends <= -20% from our slot-2 entry. Roles: dev = creator, s01 = bought in slots 0-1,
+late = first bought after slot 1, unb = SOLD WITHOUT EVER BUYING on the curve (got the tokens by transfer).
+
+FIRST FACTS
+- Every rug is a busy start: 99.6% of rugs had >= 8 SOL in the curve at slot 1 (median 20.7 SOL, 10 buyers). A rug needs SOL to dump against.
+- Rugs are one-slot cliffs: the trigger slot ends at a median 0.38x entry (-62%); the price just before was 1.00x. 0% "slow bleeds":
+  under -20% stop every rug is a gap through the stop. 18% crash within 2 s, 55% within 10 s, 15% after 30 s.
+- Little bait: median peak before the crash only +1.6% over entry; 16% had a +15% pump first.
+
+RUG TYPES (rule-based on who sold in the crash; k-means on the same 10 behaviour numbers gave the same 4 main groups)
+type                                   rugs  share  12h A/B  F1 picks  live rug buys  live SOL  crash at  sellers in  dev buy  SOL in curve  buyers s0-1
+                                                    (26 pm / 27 am)     (of 86)                (median)  trig slot   (med)    at slot 1     (med)
+F1 factory dump via transfer wallets    345   43%   203/142     52       58 (67%)      -1.72     10 s        30        0.99       20.9          11
+F2 factory dump by slot-0-1 wallets     284   35%   185/ 99     22       19 (22%)      -0.58     10 s         8        3.36       20.7          10
+S  single early-buyer exit              88   11%    65/ 23      5        5  (6%)      -0.16      4 s         1        0.00       16.0           5.5
+D  dev dump                              74    9%    53/ 21      2        1  (1%)      -0.04      8.5 s       2       12.35       15.0           2
+O  late-buyer selling / other            15    2%     8/  7      3        3  (3%)      -0.07     16 s        13        0.99       10.1           7
+(live = our real live trades in the window: 391 closed, 86 on coins that rugged market-wide, -2.58 SOL.)
+
+DEFINITIONS
+F1: >= 3 crew wallets (dev + slot-0-1 buyers + transfer wallets) sell in ONE slot with >= 60% of the crash SOL, crew >= 70%, transfer wallets >= 30%.
+    Median 24 transfer wallets sell (up to 80): the factory's slot-0 bundle fans tokens out to 40-80 fresh wallets (~1% each) and they all sell at once.
+F2: same coordinated one-slot dump, but by the slot-0-1 buyer wallets themselves (+ dev), few or no transfer wallets.
+S:  one big early buyer (not the creator) sells alone (median 1 seller). D: the creator sells his own big buy (dev buy ~12 SOL, ~2 other buyers).
+
+EXAMPLES (relay timeline; price = x our slot-2 entry)
+F1  little guy (GKNhsVpGfP5R...pump), 26 Nov, F1 score 0.043 > cut 0.023, ret -0.66 at 16 s
+    slot 0: dev buys 0.98 SOL; 3 more txs each buy for 2-3 wallets at once (1.1-2.8 SOL each, 16.2 SOL total, txs without compute-budget = bundle)
+    slot 1: 3 tiny buys. Then quiet, price 0.91-1.00 for 15 s.
+    slot 77 (16 s): 41 wallets that NEVER bought sell 10.2 SOL in the same slot -> price 0.36. Nobody else could sell before the cliff.
+F1  Cash Inu (7KmVE1nHwiLT...pump), we bought it live, ret -0.68 at 15 s
+    slot 0: dev 3.49 SOL + one wallet inside the create tx; one tx buys for 4 wallets (1.5-2.6 SOL each); 10 buys 13.4 SOL.
+    slot 71 (15 s): dev 4.8 + five slot-0 wallets 10.4 + four transfer wallets 6.6 SOL sell in ONE slot -> 0.34.
+F2  Jae (5rGLhXkMHcT4...pump), we bought it live, ret -0.66 at 1 s
+    slot 0: 7 buys 12.0 SOL (all in multi-wallet txs); slots 2-3: small buys up to 1.02x.
+    slot 4 (1 s): five slot-0 wallets sell 13.1 SOL + 2 transfer wallets 3.9 SOL -> 0.36.
+D   Duckroll (8hMy68ziEdAX...pump), we bought it live: dev buys 69 SOL alone at slot 0, sells 70.7 SOL at 32 s -> 0.09.
+S   MEMESTOCK (P6J323JVq8Qa...pump), we bought it live: slot 0 = dev 0.5 + one 11.1 SOL buy; two slot-0-1 wallets sell 15 SOL at slot 10 (2 s) -> 0.52.
+
+HOW THEY LOOK AT SLOT 1 (median; busy8 = all launches with >= 8 SOL in curve at slot 1)
+                                   F1-type  F2-type   S     D   | busy8 non-rug  F1-pick non-rug
+F1 score                            -0.05    -0.09  -0.13 -0.09 |    -0.09          +0.05
+others' slot0-1 SOL in multi-wallet  0.98     0.95   0.00  0.00 |     0.00           0.00   <- strongest visible tell
+  buy txs (share)
+buys without compute budget (share)  0.43     0.35   0.00  0.00 |     0.33           0.25
+create tx has no tip/fee transfer    100%      74%    57%   55% |      42%            67%
+buy amounts on exact 0.01 SOL        0.75     0.15   0.00  0.00 |     0.10           0.00
+creator SOL left after dev buy       21.1     33.7    3.1  49.0 |     13.6            4.3
+early wallets' earlier-coin rug %    47%      41%    14%   14%  |      5%            13%
+same-name copies in last 1 h          4        2      1     0   |      0              1
+
+TAKEAWAYS
+- 78% of rugs (and 89% of our live rug buys) are the SAME machine: a slot-0 bundle of multi-wallet buy txs, then one coordinated
+  one-slot dump (F1 + F2). The dump time varies (1-100 s), the setup at slot 0 does not.
+- F1 already avoids most rugs (median F1 score of rugs is below the cut; only 84 of 806 were picks), but the 74 factory rugs it
+  picked were 89% of our live rug buys.
+- Transfer wallets (F1) are only visible when they sell (pump-feed never sees the transfers); the fan-out itself happens at slot +1
+  (RPC can see it before our buy in ~40% of these: earlywarn study). Details and RPC-based checks follow in STAGE 3.

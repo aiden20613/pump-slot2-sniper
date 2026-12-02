@@ -1,0 +1,8 @@
+namecap: per-name buy caps / no-double-on-repeat for live F1 (score tiers), 4 seeds, TUNE 30 Oct-16 Nov, TEST 17-25 Nov
+Scripts: eval.py (grid, trades, cum) -> show.py, episodes.py [loss], plot.py. Outputs: scratch/namecap/{grid.csv,grid_runs.csv,trades.parquet,episodes*.csv,checks.txt}, grid.csv + png copied here.
+Checks: baseline = rugwave grid exactly (TEST +0.844/day DD -0.557; TUNE +0.798, -0.501). picks_all F1 == rugwave F1 picks 100% (to 23 Nov, ret equal 100%). fold() recomputed == k_nm 100%.
+TUNE picks: best A = cap5/30m name (TUNE DD -0.501 = baseline, no gain); best B = R1 (TUNE DD -0.438, 4/4 seeds); C = cap5/30m + R1.
+TEST: B R1 +0.736/day DD -0.459 (worst seed -0.520), 4/4 seeds better DD; C cap5/30+R1 +0.710, -0.463; baseline +0.844, -0.557.
+Removed buys were net WINNERS (mean ret +10..+17%), and 65 repeat-name episodes (>=5 buys/1h) made +2.26 SOL total in baseline vs ~0 with cap2/60m.
+Uniform size x0.87 of baseline: TUNE +0.669/-0.446, TEST +0.710/-0.497 -> B R1 beats plain downsizing on both periods, modestly.
+MANTLE (26 Nov) is not in the data (launch tables end 25 Nov). Max-open-positions limit ignored.

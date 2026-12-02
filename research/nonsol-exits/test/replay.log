@@ -1,0 +1,13 @@
+paths: non-SOL trade paths to test/paths.csv.gz (up to t0 + 610 s)
+scope all: every non-Mayhem launch (any quote mint), shared history; non-SOL amounts on the SOL-equivalent scale
+no models (--no-models): scores null, no buys
+cold start (--cold): empty history, no state.bin
+warm state v0 to 0: 0 creators, 0 names, 0 wallets, shape windows: 0 wallets seen, 0 with results, copy keys 0, theme words 0, weather 0, fp groups k_ix/k_full/k_lay 0/0/0, launches in flight 0 (0.0s, RSS 9 MB)
+/root/pump-feed/data/frames/2026-11-20/relay-10.ndjson.gz: 150681 lines in 1.3s, 577 decisions so far, tracked 34; creates in scope 577 out 1578, finalized 543 (gap 0), holes 0, RSS 45 MB
+/root/pump-feed/data/frames/2026-11-20/relay-11.ndjson.gz: 139019 lines in 1.3s, 1072 decisions so far, tracked 17; creates in scope 1072 out 2776, finalized 1055 (gap 0), holes 0, RSS 46 MB
+paths: 1055 launches, 99598 rows (32799 late = arrived after the 150 s finalize; 141 late trades with ts - t0 <= 150 left out)
+replay: 289700 lines (1216 MB) in 2.6s = 112494 lines/s; launches 1072 in scope (2776 out), 1072 decisions (0 immediate), 1055 finalized (0 gap), buys base 0 template 0 shape 0 copy 0 ens 0 fp 0 (weather-paused decisions 0, paused buys [0, 0, 0, 0, 0, 0]), late slot-0/1 trades 0, orphans used 0, holes 0, key moves 0, no quote mint 0; fp: decisions without the create tx 1, group keys moved after the decision (k_ix, k_full, k_lay) [1, 1, 1]
+nonsol: 337 non-SOL launches, 14729 of their trades converted (2 by the k fallback, 3727 off k by > 1e-6)
+decision processing µs (line read -> decided, last 1072 decisions): p50 1.5 p90 3.4 p99 7.4 max 18.5
+speculative features+scores (when a slot-0/1 trade arrives, off the decision path): p50 4.9 p99 19.0 µs; decisions that had to update at the trigger: 1 (1 by patching counts + rescoring)
+net SOL at 0.1: base +0.000 (0 trades), template +0.000 (0 trades), shape +0.000 (0 trades), copy +0.000 (0 trades), ens +0.000 (0 trades), fp +0.000 (0 trades); paused buys would have made [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] SOL; peak RSS 57 MB

@@ -1,0 +1,22 @@
+== RUG SAVED (median saving among saved): EHKQARTDbaEd9sfDCnkx69TpgaMTitM26t27LBnVpump id ead9a9238444, size 0.0425 SOL, real ret -66.2% net -0.0282, exit stop loss
+  launch slot 474319030 (t=0) | our buy slot 474319032.0 (+0.44s) entry price 8.099e-05
+  transfers before our buy: 63 to 63 wallets, total 32.3% of supply, largest 1.03%, senders 8
+  transfer slot 474319031 (+1 slots, +0.11s): Cb8k..kmx [slot0-1 buyer] -> 9mSo..jUu 1.03% of supply
+  transfer slot 474319031 (+1 slots, +0.11s): E4Bq..2F7 [slot0-1 buyer] -> 2oKK..h89 0.93% of supply
+  transfer slot 474319031 (+1 slots, +0.11s): Cb8k..kmx [slot0-1 buyer] -> 6WMN..iTh 0.92% of supply
+  ... 80 transfers in total
+  creator first sells at slot 474319052 (+4.64s) 2.65 SOL
+  warning fires slot 474319032.0 -> our simulated sale lands slot 474319033.0 (+0.48s): net -0.0011 SOL (ret -0.0%)
+  dump start (price <= -20% vs entry) slot 474319064 (+7.01s): 46 sellers, 10.4 SOL in 3 slots, top 9mSo..jUu
+  real sale slot 474319064.0 (+7.01s), real net -0.0282 -> difference +0.0270 SOL
+== FALSE ALARM ON A WINNER (median loss among hit winners): 3U19ktVAKEvd4QuhXdNQY8ZbM8zLzqjGE61mrxMjpump id 43f14e3967e5, size 0.05 SOL, real ret +31.7% net +0.0158, exit take profit
+  launch slot 473415834 (t=0) | our buy slot 473415839.0 (+1.49s) entry price 7.967e-05
+  transfers before our buy: 80 to 80 wallets, total 40.1% of supply, largest 1.03%, senders 10
+  transfer slot 473415835 (+1 slots, ~+0.2s(slot est)): HrWv..i73 [slot0-1 buyer] -> ApTH..FDg 1.03% of supply
+  transfer slot 473415835 (+1 slots, ~+0.2s(slot est)): HrWv..i73 [slot0-1 buyer] -> 5bSy..7yg 0.96% of supply
+  transfer slot 473415835 (+1 slots, ~+0.2s(slot est)): HrWv..i73 [slot0-1 buyer] -> 7KvQ..wjj 0.92% of supply
+  ... 80 transfers in total
+  creator first sells at slot 473415875 (+9.10s) 2.61 SOL
+  warning fires slot 473415839.0 -> our simulated sale lands slot 473415840.0 (+1.66s): net -0.0010 SOL (ret -0.0%)
+  dump start (price <= -20% vs entry) slot 473416177 (+74.10s): 51 sellers, 20.0 SOL in 3 slots, top 25C7..TmH
+  real sale slot 473415965.0 (+28.49s), real net +0.0158 -> difference -0.0169 SOL

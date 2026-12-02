@@ -1,0 +1,177 @@
+REAL live trades 24 Nov 03:46 -> 28 Nov 23:59 UTC: 1711 closed, actual net +0.989 SOL, max DD -0.654, rugs 376 (factory 298, other 71), label coverage 100.0%
+FAC-busy_full VETO 0.3         seeds 1      : net +2.101 SOL (actual +0.989), max DD -0.502 (actual -0.654) | skipped 248: factory rugs 116 / other rugs 1 / winners 115 (their real net -1.112)
+FAC-busy_full VETO 0.3         seeds 1,2,3,4: net +1.871 SOL (actual +0.989), max DD -0.494 (actual -0.654) | skipped 220: factory rugs 103 / other rugs 1 / winners 103 (their real net -0.779)
+F1 + rug veto 0.3              seeds 1      : net +2.227 SOL (actual +0.989), max DD -0.481 (actual -0.654) | skipped 312: factory rugs 135 / other rugs 8 / winners 147 (their real net -1.238)
+F1 + rug veto 0.3              seeds 1,2,3,4: net +1.646 SOL (actual +0.989), max DD -0.523 (actual -0.654) | skipped 183: factory rugs 80 / other rugs 5 / winners 91 (their real net -0.541)
+FAC-busy_full VETO 0.1         seeds 1      : net +1.856 SOL (actual +0.989), max DD -0.253 (actual -0.654) | skipped 814: factory rugs 289 / other rugs 7 / winners 473 (their real net -0.867)
+FAC-busy_full VETO 0.1         seeds 1,2,3,4: net +1.858 SOL (actual +0.989), max DD -0.248 (actual -0.654) | skipped 787: factory rugs 274 / other rugs 11 / winners 459 (their real net -0.888)
+FAC-busy_full NODBL 0.4        seeds 1      : net +1.085 SOL (actual +0.989), max DD -0.633 (actual -0.654) | skipped 0: factory rugs 0 / other rugs 0 / winners 0 (their real net +0.000)
+FAC-busy_full NODBL 0.4        seeds 1,2,3,4: net +1.060 SOL (actual +0.989), max DD -0.633 (actual -0.654) | skipped 0: factory rugs 0 / other rugs 0 / winners 0 (their real net +0.000)
+FAC-busy_full VETO 0.3 +rug0.3 seeds 1      : net +2.233 SOL (actual +0.989), max DD -0.462 (actual -0.654) | skipped 387: factory rugs 162 / other rugs 9 / winners 193 (their real net -1.244)
+FAC-busy_full VETO 0.3 +rug0.3 seeds 1,2,3,4: net +2.011 SOL (actual +0.989), max DD -0.485 (actual -0.654) | skipped 322: factory rugs 140 / other rugs 6 / winners 160 (their real net -1.075)
+                        option        day  live_buys  actual  option_net  dd_actual  dd_option  fac_rugs  fac_avoided  oth_rugs  oth_avoided  winners_missed  missed_sol
+        FAC-busy_full VETO 0.3 2026-11-24        357   0.372       0.681     -0.429     -0.169        43           18        19            0              15       0.322
+        FAC-busy_full VETO 0.3 2026-11-25        343   0.560       0.574     -0.245     -0.196        56           23        13            0              23       0.717
+        FAC-busy_full VETO 0.3 2026-11-26        422   0.326       0.569     -0.526     -0.502        64           27        16            1              36       0.642
+        FAC-busy_full VETO 0.3 2026-11-27        401  -0.114       0.257     -0.416     -0.389        76           26        16            0              29       0.568
+        FAC-busy_full VETO 0.3 2026-11-28        188  -0.155       0.020     -0.316     -0.262        59           22         7            0              12       0.411
+             F1 + rug veto 0.3 2026-11-24        357   0.372       0.800     -0.429     -0.253        43           26        19            3              29       0.529
+             F1 + rug veto 0.3 2026-11-25        343   0.560       0.402     -0.245     -0.218        56           23        13            2              35       0.925
+             F1 + rug veto 0.3 2026-11-26        422   0.326       0.711     -0.526     -0.480        64           38        16            1              44       0.786
+             F1 + rug veto 0.3 2026-11-27        401  -0.114       0.172     -0.416     -0.481        76           21        16            0              21       0.463
+             F1 + rug veto 0.3 2026-11-28        188  -0.155       0.142     -0.316     -0.237        59           27         7            2              18       0.538
+        FAC-busy_full VETO 0.1 2026-11-24        357   0.372       0.477     -0.429     -0.133        43           41        19            2              73       1.358
+        FAC-busy_full VETO 0.1 2026-11-25        343   0.560       0.180     -0.245     -0.242        56           53        13            0              91       1.994
+        FAC-busy_full VETO 0.1 2026-11-26        422   0.326       0.600     -0.526     -0.231        64           62        16            2              97       1.649
+        FAC-busy_full VETO 0.1 2026-11-27        401  -0.114       0.364     -0.416     -0.201        76           75        16            3             151       2.325
+        FAC-busy_full VETO 0.1 2026-11-28        188  -0.155       0.234     -0.316     -0.047        59           58         7            0              61       1.253
+       FAC-busy_full NODBL 0.4 2026-11-24        357   0.372       0.372     -0.429     -0.429        43            0        19            0               0       0.000
+       FAC-busy_full NODBL 0.4 2026-11-25        343   0.560       0.560     -0.245     -0.245        56            0        13            0               0       0.000
+       FAC-busy_full NODBL 0.4 2026-11-26        422   0.326       0.376     -0.526     -0.526        64            0        16            0               0       0.000
+       FAC-busy_full NODBL 0.4 2026-11-27        401  -0.114      -0.091     -0.416     -0.418        76            0        16            0               0       0.000
+       FAC-busy_full NODBL 0.4 2026-11-28        188  -0.155      -0.131     -0.316     -0.292        59            0         7            0               0       0.000
+FAC-busy_full VETO 0.3 +rug0.3 2026-11-24        357   0.372       0.746     -0.429     -0.223        43           29        19            3              35       0.681
+FAC-busy_full VETO 0.3 +rug0.3 2026-11-25        343   0.560       0.432     -0.245     -0.150        56           34        13            2              46       1.249
+FAC-busy_full VETO 0.3 +rug0.3 2026-11-26        422   0.326       0.676     -0.526     -0.462        64           41        16            2              55       0.960
+FAC-busy_full VETO 0.3 +rug0.3 2026-11-27        401  -0.114       0.280     -0.416     -0.373        76           30        16            0              37       0.685
+FAC-busy_full VETO 0.3 +rug0.3 2026-11-28        188  -0.155       0.098     -0.316     -0.237        59           28         7            2              20       0.609
+factory-rug names among live buys, option F1 + rug veto 0.3 (seed 1): 202 names
+                       buys    net  vetoed  net_after  all_buys  all_net  all_vetoed  all_net_after
+key                                                                                                
+jensenisback              9 -0.253       6     -0.079        14   -0.070           9          0.088
+cashinu                   4 -0.171       4      0.000         6   -0.125           6          0.000
+freesbf                   4 -0.164       1     -0.137         9   -0.230           2         -0.221
+bazucat                   5 -0.156       4     -0.028         5   -0.156           4         -0.028
+cremaclick                5 -0.155       5      0.000         6   -0.136           6          0.000
+twitterofficialteam       6 -0.154       5     -0.025         8   -0.104           7         -0.025
+moonboy                   6 -0.154       6      0.000        14    0.103          14          0.000
+niggy                     5 -0.149       3     -0.040         7   -0.163           4         -0.029
+hermes                    4 -0.140       4      0.000        10    0.014           7          0.091
+utilititty                3 -0.139       0     -0.139         3   -0.139           0         -0.139
+apeonputer                4 -0.128       3     -0.033         5   -0.112           4         -0.033
+n3oncoin                  5 -0.121       4     -0.028        11   -0.066           9         -0.014
+grokbotcoach              2 -0.110       0     -0.110         3   -0.098           0         -0.098
+fomofamilyofficalteam     4 -0.103       2     -0.057        17   -0.074           4         -0.111
+quantuminu                3 -0.098       1     -0.065         6   -0.028           3         -0.051
+dancingtriangle           3 -0.096       0     -0.096         3   -0.096           0         -0.096
+pepe                      3 -0.090       2     -0.033         6    0.013           3          0.001
+attom                     2 -0.084       2      0.000         2   -0.084           2          0.000
+prilius                   2 -0.083       0     -0.083         5   -0.052           0         -0.052
+bankcoin                  2 -0.082       0     -0.082         7   -0.042           0         -0.042
+auracat                   2 -0.082       0     -0.082         3   -0.070           1         -0.082
+universalhighincome       2 -0.082       2      0.000         4   -0.023           3          0.016
+sharkcat                  2 -0.082       1     -0.055         2   -0.082           1         -0.055
+evelyn                    3 -0.082       3      0.000         3   -0.082           3          0.000
+mantle                    2 -0.081       0     -0.081        12   -0.093           1         -0.105
+factory-rug names among live buys, option FAC-busy_full NODBL 0.4 (seed 1): 202 names
+                       buys    net  vetoed  net_after  all_buys  all_net  all_vetoed  all_net_after
+key                                                                                                
+jensenisback              9 -0.253       0     -0.253        14   -0.070           0         -0.070
+cashinu                   4 -0.171       0     -0.114         6   -0.125           0         -0.068
+freesbf                   4 -0.164       0     -0.164         9   -0.230           0         -0.230
+bazucat                   5 -0.156       0     -0.134         5   -0.156           0         -0.134
+cremaclick                5 -0.155       0     -0.131         6   -0.136           0         -0.113
+twitterofficialteam       6 -0.154       0     -0.154         8   -0.104           0         -0.104
+moonboy                   6 -0.154       0     -0.154        14    0.103           0          0.103
+niggy                     5 -0.149       0     -0.149         7   -0.163           0         -0.163
+hermes                    4 -0.140       0     -0.140        10    0.014           0          0.014
+utilititty                3 -0.139       0     -0.139         3   -0.139           0         -0.139
+apeonputer                4 -0.128       0     -0.128         5   -0.112           0         -0.112
+n3oncoin                  5 -0.121       0     -0.121        11   -0.066           0         -0.085
+grokbotcoach              2 -0.110       0     -0.110         3   -0.098           0         -0.098
+fomofamilyofficalteam     4 -0.103       0     -0.103        17   -0.074           0         -0.074
+quantuminu                3 -0.098       0     -0.098         6   -0.028           0         -0.028
+dancingtriangle           3 -0.096       0     -0.096         3   -0.096           0         -0.096
+pepe                      3 -0.090       0     -0.090         6    0.013           0          0.013
+attom                     2 -0.084       0     -0.056         2   -0.084           0         -0.056
+prilius                   2 -0.083       0     -0.083         5   -0.052           0         -0.052
+bankcoin                  2 -0.082       0     -0.082         7   -0.042           0         -0.042
+auracat                   2 -0.082       0     -0.082         3   -0.070           0         -0.070
+universalhighincome       2 -0.082       0     -0.055         4   -0.023           0         -0.017
+sharkcat                  2 -0.082       0     -0.082         2   -0.082           0         -0.082
+evelyn                    3 -0.082       0     -0.082         3   -0.082           0         -0.082
+mantle                    2 -0.081       0     -0.081        12   -0.093           0         -0.093
+factory-rug names among live buys, option FAC-busy_full VETO 0.1 (seed 1): 202 names
+                       buys    net  vetoed  net_after  all_buys  all_net  all_vetoed  all_net_after
+key                                                                                                
+jensenisback              9 -0.253       9      0.000        14   -0.070          14          0.000
+cashinu                   4 -0.171       4      0.000         6   -0.125           6          0.000
+freesbf                   4 -0.164       4      0.000         9   -0.230           9          0.000
+bazucat                   5 -0.156       5      0.000         5   -0.156           5          0.000
+cremaclick                5 -0.155       5      0.000         6   -0.136           6          0.000
+twitterofficialteam       6 -0.154       6      0.000         8   -0.104           8          0.000
+moonboy                   6 -0.154       6      0.000        14    0.103          14          0.000
+niggy                     5 -0.149       5      0.000         7   -0.163           6          0.011
+hermes                    4 -0.140       4      0.000        10    0.014           9         -0.002
+utilititty                3 -0.139       3      0.000         3   -0.139           3          0.000
+apeonputer                4 -0.128       4      0.000         5   -0.112           5          0.000
+n3oncoin                  5 -0.121       5      0.000        11   -0.066          11          0.000
+grokbotcoach              2 -0.110       2      0.000         3   -0.098           3          0.000
+fomofamilyofficalteam     4 -0.103       3     -0.028        17   -0.074          11         -0.093
+quantuminu                3 -0.098       3      0.000         6   -0.028           6          0.000
+dancingtriangle           3 -0.096       3      0.000         3   -0.096           3          0.000
+pepe                      3 -0.090       3      0.000         6    0.013           5          0.011
+attom                     2 -0.084       2      0.000         2   -0.084           2          0.000
+prilius                   2 -0.083       2      0.000         5   -0.052           5          0.000
+bankcoin                  2 -0.082       2      0.000         7   -0.042           5         -0.007
+auracat                   2 -0.082       2      0.000         3   -0.070           3          0.000
+universalhighincome       2 -0.082       2      0.000         4   -0.023           4          0.000
+sharkcat                  2 -0.082       2      0.000         2   -0.082           2          0.000
+evelyn                    3 -0.082       3      0.000         3   -0.082           3          0.000
+mantle                    2 -0.081       2      0.000        12   -0.093           4         -0.049
+factory-rug names among live buys, option FAC-busy_full VETO 0.3 (seed 1): 202 names
+                       buys    net  vetoed  net_after  all_buys  all_net  all_vetoed  all_net_after
+key                                                                                                
+jensenisback              9 -0.253       5     -0.108        14   -0.070           9         -0.064
+cashinu                   4 -0.171       4      0.000         6   -0.125           6          0.000
+freesbf                   4 -0.164       2     -0.110         9   -0.230           4         -0.139
+bazucat                   5 -0.156       3     -0.056         5   -0.156           3         -0.056
+cremaclick                5 -0.155       5      0.000         6   -0.136           6          0.000
+twitterofficialteam       6 -0.154       3     -0.085         8   -0.104           5         -0.085
+moonboy                   6 -0.154       6      0.000        14    0.103          14          0.000
+niggy                     5 -0.149       5      0.000         7   -0.163           6          0.011
+hermes                    4 -0.140       2     -0.093        10    0.014           3          0.061
+utilititty                3 -0.139       0     -0.139         3   -0.139           0         -0.139
+apeonputer                4 -0.128       1     -0.098         5   -0.112           1         -0.082
+n3oncoin                  5 -0.121       4     -0.011        11   -0.066           8         -0.022
+grokbotcoach              2 -0.110       1     -0.054         3   -0.098           1         -0.042
+fomofamilyofficalteam     4 -0.103       3     -0.028        17   -0.074           5         -0.043
+quantuminu                3 -0.098       2     -0.032         6   -0.028           3          0.004
+dancingtriangle           3 -0.096       0     -0.096         3   -0.096           0         -0.096
+pepe                      3 -0.090       3      0.000         6    0.013           3          0.103
+attom                     2 -0.084       2      0.000         2   -0.084           2          0.000
+prilius                   2 -0.083       0     -0.083         5   -0.052           0         -0.052
+bankcoin                  2 -0.082       0     -0.082         7   -0.042           0         -0.042
+auracat                   2 -0.082       0     -0.082         3   -0.070           1         -0.082
+universalhighincome       2 -0.082       2      0.000         4   -0.023           4          0.000
+sharkcat                  2 -0.082       0     -0.082         2   -0.082           0         -0.082
+evelyn                    3 -0.082       3      0.000         3   -0.082           3          0.000
+mantle                    2 -0.081       1     -0.027        12   -0.093           2         -0.064
+factory-rug names among live buys, option FAC-busy_full VETO 0.3 +rug0.3 (seed 1): 202 names
+                       buys    net  vetoed  net_after  all_buys  all_net  all_vetoed  all_net_after
+key                                                                                                
+jensenisback              9 -0.253       8     -0.022        14   -0.070          13         -0.022
+cashinu                   4 -0.171       4      0.000         6   -0.125           6          0.000
+freesbf                   4 -0.164       2     -0.110         9   -0.230           4         -0.139
+bazucat                   5 -0.156       4     -0.028         5   -0.156           4         -0.028
+cremaclick                5 -0.155       5      0.000         6   -0.136           6          0.000
+twitterofficialteam       6 -0.154       5     -0.025         8   -0.104           7         -0.025
+moonboy                   6 -0.154       6      0.000        14    0.103          14          0.000
+niggy                     5 -0.149       5      0.000         7   -0.163           6          0.011
+hermes                    4 -0.140       4      0.000        10    0.014           7          0.091
+utilititty                3 -0.139       0     -0.139         3   -0.139           0         -0.139
+apeonputer                4 -0.128       3     -0.033         5   -0.112           4         -0.033
+n3oncoin                  5 -0.121       5      0.000        11   -0.066          11          0.000
+grokbotcoach              2 -0.110       1     -0.054         3   -0.098           1         -0.042
+fomofamilyofficalteam     4 -0.103       3     -0.028        17   -0.074           6         -0.106
+quantuminu                3 -0.098       2     -0.032         6   -0.028           4         -0.019
+dancingtriangle           3 -0.096       0     -0.096         3   -0.096           0         -0.096
+pepe                      3 -0.090       3      0.000         6    0.013           4          0.035
+attom                     2 -0.084       2      0.000         2   -0.084           2          0.000
+prilius                   2 -0.083       0     -0.083         5   -0.052           0         -0.052
+bankcoin                  2 -0.082       0     -0.082         7   -0.042           0         -0.042
+auracat                   2 -0.082       0     -0.082         3   -0.070           1         -0.082
+universalhighincome       2 -0.082       2      0.000         4   -0.023           4          0.000
+sharkcat                  2 -0.082       1     -0.055         2   -0.082           1         -0.055
+evelyn                    3 -0.082       3      0.000         3   -0.082           3          0.000
+mantle                    2 -0.081       1     -0.027        12   -0.093           3         -0.076

@@ -1,0 +1,10 @@
+create: {'name': 'ViceCoin', 'vtr': 1073000000000000, 'vsr': 15543746, 'rtr': 793100000000000, 'supply': 1000000000000000, 'mayhem': False, 'quote': 'TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo', 'vq0': 15543746}
+2670 trade events decoded, 2670 distinct; quote tails present 2670; quote mints {'TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo'}
+hand: entry after slot 0 (trade 3/2670), entry price 3.271816e-05 SOL-eq/token, exit take profit at +8s price x1.4234, fee bps 125/125, ret +0.373083
+engine: ret +0.373083 why take profit secs 8.0 init_vqr 15543746.0 (hand 15543746) quote TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo
+MATCH
+create: {'name': 'paid to', 'vtr': 1073000000000000, 'vsr': 1404733131145, 'rtr': 793100000000000, 'supply': 1000000000000000, 'mayhem': False, 'quote': 'pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn', 'vq0': 1404733131145}
+60 trade events decoded, 60 distinct; quote tails present 60; quote mints {'pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn'}
+hand: entry after slot 0 (trade 5/60), entry price 4.244912e-05 SOL-eq/token, exit stop loss at +4s price x0.8085, fee bps 195/195, ret -0.232286
+engine: ret -0.232286 why stop loss secs 4.0 init_vqr 1404733131145.0 (hand 1404733131145) quote pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn
+MATCH

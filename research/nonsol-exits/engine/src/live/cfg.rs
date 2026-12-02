@@ -1,0 +1,569 @@
+//! aiden-live's configuration: ALL of it from one file, /root/aiden-bot/.env (KEY=VALUE lines, `#` comments).
+//! The file must be owned by root and mode 600, or aiden-live refuses to start. Every key has a default (the
+//! backtested rules): see .env.example. Unknown keys are refused (a typo must not silently fall back to a default).
+//! The process environment is NOT read: only the file counts (pm2 sets nothing). The paper bot never reads it.
+//!
+//! Secrets: HELIUS_API_KEY is never printed (only "set" / "unset"); the wallet's secret key is never in .env, only
+//! in the mode-600 key file named by WALLET_KEY_FILE.
+//!
+//! Sending is armed only by LIVE_SEND=1 AND a valid session file AND no KILL file AND a funded wallet (and the Helius
+//! key): see `Trader::armed`. The default, and what ships, is the dry run.
+
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::os::unix::fs::{MetadataExt, PermissionsExt};
+use std::path::{Path, PathBuf};
+
+pub const PUBLIC_RPC: &str = "https://api.mainnet-beta.solana.com";
+pub const HELIUS_RPC: &str = "https://mainnet.helius-rpc.com/?api-key=";
+pub const SENDER_URL: &str = "https://sender.helius-rpc.com/fast";
+pub const ENV_FILE: &str = "/root/aiden-bot/.env";
+
+/// The trading settings: everything that changes what is bought, how, and at what price. The session file must carry
+/// their fingerprint (a settings change ends the session).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Settings {
+    pub model: String,
+    pub rule: String,
+    pub size_sol: f64,
+    pub take_profit: f64,
+    pub stop_loss: f64,
+    pub time_limit_s: f64,
+    pub buy_slippage_bps: u64,
+    pub sell_slippage_bps: u64,
+    pub retry_sell_slippage_bps: u64,
+    pub stop_loss_any_price: bool,
+    pub cu_limit: u32,
+    pub cu_price_micro_lamports: u64,
+    pub buy_tip_lamports: u64,
+    pub sell_tip_lamports: u64,
+    pub hedge: bool,
+    pub max_open_positions: u32,
+    pub min_balance_after_sol: f64,
+    pub max_session_loss_sol: f64,
+    pub late_slots: u64,
+    pub session_hours: f64,
+    pub resend_s: f64,
+    pub sell_give_up: u32,
+    pub recount_give_up: u32,
+    pub vault_switch_give_up: u32,
+    /// the weather pause (as backtested: on). Off = a deviation from the backtested rules.
+    pub weather_pause: bool,
+    /// empty: models/meta.json weather_theta (hot-reloaded with the models); else this threshold
+    pub weather_theta: String,
+    /// rug memory (backtest option C10, research/rugmem): skip a buy when another launch with the same folded name or
+    /// symbol visibly rugged (< -40% under the exit rule) in the last N minutes before the decision; 0 = off
+    pub rug_memory_min: u64,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            model: "fp".into(),
+            rule: "q99".into(),
+            size_sol: 0.1,
+            take_profit: 1.3,
+            stop_loss: 0.8,
+            time_limit_s: 120.0,
+            buy_slippage_bps: 1500,
+            sell_slippage_bps: 1500,
+            retry_sell_slippage_bps: 2000,
+            stop_loss_any_price: true,
+            cu_limit: 130_000,
+            cu_price_micro_lamports: 100_000,
+            buy_tip_lamports: 200_000,
+            sell_tip_lamports: 200_000,
+            hedge: true,
+            max_open_positions: 5,
+            min_balance_after_sol: 0.1,
+            max_session_loss_sol: 1.5,
+            late_slots: 4,
+            session_hours: 0.0,
+            resend_s: 8.0,
+            sell_give_up: 30,
+            recount_give_up: 3,
+            vault_switch_give_up: 3,
+            weather_pause: true,
+            weather_theta: String::new(),
+            rug_memory_min: 10,
+        }
+    }
+}
+
+impl Settings {
+    /// WEATHER_THETA if set, else None (the models' meta.json theta).
+    pub fn theta_override(&self) -> Option<f64> {
+        self.weather_theta.trim().parse().ok()
+    }
+
+    pub fn fingerprint(&self) -> String {
+        let s = serde_json::to_string(self).unwrap_or_default();
+        let h: [u8; 32] = Sha256::digest(s.as_bytes()).into();
+        h[..8].iter().map(|b| format!("{b:02x}")).collect()
+    }
+
+    /// The engine model whose decision record this trades on: the model itself, or fp for LIVE_MODEL=f1 (F1 is
+    /// scored by aiden-live on fp's 81 engine inputs + the 16 fast inputs; see f1.rs).
+    pub fn model_index(&self) -> Option<usize> {
+        let m = if self.model == "f1" { "fp" } else { self.model.as_str() };
+        crate::engine::MODEL_NAMES.iter().position(|x| *x == m)
+    }
+
+    /// Worst-case fees of one transaction: base fee + priority + tip.
+    pub fn tx_lamports(&self, tip: u64) -> u64 {
+        5_000 + (self.cu_limit as u64 * self.cu_price_micro_lamports).div_ceil(1_000_000) + tip
+    }
+}
+
+/// Process options (not in the fingerprint: they don't change what is traded).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Options {
+    pub live_send: bool,
+    pub rpc_url: String,
+    pub sender_url: String,
+    pub rpc_max_rps: f64,
+    pub blockhash_every_ms: u64,
+    pub balance_every_ms: u64,
+    pub status_every_ms: u64,
+    pub sim_per_sec: f64,
+    pub probes: bool,
+    pub max_probe_positions: u32,
+    /// 0: off; N: also probe every N-th decision whatever its score (dry-run coverage of the transaction layouts)
+    pub probe_every_n: u64,
+    pub fresh_shadow_payer: String,
+    /// a held coin whose curve completed (6005): sell it through Jupiter (else: stranded + ALERT)
+    pub jup_sell: bool,
+    pub jup_api: String,
+    pub jup_slippage_bps: u64,
+    /// widen the Jupiter slippage on retries up to any price
+    pub jup_any_price: bool,
+    pub jup_give_up_s: f64,
+    pub jup_priority_lamports: u64,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Options {
+            live_send: false,
+            rpc_url: String::new(),
+            sender_url: SENDER_URL.into(),
+            rpc_max_rps: 2.0,
+            blockhash_every_ms: 1_000,
+            balance_every_ms: 2_000,
+            status_every_ms: 250,
+            sim_per_sec: 0.5,
+            probes: true,
+            max_probe_positions: 3,
+            probe_every_n: 20,
+            fresh_shadow_payer: "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9".into(),
+            jup_sell: true,
+            jup_api: "https://lite-api.jup.ag/swap/v1".into(),
+            jup_slippage_bps: 3000,
+            jup_any_price: true,
+            jup_give_up_s: 60.0,
+            jup_priority_lamports: 100_000,
+        }
+    }
+}
+
+/// .env key -> (section, field). `s`: Settings, `o`: Options.
+const KEYS: [(&str, char, &str); 45] = [
+    ("LIVE_MODEL", 's', "model"),
+    ("LIVE_RULE", 's', "rule"),
+    ("SIZE_SOL", 's', "size_sol"),
+    ("TAKE_PROFIT", 's', "take_profit"),
+    ("STOP_LOSS", 's', "stop_loss"),
+    ("TIME_LIMIT_S", 's', "time_limit_s"),
+    ("BUY_SLIPPAGE_BPS", 's', "buy_slippage_bps"),
+    ("TP_SELL_SLIPPAGE_BPS", 's', "sell_slippage_bps"),
+    ("RETRY_SELL_SLIPPAGE_BPS", 's', "retry_sell_slippage_bps"),
+    ("SL_SELL_ANY_PRICE", 's', "stop_loss_any_price"),
+    ("CU_LIMIT", 's', "cu_limit"),
+    ("CU_PRICE_MICROLAMPORTS", 's', "cu_price_micro_lamports"),
+    ("TIP_LAMPORTS", 's', "buy_tip_lamports"),
+    ("SELL_TIP_LAMPORTS", 's', "sell_tip_lamports"),
+    ("HEDGE", 's', "hedge"),
+    ("MAX_OPEN_POSITIONS", 's', "max_open_positions"),
+    ("MIN_BALANCE_SOL", 's', "min_balance_after_sol"),
+    ("MAX_SESSION_LOSS_SOL", 's', "max_session_loss_sol"),
+    ("TOO_LATE_SLOTS", 's', "late_slots"),
+    ("SESSION_HOURS", 's', "session_hours"),
+    ("RESEND_S", 's', "resend_s"),
+    ("SELL_GIVE_UP", 's', "sell_give_up"),
+    ("RECOUNT_GIVE_UP", 's', "recount_give_up"),
+    ("VAULT_SWITCH_GIVE_UP", 's', "vault_switch_give_up"),
+    ("WEATHER_PAUSE", 's', "weather_pause"),
+    ("WEATHER_THETA", 's', "weather_theta"),
+    ("RUG_MEMORY_MIN", 's', "rug_memory_min"),
+    ("LIVE_SEND", 'o', "live_send"),
+    ("RPC_URL", 'o', "rpc_url"),
+    ("SENDER_URL", 'o', "sender_url"),
+    ("RPC_MAX_RPS", 'o', "rpc_max_rps"),
+    ("BLOCKHASH_EVERY_MS", 'o', "blockhash_every_ms"),
+    ("BALANCE_EVERY_MS", 'o', "balance_every_ms"),
+    ("STATUS_EVERY_MS", 'o', "status_every_ms"),
+    ("DRY_RUN_MAX_SIM_PER_SEC", 'o', "sim_per_sec"),
+    ("DRY_PROBES", 'o', "probes"),
+    ("DRY_MAX_PROBE_POSITIONS", 'o', "max_probe_positions"),
+    ("DRY_PROBE_EVERY_N", 'o', "probe_every_n"),
+    ("DRY_FRESH_SHADOW_PAYER", 'o', "fresh_shadow_payer"),
+    ("JUP_SELL", 'o', "jup_sell"),
+    ("JUP_API", 'o', "jup_api"),
+    ("JUP_SLIPPAGE_BPS", 'o', "jup_slippage_bps"),
+    ("JUP_ANY_PRICE", 'o', "jup_any_price"),
+    ("JUP_GIVE_UP_S", 'o', "jup_give_up_s"),
+    ("JUP_PRIORITY_LAMPORTS", 'o', "jup_priority_lamports"),
+];
+
+/// File keys (paths and secrets), with their defaults.
+const FILE_KEYS: [(&str, &str); 21] = [
+    ("HELIUS_API_KEY", ""),
+    ("WALLET_KEY_FILE", "/root/aiden-bot/secrets/live-wallet.json"),
+    ("WALLET_PUBKEY_EXPECTED", ""),
+    ("MODELS_DIR", "/root/aiden-bot/models"),
+    ("F1_MODELS_DIR", "/root/aiden-bot/models-live"),
+    ("FEED_SOCKET", "/root/pump-feed/data/feed.sock"),
+    ("FRAMES_DIR", "/root/pump-feed/data/frames"),
+    ("DATA_DIR", "/root/aiden-bot/data-live"),
+    ("KILL_FILE", "/root/aiden-bot/data-live/KILL"),
+    ("PAUSE_FILE", "/root/aiden-bot/data-live/PAUSED"),
+    ("SESSION_FILE", "/root/aiden-bot/data-live/SESSION"),
+    ("RELOAD_FILE", "/root/aiden-bot/data-live/RELOAD"),
+    ("STATE_FILE", "/root/aiden-bot/data-live/state.json"),
+    ("POSITIONS_FILE", "/root/aiden-bot/data-live/positions.json"),
+    ("TRADES_LOG", "/root/aiden-bot/data-live/trades.jsonl"),
+    ("SIMS_LOG", "/root/aiden-bot/data-live/sims.jsonl"),
+    ("DECISIONS_LOG", "/root/aiden-bot/data-live/decisions.jsonl"),
+    ("ALERTS_LOG", "/root/aiden-bot/data-live/alerts.jsonl"),
+    ("ENGINE_STATUS_FILE", "/root/aiden-bot/data-live/engine.json"),
+    ("CONTROL_DIR", "/root/aiden-bot/data-live/control"),
+    ("CONTROL_LOG", "/root/aiden-bot/data-live/control.jsonl"),
+];
+
+#[derive(Clone, Debug)]
+pub struct Paths {
+    pub env: PathBuf,
+    pub key: PathBuf,
+    pub pubkey_expected: String,
+    pub models: String,
+    /// LIVE_MODEL=f1: f1.txt + f1.json from learner/f1_daily.py (hot-reloaded)
+    pub f1_models: String,
+    pub socket: String,
+    pub frames: String,
+    pub data: PathBuf,
+    pub kill: PathBuf,
+    pub pause: PathBuf,
+    pub session: PathBuf,
+    pub reload: PathBuf,
+    pub state: PathBuf,
+    pub positions: PathBuf,
+    pub trades: PathBuf,
+    pub sims: PathBuf,
+    pub decisions: PathBuf,
+    pub alerts: PathBuf,
+    pub engine_status: PathBuf,
+    /// livectl.sh's requests (sell / sell-all): one JSON file each, root-only directory (mode 700)
+    pub control: PathBuf,
+    pub control_log: PathBuf,
+}
+
+pub struct Config {
+    pub settings: Settings,
+    pub opts: Options,
+    pub paths: Paths,
+    /// never printed
+    pub helius: Option<String>,
+}
+
+/// KEY=VALUE pairs of a .env file (comments, blank lines, `export `, single or double quotes allowed).
+fn parse_env(text: &str) -> anyhow::Result<Vec<(String, String)>> {
+    let mut out = Vec::new();
+    for (n, raw) in text.lines().enumerate() {
+        let l = raw.trim();
+        if l.is_empty() || l.starts_with('#') {
+            continue;
+        }
+        let l = l.strip_prefix("export ").unwrap_or(l);
+        let Some((k, v)) = l.split_once('=') else { anyhow::bail!(".env line {}: not KEY=VALUE", n + 1) };
+        let mut v = v.trim();
+        if v.len() >= 2 && ((v.starts_with('"') && v.ends_with('"')) || (v.starts_with('\'') && v.ends_with('\''))) {
+            v = &v[1..v.len() - 1];
+        } else if let Some(i) = v.find(" #") {
+            v = v[..i].trim();
+        }
+        out.push((k.trim().to_string(), v.to_string()));
+    }
+    Ok(out)
+}
+
+fn set(obj: &mut serde_json::Value, field: &str, key: &str, v: &str) -> anyhow::Result<()> {
+    let cur = &obj[field];
+    let new = match cur {
+        serde_json::Value::Bool(_) => match v.to_ascii_lowercase().as_str() {
+            "1" | "true" | "yes" | "on" => serde_json::Value::Bool(true),
+            "0" | "false" | "no" | "off" | "" => serde_json::Value::Bool(false),
+            _ => anyhow::bail!("{key}={v}: must be 0 or 1"),
+        },
+        serde_json::Value::Number(_) => {
+            let x: f64 = v.parse().map_err(|_| anyhow::anyhow!("{key}={v}: not a number"))?;
+            if cur.is_u64() || cur.is_i64() {
+                if x < 0.0 || x.fract() != 0.0 {
+                    anyhow::bail!("{key}={v}: must be a whole number >= 0");
+                }
+                serde_json::json!(x as u64)
+            } else {
+                serde_json::json!(x)
+            }
+        }
+        _ => serde_json::Value::String(v.to_string()),
+    };
+    obj[field] = new;
+    Ok(())
+}
+
+/// Loads `.env` (must be root-owned, mode 600): settings, options, paths and the Helius key.
+pub fn load(env: &Path) -> anyhow::Result<Config> {
+    let meta = std::fs::metadata(env).map_err(|e| anyhow::anyhow!("{}: {e} (copy .env.example to .env, chmod 600)", env.display()))?;
+    let mode = meta.permissions().mode() & 0o777;
+    if mode != 0o600 {
+        anyhow::bail!("{} has mode {mode:o}: it must be mode 600 (chmod 600 {})", env.display(), env.display());
+    }
+    if meta.uid() != 0 {
+        anyhow::bail!("{} is owned by uid {}: it must be owned by root", env.display(), meta.uid());
+    }
+    let pairs = parse_env(&std::fs::read_to_string(env)?)?;
+    let mut s = serde_json::to_value(Settings::default())?;
+    let mut o = serde_json::to_value(Options::default())?;
+    let mut files: std::collections::HashMap<&str, String> = FILE_KEYS.iter().map(|(k, d)| (*k, d.to_string())).collect();
+    for (k, v) in &pairs {
+        if let Some((_, sec, field)) = KEYS.iter().find(|x| x.0 == k) {
+            set(if *sec == 's' { &mut s } else { &mut o }, field, k, v)?;
+        } else if let Some((fk, _)) = FILE_KEYS.iter().find(|x| x.0 == k) {
+            files.insert(fk, v.clone());
+        } else {
+            anyhow::bail!("{}: unknown key {k} (see .env.example)", env.display());
+        }
+    }
+    let settings: Settings = serde_json::from_value(s)?;
+    let opts: Options = serde_json::from_value(o)?;
+    if settings.model_index().is_none() {
+        anyhow::bail!("LIVE_MODEL={}: unknown model (base, template, shape, copy, ens, fp or f1)", settings.model);
+    }
+    if settings.rule != "q99" && settings.rule != "q98" {
+        anyhow::bail!("LIVE_RULE must be q99 or q98, not {}", settings.rule);
+    }
+    if !settings.weather_theta.trim().is_empty() && settings.weather_theta.trim().parse::<f64>().is_err() {
+        anyhow::bail!("WEATHER_THETA={}: a number, or empty for models/meta.json's weather_theta", settings.weather_theta);
+    }
+    if settings.rug_memory_min > 24 * 60 {
+        anyhow::bail!("RUG_MEMORY_MIN={}: minutes, 0 (off) .. 1440", settings.rug_memory_min);
+    }
+    if settings.size_sol <= 0.0 || settings.buy_slippage_bps > 5000 || settings.sell_slippage_bps > 5000 {
+        anyhow::bail!("SIZE_SOL must be > 0 and slippages <= 5000 bps");
+    }
+    if opts.jup_slippage_bps == 0 || opts.jup_slippage_bps > 10_000 || !opts.jup_api.starts_with("https://") || opts.jup_priority_lamports > 5_000_000 {
+        anyhow::bail!("JUP_SLIPPAGE_BPS must be 1..10000, JUP_API an https URL, JUP_PRIORITY_LAMPORTS <= 5000000");
+    }
+    let helius = Some(files["HELIUS_API_KEY"].trim().to_string()).filter(|k| !k.is_empty());
+    if let Some(k) = &helius {
+        if !k.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+            anyhow::bail!("HELIUS_API_KEY: not a Helius API key (letters, digits, '-')");
+        }
+    }
+    let p = |k: &str| PathBuf::from(&files[k]);
+    let paths = Paths {
+        env: env.to_path_buf(),
+        key: p("WALLET_KEY_FILE"),
+        pubkey_expected: files["WALLET_PUBKEY_EXPECTED"].trim().to_string(),
+        models: files["MODELS_DIR"].clone(),
+        f1_models: files["F1_MODELS_DIR"].clone(),
+        socket: files["FEED_SOCKET"].clone(),
+        frames: files["FRAMES_DIR"].clone(),
+        data: p("DATA_DIR"),
+        kill: p("KILL_FILE"),
+        pause: p("PAUSE_FILE"),
+        session: p("SESSION_FILE"),
+        reload: p("RELOAD_FILE"),
+        state: p("STATE_FILE"),
+        positions: p("POSITIONS_FILE"),
+        trades: p("TRADES_LOG"),
+        sims: p("SIMS_LOG"),
+        decisions: p("DECISIONS_LOG"),
+        alerts: p("ALERTS_LOG"),
+        engine_status: p("ENGINE_STATUS_FILE"),
+        control: p("CONTROL_DIR"),
+        control_log: p("CONTROL_LOG"),
+    };
+    if paths.pubkey_expected.is_empty() {
+        anyhow::bail!("WALLET_PUBKEY_EXPECTED is empty: set it to the wallet's public key");
+    }
+    Ok(Config { settings, opts, paths, helius })
+}
+
+/// The effective non-secret configuration, as .env keys (HELIUS_API_KEY: set / unset; URLs redacted).
+pub fn describe(c: &Config) -> String {
+    let s = serde_json::to_value(&c.settings).unwrap_or_default();
+    let o = serde_json::to_value(&c.opts).unwrap_or_default();
+    let mut lines = Vec::new();
+    for (k, sec, f) in KEYS.iter() {
+        let v = if *sec == 's' { &s[f] } else { &o[f] };
+        let v = match v {
+            serde_json::Value::Bool(b) => (*b as u8).to_string(),
+            serde_json::Value::String(x) => redact(x, &c.helius),
+            x => x.to_string(),
+        };
+        lines.push(format!("{k}={v}"));
+    }
+    let pth = &c.paths;
+    lines.push(format!("HELIUS_API_KEY={}", if c.helius.is_some() { "set" } else { "unset" }));
+    for (k, v) in [("WALLET_KEY_FILE", pth.key.display().to_string()), ("WALLET_PUBKEY_EXPECTED", pth.pubkey_expected.clone()),
+                   ("MODELS_DIR", pth.models.clone()), ("F1_MODELS_DIR", pth.f1_models.clone()), ("FEED_SOCKET", pth.socket.clone()), ("FRAMES_DIR", pth.frames.clone()),
+                   ("DATA_DIR", pth.data.display().to_string()), ("KILL_FILE", pth.kill.display().to_string()),
+                   ("PAUSE_FILE", pth.pause.display().to_string()), ("SESSION_FILE", pth.session.display().to_string()),
+                   ("RELOAD_FILE", pth.reload.display().to_string()), ("STATE_FILE", pth.state.display().to_string()),
+                   ("POSITIONS_FILE", pth.positions.display().to_string()), ("TRADES_LOG", pth.trades.display().to_string()),
+                   ("SIMS_LOG", pth.sims.display().to_string()), ("DECISIONS_LOG", pth.decisions.display().to_string()),
+                   ("ALERTS_LOG", pth.alerts.display().to_string()), ("ENGINE_STATUS_FILE", pth.engine_status.display().to_string()),
+                   ("CONTROL_DIR", pth.control.display().to_string()), ("CONTROL_LOG", pth.control_log.display().to_string())] {
+        lines.push(format!("{k}={v}"));
+    }
+    lines.push(format!("(settings fingerprint {})", c.settings.fingerprint()));
+    lines.join("\n")
+}
+
+/// (RPC URL, Sender URL), keys included: never print these; `redact` them.
+pub fn urls(opts: &Options, helius: &Option<String>) -> (String, String) {
+    let rpc = if !opts.rpc_url.is_empty() {
+        opts.rpc_url.clone()
+    } else if let Some(k) = helius {
+        format!("{HELIUS_RPC}{k}")
+    } else {
+        PUBLIC_RPC.to_string()
+    };
+    let sender = match helius {
+        Some(k) if !opts.sender_url.contains("api-key=") => {
+            let sep = if opts.sender_url.contains('?') { '&' } else { '?' };
+            format!("{}{sep}api-key={k}", opts.sender_url)
+        }
+        _ => opts.sender_url.clone(),
+    };
+    (rpc, sender)
+}
+
+/// Helius Sender's minimum tip for this URL: 5,000 lamports with `swqos_only=true`, else 200,000 (dual route).
+pub fn sender_min_tip(sender_url: &str) -> u64 {
+    if sender_url.contains("swqos_only=true") { 5_000 } else { 200_000 }
+}
+
+/// Refuse tips Helius Sender would reject (only matters when sending).
+pub fn check_tips(settings: &Settings, opts: &Options) -> anyhow::Result<()> {
+    let min = sender_min_tip(&opts.sender_url);
+    if opts.live_send && (settings.buy_tip_lamports < min || settings.sell_tip_lamports < min) {
+        anyhow::bail!("TIP_LAMPORTS / SELL_TIP_LAMPORTS must be >= {min} for SENDER_URL {} (swqos_only=true allows 5000)", opts.sender_url);
+    }
+    Ok(())
+}
+
+/// A URL or message with any `api-key=...` value (and the given key) blanked.
+pub fn redact(s: &str, key: &Option<String>) -> String {
+    let mut out = s.to_string();
+    if let Some(k) = key {
+        if !k.is_empty() {
+            out = out.replace(k.as_str(), "***");
+        }
+    }
+    let mut from = 0;
+    while let Some(j) = out[from..].find("api-key=") {
+        let i = from + j + 8;
+        let rest = &out[i..];
+        let end = rest.find(|c: char| !(c.is_ascii_alphanumeric() || c == '-')).unwrap_or(rest.len());
+        if !rest.starts_with("***") {
+            out = format!("{}***{}", &out[..i], &rest[end..]);
+        }
+        from = i + 3;
+    }
+    out
+}
+
+/// The session file (SESSION_FILE): line 1 the phrase, line 2 the settings fingerprint, optional `hours=N`.
+pub struct Session {
+    pub started: f64,
+    pub hours: f64,
+}
+
+pub fn phrase(wallet_b58: &str) -> String {
+    format!("I ACCEPT REAL LOSSES ON {}", &wallet_b58[..8])
+}
+
+pub fn read_session(paths: &Paths, wallet_b58: &str, settings: &Settings) -> Result<Session, String> {
+    let meta = std::fs::metadata(&paths.session).map_err(|_| format!("no session file ({})", paths.session.display()))?;
+    let text = std::fs::read_to_string(&paths.session).map_err(|e| e.to_string())?;
+    let mut lines = text.lines().map(str::trim).filter(|l| !l.is_empty());
+    let want = phrase(wallet_b58);
+    if lines.next() != Some(want.as_str()) {
+        return Err(format!("the session file's first line must be exactly: {want}"));
+    }
+    let fp = settings.fingerprint();
+    if lines.next() != Some(fp.as_str()) {
+        return Err(format!("the session file's settings fingerprint is not the running settings' ({fp})"));
+    }
+    let mut hours = settings.session_hours;
+    for l in lines {
+        if let Some(h) = l.strip_prefix("hours=") {
+            hours = h.parse().map_err(|_| format!("bad {l}"))?;
+        }
+    }
+    let started = meta.modified().ok().and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0.0, |d| d.as_secs_f64());
+    Ok(Session { started, hours })
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn redacts() {
+        let k = Some("abc-123".to_string());
+        assert_eq!(super::redact("https://x/?api-key=abc-123&y=1", &k), "https://x/?api-key=***&y=1");
+        assert_eq!(super::redact("https://x/?api-key=zzz9", &None), "https://x/?api-key=***");
+    }
+
+    #[test]
+    fn sender_url_joins_key() {
+        let mut o = super::Options::default();
+        let k = Some("K".to_string());
+        o.sender_url = "https://sender.helius-rpc.com/fast".into();
+        assert_eq!(super::urls(&o, &k).1, "https://sender.helius-rpc.com/fast?api-key=K");
+        o.sender_url = "https://sender.helius-rpc.com/fast?swqos_only=true".into();
+        assert_eq!(super::urls(&o, &k).1, "https://sender.helius-rpc.com/fast?swqos_only=true&api-key=K");
+        assert_eq!(super::sender_min_tip(&o.sender_url), 5_000);
+        assert_eq!(super::sender_min_tip("https://sender.helius-rpc.com/fast"), 200_000);
+    }
+
+    #[test]
+    fn parses_env() {
+        let v = super::parse_env("# c\nexport A=1\nB = \"x y\"\nC=2 # note\n\n").unwrap();
+        assert_eq!(v, vec![("A".into(), "1".into()), ("B".into(), "x y".into()), ("C".into(), "2".into())]);
+    }
+
+    #[test]
+    fn f1_trades_on_fps_decisions() {
+        let mut s = super::Settings::default();
+        s.model = "f1".into();
+        assert_eq!(s.model_index(), crate::engine::MODEL_NAMES.iter().position(|m| *m == "fp"));
+        s.model = "nope".into();
+        assert!(s.model_index().is_none());
+    }
+
+    #[test]
+    fn keys_cover_every_field() {
+        let s = serde_json::to_value(super::Settings::default()).unwrap();
+        let o = serde_json::to_value(super::Options::default()).unwrap();
+        for f in s.as_object().unwrap().keys() {
+            assert!(super::KEYS.iter().any(|k| k.1 == 's' && k.2 == f), "settings.{f} has no .env key");
+        }
+        for f in o.as_object().unwrap().keys() {
+            assert!(super::KEYS.iter().any(|k| k.1 == 'o' && k.2 == f), "options.{f} has no .env key");
+        }
+    }
+}

@@ -1,0 +1,10 @@
+rugstudy: exploratory study of ALL rug coins (26 Nov 12:00 -> 27 Nov 12:00 UTC), data inventory, rug types, causal features. No model.
+Read report.md first. Stage files out/STAGE_1..3.txt. Every feature per launch: out/all_feats.parquet (15,840 launches).
+Pipeline: rx.py creates|trades (relay decode, 25 files ~45 s) -> coins.py (launch tables + F1 f1-replay scores + live trades) -> prep.py
+(trades.parquet, RPC sample) -> beh.py/feat.py/sep_relay.py (relay features + AUC) -> fx.py M|K|U|B (Helius, 3 free keys, hel.py, cached
+sqlite) -> rpcfeat.py, failed01.py -> meta.py (metadata JSON all launches + image hash sample), pfapi.py (pump.fun API) -> metafeat.py ->
+final_eval.py (ev.py: AUC busy / AUC|F1 / picks lift) -> stage3.py; types2.py + slot1_look.py + type_rpc.py + examples.py (types).
+Key: 78% of rugs = one factory machine (slot-0 multi-wallet bundle buys, coordinated one-slot dump, 43% via 24+ transfer wallets);
+89% of our live rug buys. Best causal tells: early wallets' rug history, creator funded seconds before with big SOL, reused image/
+twitter of earlier rugs, high create fee, no tip in create, multi-wallet buy txs (only since 18 Nov). All in-sample (1 day).
+RPC: 45.7k calls, 0 x 429.

@@ -1,0 +1,4 @@
+NT=1 wf.py F1+wallet 1
+NT=1 wf.py F1+wallet 2
+NT=1 wf.py F1+wallet 3
+NT=1 wf.py F1+wallet 4

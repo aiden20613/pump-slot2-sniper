@@ -1,0 +1,20 @@
+===== today (Nov 23 ET, until 19:00 ET export end)
+window Nov 23 00:00 .. Nov 23 18:59 ET (19.0 h)
+/root/aiden-bot/research/rugmem/today_full.png
+option                       buys  SOL (seed min..max)        maxDD (worst seed) rug share
+fp (live model) · no rule      262 -0.545 (-0.705..-0.454)  -0.704 (-0.845)  26%
+fp + C10 (live now)            185 -0.418 (-0.483..-0.354)  -0.492 (-0.574)  17%
+F1 model                       234 -0.105 (-0.166..-0.027)  -0.384 (-0.457)  22%
+F1 + C10                       184 -0.359 (-0.472..-0.288)  -0.434 (-0.508)  19%
+live: 253 trades, fills at 0.05 -0.525, real -0.429, DD real -0.754
+
+===== today's losing period (from the 14:27 ET peak)
+window Nov 23 14:27 .. Nov 23 18:59 ET (4.5 h)
+/root/aiden-bot/research/rugmem/today_drop.png
+option                       buys  SOL (seed min..max)        maxDD (worst seed) rug share
+fp (live model) · no rule       96 -0.539 (-0.677..-0.451)  -0.645 (-0.819)  40%
+fp + C10 (live now)             57 -0.207 (-0.296..-0.122)  -0.256 (-0.323)  27%
+F1 model                        84 -0.241 (-0.276..-0.154)  -0.384 (-0.457)  34%
+F1 + C10                        60 -0.195 (-0.272..-0.143)  -0.246 (-0.296)  28%
+live: 97 trades, fills at 0.05 -0.673, real -0.625, DD real -0.754
+

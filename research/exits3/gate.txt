@@ -1,0 +1,8 @@
+all launches                 n  939619 has_path  82.48%  exact(<1e-9)  94.89%  <0.1pt  98.57%  >5pt  0.02%
+all from 3 Nov               n  405727 has_path  90.34%  exact(<1e-9)  99.67%  <0.1pt  99.90%  >5pt  0.00%
+all from 3 Nov, covered      n  399579 has_path  90.30%  exact(<1e-9)  99.67%  <0.1pt  99.90%  >5pt  0.00%
+all 26-29 Nov                n   60006 has_path  91.36%  exact(<1e-9)  99.96%  <0.1pt 100.00%  >5pt  0.00%
+F1 picks (4 seeds), 30 Oct-29 Nov n   13583 has_path  99.75%  exact(<1e-9)  99.94%  <0.1pt  99.97%  >5pt  0.00%
+F1 picks 26-29 Nov           n    1826 has_path  99.95%  exact(<1e-9) 100.00%  <0.1pt 100.00%  >5pt  0.00%
+F1 picks, covered hours      n   13361 has_path  99.75%  exact(<1e-9)  99.94%  <0.1pt  99.97%  >5pt  0.00%
+picks mean ret stored +0.0352 sim +0.0352

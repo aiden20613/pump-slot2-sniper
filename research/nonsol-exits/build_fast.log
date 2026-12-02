@@ -1,0 +1,14 @@
+[    10s] all-scope rows 1421149, non-SOL 480191; building FAST over all launches
+[    83s] fast inputs (shared memory) done
+[   103s] wrote table.parquet (1421149, 124)
+[   103s] non-SOL per qgroup (rows, established rows):
+                     n     est       ret     crash
+qgroup                                            
+PUMP            137486  135789 -0.048047  0.007150
+SPCX             32571   30719 -0.086930  0.035768
+TTWO             25976   24683 -0.060321  0.010356
+USDC              9521    8488 -0.039265  0.004936
+memecoin-quote   88874    5185 -0.030589  0.009654
+other           127273   58843 -0.063818  0.014921
+xStocks          58147   41289 -0.066131  0.012589
+104.40 s wall, peak RSS 7224664 KB

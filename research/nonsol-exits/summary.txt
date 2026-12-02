@@ -1,0 +1,53 @@
+NON-SOL EXIT RULES (exit grid + F1 retrained on each exit's own result). PAPER RESEARCH ONLY, nothing live was changed. 2026-11-30
+RESULTS ARE 2 SEEDS (11, 22) for every retrained and headline number (Aiden's call: seeds 33/44 not run). The fixed-picks grid
+was also run with 4 seeds (select_fixed_4seeds.txt); the 3 non-SOL exits picked for retraining were chosen from that 4-seed TUNE grid.
+Data: pump-feed relay-HH recordings 10-09..11-29 (+11-30 relay-00 up to 00:20 UTC); own engine copy (./engine = nonsol-live engine
++ a --paths side table); no skadoosh data/code. Established quotes only; 0.05 SOL a buy, P&L = 0.05*(ret+0.006)-0.00066, swap cost 0.
+TUNE 10-30..11-16 (all choices made here), TEST 11-17..11-24, EXT 11-25..11-29 (new unseen days). DD = max drawdown at 0.05.
+
+== HEADLINE (2 seeds; SOL/day at 0.05, DD; TUNE | TEST | EXT)
+option / exit                         TUNE            TEST            EXT             buys/d(TEST)  %/buy TEST
+C q99.8 +30/-20/30s retrained (CHOSEN) +0.018 DD-0.12 | -0.008 DD-0.18 | +0.005 DD-0.06   11      -0.84
+C q99.8 now +30/-20/2m                 +0.013 DD-0.16 | +0.001 DD-0.14 | +0.005 DD-0.07    9      +0.85
+C q98 now                              +0.039 DD-0.35 | -0.045 DD-0.48 | -0.064 DD-0.35  102      -0.2
+B q98 now                              +0.044 DD-0.49 | -0.046 DD-0.59 | -0.017 DD-0.22   98      -0.2
+B q98 +100/-60/2m retrained (B pick)   +0.288 DD-0.38 | -0.069 DD-1.03 | -0.044 DD-0.49   94      -0.8
+B q99 +100/-60/2m retrained (B pick)   +0.210 DD-0.22 | -0.022 DD-0.57 | -0.019 DD-0.30   45      -0.3
+C q99 +30/-20/5m retrained (C q99 pick) +0.021 DD-0.34 | -0.007 DD-0.24 | -0.030 DD-0.17  49      +0.4
+SOL F1 q98 (live SOL bot, same days)   +0.606 DD-0.73 | +0.578 DD-0.53 | +0.287 DD-0.68  302      +4.54
+
+TUNE choice per option (money on TUNE, then best TUNE DD rounded to 0.01, then SOL/day): B q98/q99/q99.8 -> +100/-60/2m retrained;
+C q98 -> now; C q99 -> +30/-20/5m retrained; C q99.8 -> +30/-20/30s retrained. Overall (same rule) -> C q99.8 +30/-20/30s retrained:
+TEST -0.008 SOL/day (seeds -0.014..-0.002), DD -0.18 (both seeds), worst day 11-18 -0.155; EXT +0.005, TEST+EXT -0.003/day.
+The current exit on the same option: TEST +0.001, EXT +0.005, TEST+EXT +0.002/day DD -0.14 -> the TUNE choice did NOT beat 'now'.
+
+VERDICT
+- No exit makes non-SOL coins worth trading. Every option is within about +-0.01 SOL/day of zero on TEST+EXT at its best
+  (q99.8, ~10 buys/day) and loses at q98/q99 (-0.01..-0.07 SOL/day); with a 0.0005 SOL swap cost per trade only 5 of ~100
+  option/exit combos stay > 0 on TEST+EXT. The live SOL bot makes +0.47 SOL/day on the same TEST+EXT days.
+- Best TEST+EXT result (NOT the TUNE choice, chosen afterwards would be cheating): C q99.8 +100/-60/5m retrained, positive in all three
+  periods (TUNE +0.026 DD -0.23, TEST +0.024, EXT +0.011, TEST+EXT +0.019/day, DD -0.22, crash 9%, 2 seeds) - still ~1/25 of the SOL bot
+  and on ~11 buys/day; worth at most a longer paper look, not money.
+- The non-SOL-specific "bleed" exits (tight stops, short holds) do not help: +30/-20/30s cuts hold time 72 s -> 18 s and crash share,
+  but avg loss stays -14%, win% ~33%: same or slightly worse than +30/-20/2m on TEST. +15/-10/1m and +20/-10/2m are the worst on TUNE
+  (fees: a ~3% round trip eats a 10% stop). Wide exits (+100/-30/10m, +100/-60/5m) are worst on fixed picks (DD 2-3x now).
+- Retraining on +100/-60 again "fixes" it on TUNE (B q98 TUNE +0.29/day vs +0.08 on old picks, DD halved) but it collapses on TEST/EXT
+  (-0.07/-0.04, DD -1.03): the same pattern as the SOL study, plus regime change after 11-16. Not tradable.
+- Per quote (chosen C q99.8): only TTWO/xStocks/SPCX were positive on TUNE, TTWO turned negative on TEST (-4.3%/buy, largest group);
+  nothing is stable across TUNE/TEST/EXT. Keep: do NOT add non-SOL coins to aiden-live.
+
+VALIDATION
+- GATE: sim +30/-20/120 s == stored engine ret on 479,683 / 479,848 non-SOL first copies = 99.966% (>= 99.9% PASS); the 165
+  mismatches are all re-created mints (138: two creates of one mint in the same second; the side table holds the re-creation's path)
+  or no path (27) -> they use the stored ret. Sim == the engine's own dumped ret for 100% of dumped launches. SOL rows 99.965%.
+- Overlap: the old nonsol-live launches.jsonl (1,319,164 lines) is an identical prefix of the new replay; table.parquet rows <= 11-24
+  (1,319,027) equal in all 124 columns. Parity: wf.py BASE on 11-24 (B, C seed 11) = nonsol-live scores (same picks, |s diff| <= 1e-15).
+- Hand checks from raw relay lines (independent decoder): TTWO 75DY1euf..pump 11-20 under +30/-20/2m, +30/-20/30s, +20/-20/2m and
+  TTWO CUKG8SPo..pump 11-20 under +30/-20/2m, +100/-30/10m, +50/-20/5m, +30/-20/5m: all 7 equal the sim exactly (2m also = engine).
+- Leak gate: y shuffled within day (B, seed 22) for +100/-60/2m and +30/-20/30s: -6.0..-15.3 %/buy, -0.04..-0.56 SOL/day -> all lose (PASS).
+  C shuffled control not run (time).
+- New data caveat: from ~11-29 pump.fun's TradeEvent tail grew by 8 bytes (133/167/201); the engine copy prices those non-SOL trades
+  with the k = vq0*vtr0 fallback (402k trades vs 6.5k before). Checked: the real virtual quote reserves in the new tail equal the fallback
+  within 7e-8 median (p90 2e-5) (val/tail_layout.txt).
+Files: report.txt, report_tables.txt, select_fixed_4seeds.txt, interim_B_s11.txt, grid*.csv, picks.parquet, gate.txt, val/, charts
+pnl_nonsol_exits.png, pnl_nonsol_exits_grid.png.

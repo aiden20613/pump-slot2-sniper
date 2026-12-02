@@ -1,0 +1,2 @@
+non-SOL first copies 479848, with a simulated path 99.923%
+runs 4860 retrained rules ['BASE', 'BASE_parity', 'tp100_sl60_120', 'tp100_sl60_300', 'tp20_sl20_120', 'tp30_sl20_30', 'tp30_sl20_300', 'tp30_sl20_60', 'tp50_sl30_300'] sol f1 seeds 2

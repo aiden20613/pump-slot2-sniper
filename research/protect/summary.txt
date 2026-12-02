@@ -1,0 +1,59 @@
+RUG-FACTORY PROTECTION on REAL live trades, using the recorder (aiden-rugrec). 30 Nov 2026 ~13:50 UTC. Live bot untouched.
+Scripts: research/protect/ (load.py, extract.py, rec.py, curve.py, eval.py, report.py, names.py, perday.py, chart_prep.py, chart.py; fac/ = copy of
+research/factory pipeline extended to 29 Nov). Data: scratch/protect/. Chart: scratch/clf/pnl_protect_rec.png (copy here).
+
+WINDOW (i) recorder: trades opened 28 Nov 06:56 UTC (first recorder create) -> 30 Nov 12:57 UTC: 536 real trades, actual +1.066 SOL, max DD -0.453,
+rugs (ret<-0.4) 134 = factory 115 (F1 71 / F2 44) + other 22 (rug overlap 3 = factory label on a launch whose live exit was > -0.4), winners 320.
+WINDOW (ii) whole live F1: 24 Nov 03:46 -> 30 Nov 12:57: 2,095 trades, actual +1.995 SOL, max DD -0.654, factory rugs 374, other 100.
+
+SORTED SUMMARY (window i; net, saved vs actual, max DD; skipped F/O/W = factory rugs / other rugs / winners; sold = early sale at warning + 2 slots)
+method                                         net    saved  maxDD   skipped          sold early
+A2 det>=0.3 + twitter reused (skip/sell)      +0.694 -0.372 -0.078  363 (102/9/219)   51 (11/3/25)
+B2 twitter used by another launch 24h, skip/sell* +0.776 -0.291 -0.084 328 (89/9/201)  74 (21/3/36)
+A1 veto + twitter reused (skip/sell)          +0.691 -0.375 -0.116  378 (107/12/227)  36 (5/1/19)
+B2 twitter used by another launch 24h, skip   +1.197 +0.131 -0.136  328 (89/9/201)     -
+B3 creator funded >=5 SOL <=5 s before, sell* +0.954 -0.112 -0.154    -              233 (83/1/151)
+B3 funder created a busy coin before, sell    +0.886 -0.180 -0.156    -              285 (93/11/181)
+A2 det>=0.1 (seed 1)                          +0.808 -0.258 -0.175  301 (103/3/193)    -
+B1 image same as an earlier launch 6h, skip   +1.135 +0.069 -0.215  194 (59/5/125)     -
+B5 >=2 tells, skip/sell*                      +0.686 -0.380 -0.216   55 (20/1/33)    260 (82/3/157)
+B2 any link used by an earlier RUG, skip      +1.482 +0.416 -0.298  136 (41/2/71)      -
+B1 image used by an earlier RUG 24h, skip     +1.130 +0.064 -0.346   77 (24/2/49)      -
+A2 det>=0.3 (4-seed mean)                     +1.161 +0.095 -0.363   74 (29/1/40)      -
+A2 det>=0.3 (seed 1)                          +1.051 -0.015 -0.377   84 (32/0/48)      -
+B4 fan-out >=10 transfers, sell*              +0.928 -0.138 -0.404    -               75 (22/0/52)
+LIVE actual                                   +1.066  0.000 -0.453
+A1 rug veto P>=0.3                            +0.960 -0.106 -0.463  136 (47/6/81)      -
+B3/B4 as SKIP before our buy                  = actual: the data never arrived before the buy (0% coverage)
+(* = chosen on TUNE 28-29 Nov per signal group by net/|DD|; full 66-method list: methods_sorted.txt / methods.csv)
+
+WHOLE LIVE PERIOD (ii), methods without recorder data
+A2 det>=0.3 seed 1   +3.044 (saved +1.048) DD -0.502 | skipped 318: 141 factory, 6 other rugs, 158 winners | 30 Nov not scored (kept)
+A1 rug veto 0.3      +3.014 (saved +1.018) DD -0.519 | skipped 431: 174 factory, 17 other, 224 winners
+A2 det>=0.1 seed 1   +2.440 (saved +0.445) DD -0.253 | skipped 1022: 354 factory, 24 other, 615 winners
+LIVE actual          +1.995                  DD -0.654
+
+TUNE (28-29 Nov, 491 trades) -> TEST (30 Nov, 45 trades, partial day), net/DD; actual TUNE +1.148/-0.301, TEST -0.082/-0.175
+B1 image reused 6h skip/sell   +0.340/-0.067 -> -0.049/-0.119
+B2 twitter reused skip/sell    +0.681/-0.084 -> +0.095/-0.069
+B3 funding >=5 SOL sell        +0.875/-0.154 -> +0.079/-0.119
+B4 fan-out >=10 sell           +1.010/-0.404 -> = actual (never fired on 30 Nov)
+B5 >=2 tells skip/sell         +0.649/-0.150 -> +0.037/-0.122
+
+COVERAGE (window trades): metadata JSON before our buy 76% (median 0.19 s), image hash before buy 39% (0.46 s), funding trace before buy 0%
+(done 0.62-1.08 s, it starts at the slot-1 decision), token moves before buy 0% (first tx ~1.2 s). Funding/moves exist only for busy launches
+(79% of trades) - and ALL 134 rugs were busy ones. Rug share with/without the tell (any time): twitter reused 30%/11%, image reused 29%/9%,
+funder made a busy coin 36%/13%, funded >=5 SOL <=5 s 35%/17%, fan-out >=3 32%/23%, image/link used by an earlier rug 32-35%/21%.
+
+CHECKS: our label rules on our relay rows = labels.parquet on 491/491 trades (28-29 Nov); curve model reproduces real sale proceeds (median
+1.0000, 99.1% within 1%); rebuilt detector vs the 29 Nov study's seed-1 decisions on 28 Nov: 97.3% same at 0.3, 100% at 0.1.
+Sell-after-buy: sale lands 2 slots after the coin's last feed slot at the warning time; if TP/stop was crossed first, the real result stands.
+d = 1 / 3 slots: funding-sell +0.902 / +1.023 SOL (d=2 +0.954). Early sales book ~-2% on both rugs (real -65%) and winners (real +33%).
+
+CAVEATS: recorder window is 2.25 days; TEST = 45 trades only. B thresholds/links were explored on this window (look-ahead) - only the * rows
+followed a TUNE->TEST split, and 'any link used by a rug' / 'twitter reused skip only' were seen before choosing. The B2/B1 'skip' rules skip
+36-61% of buys, so part of the DD cut is just buying less (compare net/|DD|: actual 2.4, twitter skip 8.8, funding sell 6.2, image skip 5.3,
+A2 0.3 4-seed 3.2). Funding could become a pre-buy SKIP only if traced at create time (~0.1-0.2 s with fast RPC; not proven: the recorder starts at
+0.35 s); its 'skip at any time' bound = +1.173 / DD -0.146. Rug history uses the paper outcomes (SOL launches only). Detector: 24-27 Nov seed 1
+from research/factory (29 Nov study), 28-29 Nov rebuilt here (scratch/factory had been pruned; full relay re-extraction), 30 Nov NOT SCORED.
+A1 before 27 Nov ~18h = research rug classifier seed 1 (logged rug_p only from then).

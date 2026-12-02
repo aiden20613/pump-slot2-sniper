@@ -1,0 +1,86 @@
+NON-SOL PER-QUOTE-GROUP F1 MODELS vs POOLED C. PAPER RESEARCH ONLY, nothing live was changed. 2026-11-30
+2 seeds (11, 22). Live F1 recipe: nightly retrain (train = group's rows, days < LAST), cutoff = q98/q99 of the model's scores on
+LAST's ESTABLISHED rows of the group, buy D's established rows >= cutoff, exit +30/-20/120 s (stored engine ret), 0.05 SOL/buy with
+fees (0.05*(ret+0.006)-0.00066), swap cost 0 unless stated (fix = -0.0005 SOL/trade, stress = 0.5%/leg). No trade for a group on D
+when LAST had < 200 established rows of it. TUNE 10-30..11-16 (choices only here), TEST 11-17..11-24, EXT 11-25..11-29.
+REF = pooled C (the current non-SOL C model, stored scores) on the same group with that group's own q98/q99 cutoff from LAST.
+Values: SOL/day at 0.05 [seed min..max], DD = max drawdown (seed mean), b = buys/day, %/buy.
+
+== SUMMARY (q98 unless marked; TUNE | TEST | EXT | TEST+EXT)
+PUMP     G1   -0.061 DD-1.22 | -0.028 DD-0.25 | -0.006 | -0.019 DD-0.31  10b -3.1%
+         G2   -0.043 DD-0.88 | -0.026        | +0.015 | -0.010 DD-0.28
+         G3   -0.060 DD-1.25 | +0.003        | +0.007 | +0.004 DD-0.13
+         REF  -0.047 DD-1.00 | -0.009        | +0.008 | -0.002 DD-0.10  13b +0.3%
+         -> nothing positive on TUNE (best G3 q99 -0.008): NO TRADE
+xStocks  G1   +0.011 DD-0.23 | +0.001        | -0.026 | -0.009 DD-0.25
+         G2   +0.025 DD-0.11 | +0.001        | -0.012 | -0.004 DD-0.15
+         G3   +0.026 DD-0.11 | +0.001        | -0.012 | -0.004 DD-0.19
+         G3 q99 (CHOICE) +0.019 DD-0.10 | +0.014 [-0.003..+0.030] DD-0.10 | -0.005 DD-0.05 | +0.006 [-0.002..+0.014] DD-0.12  8b +2.4%
+         REF  +0.022 DD-0.13 | +0.007        | -0.021 | -0.004 DD-0.17  17b +0.3%   (REF q99 TEST+EXT +0.003)
+SPCX     G1   -0.001 DD-0.24 | +0.012        | -0.031 | -0.005 DD-0.25
+         G2   -0.015 DD-0.34 | -0.032        | -0.034 | -0.033 DD-0.45
+         G3   -0.014 DD-0.39 | +0.000        | -0.049 | -0.019 DD-0.30
+         REF  -0.012 DD-0.29 | -0.015        | -0.029 | -0.020 DD-0.33
+         -> nothing positive on TUNE: NO TRADE
+TTWO     G1 (CHOICE) +0.002 [+0.001..+0.004] DD-0.13 | +0.046 [+0.039..+0.052] DD-0.18 | 0 (no trades) | +0.028 DD-0.18  24b +3.1%
+         G2   -0.000 DD-0.17 | +0.007        | 0      | +0.004 DD-0.26
+         G3   -0.008 DD-0.24 | -0.022        | 0      | -0.013 DD-0.39
+         REF  +0.003 DD-0.15 | -0.033 DD-0.34 | 0     | -0.020 DD-0.34  18b -1.5%
+         TTWO is not traded on 15 of 31 days (9 TUNE, 1 TEST, all 5 EXT): LAST < 200 established rows (median 201).
+         Its TEST gain is ONE day: 11-18 (+0.34 of +0.37 SOL; the TTWO burst day, 7.8k launches).
+other    G1   -0.008 DD-0.41 | +0.010        | -0.020 | -0.002 DD-0.16
+         G1 q99 (CHOICE) +0.0001 [-0.006..+0.006] DD-0.27 | +0.018 DD-0.05 | +0.005 [-0.002..+0.011] DD-0.06 | +0.013 DD-0.07  9b +3.5%
+         G2   -0.006 DD-0.44 | +0.007        | -0.020 | -0.003 DD-0.14
+         G3   -0.015 DD-0.48 | +0.009        | -0.048 | -0.013 DD-0.26
+         REF  +0.004 DD-0.26 | +0.019 DD-0.07 | -0.012 | +0.007 DD-0.10  21b +1.4%   (REF q99: +0.010 | +0.019 | -0.010 | +0.008)
+COMBINED per-group TUNE choices (xStocks G3 q99 + TTWO G1 q98 + other G1 q99):
+              +0.021 DD-0.29 | +0.078 [+0.051..+0.104] DD-0.20 | -0.000 [-0.012..+0.012] DD-0.09 | +0.048 [+0.036..+0.060] DD-0.20
+              42 b/d, +3.0%/buy, worst day -0.06, crash 1%, TEST+EXT swap fix +0.027 / stress +0.027
+         without 11-18 the TEST+EXT result is about +0.022/day.
+         REF q98 same 3 groups: +0.029 DD-0.26 | -0.007 | -0.033 | -0.017 DD-0.33
+         REF q98 all 5 groups:  -0.030 DD-0.90 | -0.030 | -0.054 | -0.040 DD-0.58
+         G1 / G2 / G3 q98 all 5: TEST+EXT -0.007 / -0.046 / -0.045 (DD -0.65 / -0.82 / -0.77)
+         C pooled cutoff q98 (current pooled pick rule, all non-SOL): +0.039 | -0.045 | -0.064 | -0.052 DD-0.74
+SOL F1 q98 (live SOL bot, same days): +0.606 DD-0.73 | +0.578 DD-0.53 | +0.287 DD-0.68 | +0.466 DD-0.68, 319 b/d
+
+Per day TEST+EXT, combined choice (seed mean): 11-17 +0.045, 11-18 +0.352, 11-19 +0.093, 11-20 -0.064, 11-21 +0.067, 11-22 +0.026,
+11-23 +0.028, 11-24 +0.074 | 11-25 -0.017, 11-26 +0.065, 11-27 -0.014, 11-28 -0.017, 11-29 -0.017. Full per-day table: tables.txt.
+
+Sizes (wf.py rows, non-SOL first copies, all days / established): PUMP 137,244/135,549; other 127,044/58,711; xStocks 58,045/41,218;
+SPCX 32,515/30,663; TTWO 25,966/24,673; skipped: memecoin-quote 88,749/5,172 (~147 established/day), USDC 9,511/8,478 (~215/day).
+Skipped days (LAST < 200): TTWO 15/31, SPCX 1/31, PUMP/xStocks/other 0.
+
+VERDICT
+- Separate per-group models do NOT make non-SOL coins tradable. PUMP and SPCX lose on TUNE with every variant (no trade).
+- The 3 TUNE-positive groups were barely positive (TTWO +0.002, other +0.0001/day, seed range crossing 0); on TUNE the per-group
+  choice (+0.021) was below REF on the same groups (+0.029).
+- The combined TEST win (+0.078/day) hangs on one TTWO day (11-18, +0.35 SOL); TTWO then can't trade at all in EXT (too few rows).
+  EXT = 0.000/day. xStocks: positive on TUNE again, negative on EXT for every variant and REF.
+- G3 (36 inputs) was the worst q98 variant on TEST+EXT for TTWO, other and all-5 combined (best only in PUMP, still ~0);
+  G2 (small-data) did not help consistently.
+- The xStocks TUNE choice flipped between 1 seed (G2 q98) and 2 seeds (G3 q99): the selection is noise-level.
+- Best case is ~1/10 of the SOL bot with 1 good day; keep non-SOL OUT of aiden-live. At most: keep watching 'other' q99 on paper.
+
+VALIDATION
+- Leak gate (labels permuted within day, TUNE-chosen variant of the largest chosen group = other G1 q99, both seeds):
+  TUNE -0.048, TEST -0.042, EXT -0.048, TEST+EXT -0.044 SOL/day, -8.5%/buy (q98 -0.090/day) -> loses: PASS.
+  Extra: xStocks G3sh q99 TEST+EXT -0.040/day, -8.2%/buy -> PASS.
+- REF parity: pooled C re-trained with wf.py's exact C code: day-D scores = stored nonsol-exits/scores/BASE C_s11/C_s22 to
+  max |diff| 7.9e-13 on all 62 model-days; pooled cut98 re-derived = stored on every day.
+- G3 inputs: 16 FAST + top-20 fp by gain from a pooled C-style model on 699,836 rows of days < 10-30 (seed 11): top20.json.
+- Chart checked visually: pnl_pergroup.png (5 group panels, combined panel, panel next to SOL F1; seed mean + min..max band).
+
+DEVIATIONS
+- LightGBM num_threads 2 (not 4) for both the per-group models and the REF retrain so the two jobs fit one 400% budget in parallel
+  (thread count only changes float summation order; REF scores matched the 4-thread stored ones to 8e-13).
+- REF buys use the stored day-D scores; only the LAST scores (needed for per-group cutoffs) come from my retrain.
+- The TUNE choice set = G1/G2/G3 x q98/q99 (REF not a candidate). The skip rule (<200) is applied to REF too (like-for-like).
+- Shuffled control run on seeds 11 and 22 (not only one).
+
+RUN TIMES / MEMORY (all under systemd-run CPUQuota + MemoryMax, nice 19; total <= 400% / 8 GB)
+- ref.py (62 pooled C models): 1770 s, peak RSS 3.32 GB (scope 200% / 4.5 GB)
+- groups.py seed 11: 666 s, 1.61 GB; seed 22: 627 s, 1.32 GB (incl. top-20 model) (scope 200% / 3.5 GB)
+- shuffled controls: 222 s + 40 s, 1.12 GB; eval_pg.py 12 s, 0.94 GB. Wall clock 17:29 -> 18:03 (~35 min compute).
+
+FILES (research/nonsol-pergroup/): groups.py, ref.py, eval_pg.py, plot_pg.py, run.sh, scores/, ref/, top20.json, runs.csv, agg.csv,
+choice.json, skips.csv, daily.csv, tables.txt, interim.txt (+ interim_* = seed 11 only), pnl_pergroup.png, logs/.

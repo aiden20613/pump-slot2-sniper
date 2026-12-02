@@ -1,0 +1,17 @@
+DEVIATIONS / NOTES
+- 2 seeds (11, 22) for all retrained exits and the headline (Aiden's call); fixed-picks grid also with 4 seeds (select_fixed_4seeds.txt).
+- Fixed picks for 10-30..11-24 = the nonsol-live B/C scores (imported; q99.8 cut from scores_tight); 11-25..11-29 trained here (4 threads).
+- Retrains ran as 2 processes x 2 LightGBM threads (only float summation order differs); memory-lean wf.py (same picks, checked on 11-24).
+- Variant C retrains change y for SOL rows too (every launch's ret under that exit, from the SOL paths dumped by the same engine run).
+- Entry = the engine's (hole check uses only trades the engine had at its 150 s finalize); late trades with ts-t0 <= 150 s left out;
+  later trades (arrived after finalize) used for the longer exits. Paths up to 610 s, so +100/-30/10m is covered.
+- Re-created mints: no simulated path (0.08% of non-SOL first copies) -> stored +30/-20/2m ret used for every exit.
+- Leak gate: B shuffled (seed 22) for +100/-60/2m and +30/-20/30s only; C shuffled not run.
+- Live safety brakes, weather pause, max-open cap not simulated (as nonsol-live). Quote's own SOL price move ignored (SOL-eq scale).
+
+RUN TIMES / PEAK MEMORY (all under systemd-run CPUQuota<=400%, MemoryMax<=8G, nice 19)
+engine build 11 s; cold replay --scope all + --paths 10-09..11-30 00:20 (1,237 files): 40 min, 347 MB RSS (paths.csv.gz 3.6 GB, 98M rows);
+convert 216 s / 1.3 GB; split 128 s / 3.8 GB; build_fast 104 s / 7.2 GB; sim (15 exits, 1.42M launches) 70 s / 1.3 GB; gate 11 s / 2.2 GB;
+wf BASE 11-25..29 (40 models) 11 min / 6.8 GB; SOL F1 11-25..29 ~6 min; retrains: B 41-47 min per seed, C 144-150 min per seed
+(7 exits x 31 days, 2 workers, ~3.3-4.3 GB each); B shuffle 6 min; eval 46 s / 4.0 GB. Total wall ~5 h.
+

@@ -1,0 +1,11 @@
+EXITS2 - F1 retrained on each exit rule's own result (Nov 27). SIMULATED, pump-feed relay data only.
+Pipeline: xall.py (TradeEvents for all 897k launches, 1165 relay files, ~15 min) -> cover.py (20 corrupt / missing relay
+hours -> 7.4k launches dropped from retrained training) -> sim2.py (5 exits per launch, 40 s) -> gate.py (sim +30/-20/120 s
+== stored ret: 99.99% exact from 3 Nov, ~89% exact / 97.5% within 0.1 pt before 2 Nov, >5 pt diffs <=0.23%) ->
+wf2.py (rugwave/wf.py F1, only y changes; STORED parity = bit-identical scores) -> eval2.py -> changes.py / only.py -> plot.py.
+Results (4 seeds): report.txt (2-seed version report_2seeds.txt), runs.csv, summary.csv, picks.parquet, changes.txt, only.txt,
+pnl_exits_retrained.png. Baseline reproduced exactly (TEST +0.844 DD -0.557 worst -0.683; TUNE +0.798 DD -0.501).
+Verdict: TUNE (DD first) keeps +30/-20/2m. Retraining roughly halved the +100/-60 drawdowns vs old picks (-4.5 -> -1.7)
+but they stay ~3x worse than now and far less profitable; +100 model does NOT find more runners (A-only picks hit +100%
+~14% vs BASE-only ~20%); it mostly avoids coins that dip below -40% within 2 min. +30/-20/5m retrained: TEST DD -0.51 vs
+-0.56 (3/4 seeds) but less profit on TUNE and TEST; within seed noise.

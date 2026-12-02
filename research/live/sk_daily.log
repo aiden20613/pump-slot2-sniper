@@ -1,0 +1,29 @@
+skadoosh 2cm9Eb2Y: 0 sigs (0 new)
+skadoosh 2nv1XoCk: 0 sigs (0 new)
+skadoosh 2orJsf4s: 0 sigs (0 new)
+skadoosh 3FPWWswr: 0 sigs (0 new)
+skadoosh 4VYD5mGR: 0 sigs (0 new)
+skadoosh 56eWQyn9: 0 sigs (0 new)
+skadoosh 5QneAZrm: 0 sigs (0 new)
+skadoosh 5k2bTLUB: 0 sigs (0 new)
+skadoosh 5tJ45yYX: 0 sigs (0 new)
+skadoosh 6WtvEvCW: 0 sigs (0 new)
+skadoosh 6fWYtJ6A: 0 sigs (0 new)
+skadoosh 8VnaKftB: 302 sigs (302 new)
+/root/aiden-bot/research/live/chain_daily.py:68: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+  d = dt.datetime.utcfromtimestamp(v[0]).strftime('%m-%d')
+skadoosh 97ffhMMS: 0 sigs (0 new)
+skadoosh A9BKAsp3: 0 sigs (0 new)
+skadoosh BBaYZwWi: 0 sigs (0 new)
+skadoosh BrwXWMPX: 1422 sigs (1422 new)
+skadoosh CTAy23AT: 0 sigs (0 new)
+skadoosh DKrT1jvH: 0 sigs (0 new)
+skadoosh DVoeGFah: 0 sigs (0 new)
+skadoosh DhFUkG1V: 0 sigs (0 new)
+skadoosh Fb5DzbT6: 0 sigs (0 new)
+skadoosh GAicx9Hy: 0 sigs (0 new)
+skadoosh HW3X2enh: 0 sigs (0 new)
+skadoosh   11-24: trading -0.786   transfers -0.000   txs 928
+skadoosh   11-25: trading -1.308   transfers +0.000   txs 793
+skadoosh   11-26: trading +0.000   transfers -0.447   txs 2
+skadoosh   11-28: trading +0.000   transfers +0.000   txs 1

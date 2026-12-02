@@ -1,0 +1,2 @@
+[10:15:38     54s] wrote sol_fast.parquet (940958 rows); first 864780 rows identical to nonsol-live/sol_fast.parquet: True
+55.98 s wall, peak RSS 1954532 KB
