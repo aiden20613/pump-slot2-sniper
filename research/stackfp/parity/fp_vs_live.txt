@@ -1,0 +1,32 @@
+2026-11-28: 189 common F1-logged launches, fp score exact on 185; differing: 4, of them decided before 00:45 UTC (previous night's paper fp model still loaded) 4; F1 score differs on 4
+   efyZMDeHj1Bn… decided 00:07:44 fp diff -0.0922 fp pick live False replay False
+   GGmaREGrUvvp… decided 00:09:17 fp diff +0.0168 fp pick live False replay False
+   v8et9B6Xjpub… decided 00:22:20 fp diff -0.0107 fp pick live False replay False
+   BYokaz6LCqYv… decided 00:24:01 fp diff +0.0497 fp pick live True replay False
+   fp pick differs: BYokaz6LCqYv… decided 00:24:01, fp diff +0.0497
+2026-11-29: 339 common F1-logged launches, fp score exact on 336; differing: 3, of them decided before 00:45 UTC (previous night's paper fp model still loaded) 3; F1 score differs on 4
+   Hw1zPXAhrb7G… decided 00:19:40 fp diff +0.0472 fp pick live False replay False
+   DXj8XSqtmrtb… decided 00:22:07 fp diff -0.0073 fp pick live True replay True
+   9pAUiqH9XXn6… decided 00:30:26 fp diff +0.0005 fp pick live False replay True
+   fp pick differs: 9pAUiqH9XXn6… decided 00:30:26, fp diff +0.0005
+2026-11-30: 302 common F1-logged launches, fp score exact on 292; differing: 10, of them decided before 00:45 UTC (previous night's paper fp model still loaded) 10; F1 score differs on 11
+   81u4bJpm64zF… decided 00:00:49 fp diff -0.0537 fp pick live False replay True
+   CuhnTAzpLHMG… decided 00:01:05 fp diff -0.0638 fp pick live True replay True
+   8ibCMtUPwnUG… decided 00:01:16 fp diff -0.0324 fp pick live True replay True
+   9TWKyeD7DeSd… decided 00:01:55 fp diff +0.0419 fp pick live True replay True
+   44a6aEyXjZzH… decided 00:02:07 fp diff +0.0112 fp pick live True replay True
+   DVkNoMgFNShq… decided 00:07:26 fp diff +0.0035 fp pick live True replay False
+   D1B1ypgxiJyr… decided 00:09:00 fp diff -0.0214 fp pick live True replay True
+   A985RxjQ1LiG… decided 00:19:39 fp diff +0.0038 fp pick live True replay False
+   6XsJ4MNnAMzK… decided 00:27:05 fp diff -0.0071 fp pick live False replay False
+   83hG9x5U5K1Y… decided 00:31:25 fp diff +0.0043 fp pick live True replay False
+   fp pick differs: 81u4bJpm64zF… decided 00:00:49, fp diff -0.0537
+   fp pick differs: DVkNoMgFNShq… decided 00:07:26, fp diff +0.0035
+   fp pick differs: A985RxjQ1LiG… decided 00:19:39, fp diff +0.0038
+   fp pick differs: 83hG9x5U5K1Y… decided 00:31:25, fp diff +0.0043
+2026-12-01: 176 common F1-logged launches, fp score exact on 172; differing: 4, of them decided before 00:45 UTC (previous night's paper fp model still loaded) 4; F1 score differs on 4
+   9x9znBPtVx1P… decided 00:15:14 fp diff -0.0179 fp pick live False replay False
+   6eywBJrmeCcZ… decided 00:21:10 fp diff +0.0125 fp pick live True replay True
+   FyHGP4bbuaYZ… decided 00:25:23 fp diff -0.0051 fp pick live True replay True
+   HCVPiJrYsZCP… decided 00:37:14 fp diff -0.0058 fp pick live False replay True
+   fp pick differs: HCVPiJrYsZCP… decided 00:37:14, fp diff -0.0058

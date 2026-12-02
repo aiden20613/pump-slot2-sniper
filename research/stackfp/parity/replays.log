@@ -1,0 +1,25 @@
+D=2026-11-29 state=/root/aiden-bot/pipeline-fac/parity/states/state-2026-11-28.bin models=/root/aiden-bot/research/stackfp/parity/models/fp-2026-11-28 f1=/root/aiden-bot/pipeline-fac/parity/f1-2026-11-29 fac=/root/aiden-bot/pipeline-fac/parity/m2026-11-29 bin=/root/aiden-bot/target-fac/release/aiden-live
+engine state v2 to 1795910400
+factory model from /root/aiden-bot/pipeline-fac/parity/m2026-11-29: model day 2026-11-28, 160 inputs, history until 1795910400
+factory P per F1 pick (inputs + model): p50 244 us, p90 397 us, max 747 us over 358 picks
+102.16 s, peak RSS 354424 KB
+D=2026-11-28 state=/root/aiden-bot/pipeline-fac/parity/states/state-2026-11-27.bin models=/root/aiden-bot/research/stackfp/parity/models/fp-2026-11-27 f1=/root/aiden-bot/pipeline-fac/parity/f1-2026-11-28 fac=/root/aiden-bot/pipeline-fac/parity/m2026-11-28 bin=/root/aiden-bot/target-stack/release/aiden-live
+engine state v2 to 1795824000
+factory model from /root/aiden-bot/pipeline-fac/parity/m2026-11-28: model day 2026-11-27, 160 inputs, history until 1795824000
+factory P per F1 pick (inputs + model): p50 260 us, p90 405 us, max 1490 us over 193 picks
+113.10 s, peak RSS 346220 KB
+D=2026-11-29 state=/root/aiden-bot/pipeline-fac/parity/states/state-2026-11-28.bin models=/root/aiden-bot/research/stackfp/parity/models/fp-2026-11-28 f1=/root/aiden-bot/pipeline-fac/parity/f1-2026-11-29 fac=/root/aiden-bot/pipeline-fac/parity/m2026-11-29 bin=/root/aiden-bot/target-stack/release/aiden-live
+engine state v2 to 1795910400
+factory model from /root/aiden-bot/pipeline-fac/parity/m2026-11-29: model day 2026-11-28, 160 inputs, history until 1795910400
+factory P per F1 pick (inputs + model): p50 241 us, p90 423 us, max 763 us over 358 picks
+101.03 s, peak RSS 354164 KB
+D=2026-11-30 state=/root/aiden-bot/pipeline-fac/parity/states/state-2026-11-29.bin models=/root/aiden-bot/research/stackfp/parity/models/fp-2026-11-29 f1=/root/aiden-bot/pipeline-fac/parity/f1-2026-11-30 fac=/root/aiden-bot/pipeline-fac/parity/m2026-11-30 bin=/root/aiden-bot/target-stack/release/aiden-live
+engine state v2 to 1795996800
+factory model from /root/aiden-bot/pipeline-fac/parity/m2026-11-30: model day 2026-11-29, 160 inputs, history until 1795996800
+factory P per F1 pick (inputs + model): p50 217 us, p90 355 us, max 2586 us over 301 picks
+104.65 s, peak RSS 354164 KB
+D=2026-12-01 state=/root/aiden-bot/pipeline-fac/parity/states/state-2026-11-30.bin models=/root/aiden-bot/research/stackfp/parity/models/fp-2026-11-30 f1=/root/aiden-bot/research/stackfp/parity/models/f1-2026-12-01 fac=/root/aiden-bot/models-live bin=/root/aiden-bot/target-stack/release/aiden-live
+engine state v2 to 1796083200
+factory model from /root/aiden-bot/models-live: model day 2026-12-01, 160 inputs, history until 1796169600
+factory P per F1 pick (inputs + model): p50 242 us, p90 377 us, max 502 us over 195 picks
+101.26 s, peak RSS 360432 KB

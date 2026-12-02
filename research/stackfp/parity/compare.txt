@@ -1,0 +1,39 @@
+== 2026-11-28 (code: target-stack f1-replay) F1 picks 187, factory vetoes 38, bought 149, fp agrees on 116 picks, 2nd buys (fp & not vetoed) 94; fp cut 0.033691, no fp score 0
+   fp_pick == (fp_score >= fp_cut) on 187/187
+   vs research/backtest rule: F1 picks code 187 / research 187 / both 187; fp score |diff| max 1.60e-16 (cut code 0.033691 research 0.033691); fp agree same 187/187; factory veto same 184/187; 2nd buy same 184/187
+   2nd-buy coins: code 94, research 95, both 93, code only 1, research only 2
+     Be1PhoSeBzJg… code only: factory P code 0.2475450416650605 vs research 0.301
+     BxPwK2MCQqid… research only: factory P code 0.30726657682164116 vs research 0.267
+     C1h49Wf19UeC… research only: factory P code 0.3030449061441106 vs research 0.278
+   vs live decisions.jsonl: live F1 picks 189 (logged), both 186; fp score |diff| max 9.22e-02, live cut 0.033691; fp agree same 186/186; live fac_p logged on 0, veto same 0/0; 2nd buy same 186/186
+   vs paper bot fp picks (trades + paused): fp agree same 186/186
+   F1 pick sets differ: live only 3, code replay only 1 (live outages / restarts / model reloads)
+== 2026-11-29 (code: target-stack f1-replay) F1 picks 345, factory vetoes 70, bought 275, fp agrees on 290 picks, 2nd buys (fp & not vetoed) 234; fp cut 0.017889, no fp score 0
+   fp_pick == (fp_score >= fp_cut) on 345/345
+   vs research/backtest rule: F1 picks code 345 / research 345 / both 345; fp score |diff| max 4.86e-17 (cut code 0.017889 research 0.017889); fp agree same 345/345; factory veto same 328/345; 2nd buy same 332/345
+   2nd-buy coins: code 234, research 235, both 228, code only 6, research only 7
+     13ufMwL24eZY… code only: factory P code 0.28838104958130545 vs research 0.354
+     2a8cJGbBWTiQ… research only: factory P code 0.3008187174074424 vs research 0.263
+     3D6mUSyz4e9s… code only: factory P code 0.2976496087565108 vs research 0.339
+     3YZqT8XUribu… research only: factory P code 0.30850357936376294 vs research 0.234
+     4c72CUJskc2W… research only: factory P code 0.3002670654738471 vs research 0.288
+     7XdNgHZnEpfg… research only: factory P code 0.31529215608773703 vs research 0.259
+     9XNdLwsAUuQN… code only: factory P code 0.2791400432871303 vs research 0.318
+     AfxCr9zYVgtk… research only: factory P code 0.3050580270635097 vs research 0.264
+     BuFtLDvTsyGR… research only: factory P code 0.301443157867705 vs research 0.280
+     DJb94femcmJh… research only: factory P code 0.30209006892932955 vs research 0.291
+     SVmMoGZdbLkr… code only: factory P code 0.28556476215071747 vs research 0.304
+     em3itZEFu64H… code only: factory P code 0.24310283163250584 vs research 0.306
+   vs live decisions.jsonl: live F1 picks 339 (logged), both 339; fp score |diff| max 4.72e-02, live cut 0.017889; fp agree same 338/339; live fac_p logged on 0, veto same 0/0; 2nd buy same 338/339
+   vs paper bot fp picks (trades + paused): fp agree same 338/339
+   F1 pick sets differ: live only 0, code replay only 6 (live outages / restarts / model reloads)
+== 2026-11-30 (code: target-stack f1-replay) F1 picks 297, factory vetoes 52, bought 245, fp agrees on 243 picks, 2nd buys (fp & not vetoed) 208; fp cut 0.029203, no fp score 0
+   fp_pick == (fp_score >= fp_cut) on 297/297
+   vs live decisions.jsonl: live F1 picks 302 (logged), both 297; fp score |diff| max 6.38e-02, live cut 0.029203; fp agree same 296/297; live fac_p logged on 0, veto same 0/0; 2nd buy same 297/297
+   vs paper bot fp picks (trades + paused): fp agree same 296/297
+   F1 pick sets differ: live only 5, code replay only 0 (live outages / restarts / model reloads)
+== 2026-12-01 (code: target-stack f1-replay) F1 picks 177, factory vetoes 51, bought 126, fp agrees on 134 picks, 2nd buys (fp & not vetoed) 98; fp cut 0.029025, no fp score 0
+   fp_pick == (fp_score >= fp_cut) on 177/177
+   vs live decisions.jsonl: live F1 picks 176 (logged), both 176; fp score |diff| max 1.79e-02, live cut 0.029025; fp agree same 175/176; live fac_p logged on 93, veto same 77/93; 2nd buy same 164/176
+   vs paper bot fp picks (trades + paused): fp agree same 175/176
+   F1 pick sets differ: live only 0, code replay only 1 (live outages / restarts / model reloads)

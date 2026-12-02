@@ -1,0 +1,23 @@
+STACK FP BUILD - STAGE 3 (parity). Live bot untouched.
+
+Replayed 28 Nov - 1 Dec with the new code (target-stack f1-replay) using each night's own models (paper fp retrained
+exactly as that night - cutoffs equal the nightly log to 6 decimals; F1 + factory model of that day; 1 Dec factory =
+today's model, an estimate).
+
+Which coins get a 2nd buy (F1 pick, not vetoed, fp agrees):
+  day     F1 picks  vetoed  fp agrees  2nd buys
+  28 Nov     187       38       116        94
+  29 Nov     345       70       290       234
+  30 Nov     297       52       243       208
+  1 Dec      177       51       134        98
+
+vs the backtest's own numbers (research/stackfp, 28-29 Nov): F1 picks 532/532 same, fp score equal (diff < 2e-16),
+fp agreement 532/532 same. 2nd-buy coin lists: 28 Nov 93 both / 1+2 differ, 29 Nov 228 both / 6+7 differ - every one
+of those 16 is a factory-veto P right at the 0.3 line (0.24-0.35) where the backtest's rebuilt detector and the
+production detector differ slightly (known 98% agreement), not the new code.
+
+vs the live bot's own log (all 4 days): fp score identical on every F1 pick decided after ~00:45 UTC; the 21 that differ
+were all decided 00:00-00:45 UTC, when live still has the previous night's paper models loaded (the nightly export
+lands ~00:42) - same for F1's own score, an existing live-vs-backtest gap, not new. Code off = unchanged: the old and
+new binaries' replays of 29 Nov are identical on all 14,928 decisions except the 2 new fields.
+Next: dry smoke run (stage 4).

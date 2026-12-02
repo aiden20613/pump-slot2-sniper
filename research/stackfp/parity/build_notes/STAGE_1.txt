@@ -1,0 +1,18 @@
+STACK FP BUILD - STAGE 1 (code read + plan). Live bot untouched.
+
+What gets built (OFF by default, new .env keys STACK_FP=0, STACK_FP_SIZE_SOL=0.0425):
+- When F1 buys a coin (after the factory veto) AND fp also picks it (fp score >= fp's own yesterday-q98 cut, the same
+  numbers live already logs as fp_score / fp_cut_q98 on every F1 pick), the bot sends a 2nd buy of 0.0425 SOL on the
+  same coin right after the 1st. Missing fp score/cut = no 2nd buy. The 2nd buy needs its own free slot (max 5 open).
+- Each buy is its own position (own tokens, own sale, own P&L line in trades.jsonl tagged leg 1 / leg 2).
+
+Two things the code forces (will report, not a rule change):
+1) Both buys share ONE token account. Today every sale also closes that account; with 2 buys that would make the
+   1st sale fail. So: a sale only closes the account when no other buy of that coin is still open; when both sell
+   at once, one tiny extra "close account" transaction gets the ~0.002 SOL rent back afterwards.
+2) The backtest sold the 2nd buy at the SAME moment as the 1st (same exit time). So the 2nd buy's +30/-20 is measured
+   from the 1st buy's entry price (they trigger together), and both sales go out together. 120 s is the same anyway.
+
+Also: restart recovery, the "recount tokens" retry and the Jupiter (migrated coin) sale split the wallet's tokens per
+buy, so selling buy 1 never sells buy 2's tokens. FOREIGN check unchanged (each buy's own signatures are known).
+Next: code + tests (stage 2), parity replay 28 Nov-1 Dec (stage 3), 20+ min dry smoke run (stage 4).

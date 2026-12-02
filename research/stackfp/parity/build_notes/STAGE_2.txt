@@ -1,0 +1,13 @@
+STACK FP BUILD - STAGE 2 (code builds + tests pass). Nothing deployed; live bot untouched.
+
+- Built into /root/aiden-bot/target-stack (separate dir; target-live untouched).
+- New .env keys: STACK_FP=0 (default), STACK_FP_SIZE_SOL=0.0425.
+- Fingerprint with the keys OFF (or absent) = 3df45b16e614ecd7 = the running one (nothing changes until Aiden says so).
+  With STACK_FP=1 (all other settings as now) = 994dfb57611f69b5 (needs start + phrase).
+- cargo test: 41/41 pass, 9 new: the fp-agree rule (>= cut, missing score = no 2nd buy), fingerprint off/on, .env keys,
+  max-5-open counting the 2nd buy, two buys of one coin each selling only their own tokens (+ the last one closing the
+  shared account), single-buy sales unchanged, 2nd buy exits together with the 1st, restart and recount splitting the
+  wallet's tokens per buy.
+- livectl status gets a 'stack fp:' line; trades.jsonl legs tagged "stack": {"leg": 1 or 2}; every F1 pick logs
+  stack_fp {fp_pick, what the 2nd buy did} next to fp_score / fp_cut_q98.
+Next: parity replay 28 Nov - 1 Dec (stage 3), then a 20+ min dry smoke run (stage 4).

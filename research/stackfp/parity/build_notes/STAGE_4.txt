@@ -1,0 +1,9 @@
+STACK FP BUILD - STAGE 4 (dry smoke run done). Nothing deployed; live bot untouched.
+
+20 min dry run beside the live bot (03:19-03:39 UTC, STACK_FP=1, fingerprint 994dfb57611f69b5, throwaway key, own
+scratch data dir, public RPC, no sending; key deleted after):
+- 2 F1 buys (Moo Deng, TROLL), fp agreed on both -> 2 dry 2nd buys of 0.0425 SOL, right behind the 1st.
+- Both legs of each coin sold together (time limit), each sold only its own tokens; the last leg sent the extra
+  "close account" transaction (rent back). Legs tagged leg 1 / leg 2 in trades.jsonl.
+- 26 simulations, all pass; 0 layout errors, 0 alerts, 0 errors; memory 325-329 MB.
+Quiet hour, so only 2 coins - the full cycle (2nd buy, sale, account close) worked both times.

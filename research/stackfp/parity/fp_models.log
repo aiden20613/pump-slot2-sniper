@@ -1,0 +1,4 @@
+2026-11-27: fp trained on 895570 rows, cutoff q98 0.033691 q99 0.054565 (20 s)
+2026-11-28: fp trained on 910910 rows, cutoff q98 0.017889 q99 0.039928 (20 s)
+2026-11-29: fp trained on 924792 rows, cutoff q98 0.029203 q99 0.058942 (20 s)
+2026-11-30: fp trained on 939114 rows, cutoff q98 0.029025 q99 0.057608 (21 s)
