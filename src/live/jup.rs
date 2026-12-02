@@ -40,6 +40,8 @@ pub struct JupJob {
     /// the position's tokens: live jobs sell what the wallet really holds (read first)
     pub tokens: u64,
     pub dry: bool,
+    /// the fp stack: another leg of the coin shares the token account: never sell more than `tokens` on a retry
+    pub own_only: bool,
     pub slippage_bps: u64,
     pub any_price: bool,
     pub give_up_s: f64,
@@ -446,6 +448,7 @@ impl Jup {
                         }
                         return FromJup::NoTokens { pid: job.pid.clone(), sent };
                     }
+                    Ok(n) if job.own_only && job.tokens > 0 => n.min(job.tokens),
                     Ok(n) => n,
                     Err(e) => {
                         last_err = format!("token balance: {e}");

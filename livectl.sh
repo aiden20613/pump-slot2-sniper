@@ -91,6 +91,11 @@ if st["model"] == "f1" and fm is not None:
     print(f"factory model: {'ON' if fm.get('on') else 'OFF (P logged only)'}, threshold {fm.get('threshold')}, "
           + (f"model day {fm.get('model_day')} (trading day {fm.get('trading_day')}), vetoed {fm.get('vetoed', 0)}" if fm.get('loaded')
              else 'NOT LOADED' + (' (FAC_MODEL=1: no buys)' if fm.get('on') else '')))
+sf = s.get("stack_fp")
+if st["model"] == "f1" and sf is not None:
+    print(f"stack fp: {'ON' if sf.get('on') else 'OFF (logged only)'}, 2nd buy {sf.get('size_sol')} SOL when fp also picks an F1 buy; since start: "
+          f"{sf.get('second_buys', 0)} 2nd buys of {sf.get('f1_buys', 0)} F1 buys (fp agreed {sf.get('fp_agreed', 0)}, skipped by the risk gate "
+          f"{sf.get('skipped', 0)}, fp missing {sf.get('fp_missing', 0)}), open 2nd buys {sf.get('open_legs2', 0)}")
 print(f"session: {'ON since ' + time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(s['session']['started'])) if s.get('session') else 'none (' + s.get('session_error', '') + ')'}")
 print(f"buys paused: {s.get('paused') or 'no'}   KILL: {'YES' if s.get('kill') else 'no'}   breaker: session loss live {s['session_net_live']:+.4f} / max -{st['max_session_loss_sol']} SOL"
       + (f"   dry breaker: {s['dry_paused']}" if s.get("dry_paused") else ""))
@@ -114,6 +119,7 @@ print(f"open positions: {len(op)}")
 for p in op:
     tag = "PROBE" if p.get("probe") else ("dry" if p.get("dry") else "LIVE")
     mv = p.get("move"); pnl = p.get("pnl_if_sold_now_sol")
+    if p.get("leg"): tag += f" leg {p['leg']}"
     print(f"  [{tag}] {p['mint']} {(p.get('name') or '')[:20]:20} {p['state']:8} entry {p.get('entry_price') or 0:.3e} now {p.get('now_price') or 0:.3e} "
           f"move {'' if mv is None else f'{mv*100:+.1f}%':>7} P&L-now {'' if pnl is None else f'{pnl:+.4f}':>8} age {p.get('age_s', 0)} s"
           + (f" selling ({p['sale_reason']}, {p['sell_attempts']} tries)" if p.get("sale_reason") else "")

@@ -103,6 +103,36 @@ pub struct Sale {
     pub hypothetical: bool,
 }
 
+/// The fp stack (STACK_FP, research/stackfp R2aF): which buy of a coin a position is. Only on positions of F1 buys made
+/// while STACK_FP=1 (absent otherwise: records unchanged).
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct StackLeg {
+    /// 1: F1's buy, 2: the fp stack's 2nd buy of the same coin
+    pub leg: u8,
+    /// a 2nd buy was made on this coin (both legs carry it)
+    pub stack: bool,
+    /// the other leg's position id
+    pub pair: Option<String>,
+    /// the engine's fp score and fp cutoff (q98 of yesterday) at the decision
+    pub fp_score: Option<f64>,
+    pub fp_cut: Option<f64>,
+    /// leg 1 without a 2nd buy: why not
+    pub why_not: Option<String>,
+    /// leg 2: the entry price its +TP / -SL are measured from = leg 1's entry once filled (the backtest sold both legs at
+    /// the same moment); None = its own entry
+    pub exit_entry: Option<f64>,
+}
+
+/// What a buy needs to know of the 1st leg to stack a 2nd one right behind it.
+#[derive(Clone, Debug)]
+struct Leg1 {
+    id: String,
+    spend: u64,
+    tokens: u64,
+    curve: Curve,
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Position {
@@ -161,6 +191,9 @@ pub struct Position {
     pub sell_request: Option<String>,
     /// a manual sale (livectl.sh sell --any-price): min_sol_output 0
     pub any_price: bool,
+    /// STACK_FP: leg 1 / leg 2 of a coin (absent when the fp stack is off)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stack: Option<StackLeg>,
     #[serde(skip)]
     pub sending: bool,
 }
@@ -305,6 +338,12 @@ pub struct Trader {
     /// LIVE_MODEL=f1: the factory detector's index (always, for fac_p logging) and model (fac.txt/json/state, hot-reloaded)
     pub facidx: Option<crate::facmodel::FacIdx>,
     pub facm: Option<crate::facmodel::FacModel>,
+    /// STACK_FP counters since start: F1 buys seen, fp agreed, 2nd buys made, 2nd buys skipped by the risk gate,
+    /// fp score/cut missing
+    stack_n: [u64; 5],
+    /// mints whose sale left the shared token account open (another leg still held): closed by a small transaction
+    /// once the coin's last leg closes (the account's rent comes back)
+    ata_open: rustc_hash::FxHashSet<String>,
 }
 
 fn pct(v: &[f32], q: f64) -> Option<f64> {
@@ -391,6 +430,8 @@ impl Trader {
             facidx: None,
             facm: None,
             f1_missing_logged: false,
+            stack_n: [0; 5],
+            ata_open: Default::default(),
         }
     }
 
@@ -677,7 +718,13 @@ impl Trader {
             let Some(p) = self.positions.iter().find(|p| p.id == id) else { continue };
             let Some(m) = crate::events::from_b58(&p.mint) else { continue };
             let Some(c) = self.coins.get(&m) else { continue };
-            let curve = c.slot2;
+            let mut curve = c.slot2;
+            // the fp stack's 2nd buy fills behind its 1st (the 1st's hypothetical fill moved the curve)
+            if let Some(pair) = p.stack.as_ref().filter(|x| x.leg == 2).and_then(|x| x.pair.as_ref()) {
+                if let Some(f) = self.positions.iter().find(|q| &q.id == pair).and_then(|q| q.fill.as_ref()) {
+                    curve = pump::after_buy(&curve, (f.cost_sol * 1e9).round() as u64, f.tokens);
+                }
+            }
             let spend = (p.size_sol * 1e9).round() as u64;
             let Some(q) = pump::buy_quote(&curve, spend, 0) else { continue };
             let fees = self.settings.tx_lamports(self.settings.buy_tip_lamports);
@@ -691,6 +738,7 @@ impl Trader {
             let label = p.name.clone().unwrap_or_default();
             let probe = p.probe;
             self.log(format!("DRY {}FILL {label}: {} tokens at {:.3e} (end of slot 2, as the backtest)", if probe { "PROBE " } else { "" }, q.tokens_out, curve.price()));
+            self.link_exit(&id);
             self.persist(out);
             self.check_exits(&self.positions.iter().find(|p| p.id == id).map(|p| p.mint.clone()).unwrap_or_default(), out);
         }
@@ -698,7 +746,9 @@ impl Trader {
 
     // ---- decisions and buys -------------------------------------------------------------------------------------
 
-    fn why_not(&mut self, mint: &Key, mint_s: &str, c_slot: u64, live: bool) -> Option<String> {
+    /// The risk gate. `leg2`: the fp stack's 2nd buy of a coin whose 1st buy was just made (not 'already held'; the
+    /// balance check reserves the 2nd buy's size).
+    fn why_not(&mut self, mint: &Key, mint_s: &str, c_slot: u64, live: bool, leg2: bool) -> Option<String> {
         if let Some(r) = &self.paused {
             return Some(format!("buys paused: {r}"));
         }
@@ -722,7 +772,7 @@ impl Trader {
                 }
             }
         }
-        if self.holding(mint_s) {
+        if !leg2 && self.holding(mint_s) {
             return Some("already held".into());
         }
         let open = self.positions.iter().filter(|p| p.open() && !p.probe).count() as u32;
@@ -744,7 +794,7 @@ impl Trader {
         }
         if live {
             let s = &self.settings;
-            let spend = (s.max_size() * 1e9).round() as u64;
+            let spend = ((if leg2 { s.stack_fp_size_sol } else { s.max_size() }) * 1e9).round() as u64;
             let need = spend + ATA_RENT + 2 * s.tx_lamports(s.buy_tip_lamports.max(s.sell_tip_lamports)) + (s.min_balance_after_sol * 1e9).round() as u64;
             let pend = self.pending_spend();
             if self.balance.is_none_or(|b| b.saturating_sub(pend) < need) {
@@ -818,9 +868,10 @@ impl Trader {
         let live = self.armed(out).is_ok();
         let mut action = "none".to_string();
         let mut why = None;
+        let mut stack_note: Option<String> = None;
         if want {
             self.stats.wanted += 1;
-            let mut wn = self.why_not(&d.mint, &mint_s, d.c_slot, live);
+            let mut wn = self.why_not(&d.mint, &mint_s, d.c_slot, live, false);
             if wn.is_none() && self.settings.rug_model {
                 wn = match rug_p {
                     Some(p) => crate::rugmodel::veto(p, self.settings.rug_model_threshold),
@@ -842,8 +893,14 @@ impl Trader {
                     action = "skipped".into();
                 }
                 None => {
-                    self.buy(d, &mint_s, score, cut, read_at, t_in, !live, false, out);
+                    let l1 = self.buy(d, &mint_s, score, cut, read_at, t_in, !live, false, None, out);
                     action = if live { "buy sent".into() } else { "dry buy".into() };
+                    if self.is_f1() && self.settings.stack_fp {
+                        stack_note = Some(match l1 {
+                            Some(l1) => self.stack_leg2(d, &mint_s, &l1, score, cut, read_at, t_in, live, out),
+                            None => "no 1st buy (its curve sells no tokens)".into(),
+                        });
+                    }
                 }
             }
         } else if raw && paused {
@@ -852,9 +909,9 @@ impl Trader {
         let every = self.opts.probe_every_n > 0 && self.stats.decisions % self.opts.probe_every_n == 0;
         if !want && !live && self.opts.probes && (q98 || raw || every) {
             let probes = self.positions.iter().filter(|p| p.open() && p.probe).count() as u32;
-            if probes < self.opts.max_probe_positions && self.why_not(&d.mint, &mint_s, d.c_slot, false).is_none() {
+            if probes < self.opts.max_probe_positions && self.why_not(&d.mint, &mint_s, d.c_slot, false, false).is_none() {
                 self.stats.probes += 1;
-                self.buy(d, &mint_s, score, cut, read_at, t_in, true, true, out);
+                self.buy(d, &mint_s, score, cut, read_at, t_in, true, true, None, out);
                 action = "probe".into();
             }
         }
@@ -876,23 +933,88 @@ impl Trader {
                 v["rug_model_day"] = json!(self.rugm.as_ref().map(|m| m.model_day.clone()));
                 v["fac_p"] = json!(fac_p);
                 v["fac_model_day"] = json!(self.facm.as_ref().map(|m| m.model_day.clone()));
+                if raw {
+                    // the fp stack on every F1 pick: fp agrees? and what the 2nd buy did (shadow when STACK_FP=0)
+                    let pick = crate::cfg::Settings::stack_fp_pick(d.scores[mi], d.cut[mi]);
+                    let leg2 = match (&stack_note, self.settings.stack_fp) {
+                        (Some(n), _) => n.clone(),
+                        (None, false) => format!("off ({})", if pick.is_ok() { "would 2nd buy if F1 buys it" } else { "no 2nd buy" }),
+                        (None, true) => "no 1st buy".into(),
+                    };
+                    v["stack_fp"] = json!({"on": self.settings.stack_fp, "fp_pick": pick.is_ok(), "leg2": leg2});
+                }
             }
             let _ = out.writer.send(ToWriter::Decision(v));
         }
     }
 
+    /// STACK_FP: F1 just bought this coin (leg 1, after every veto). If fp also picks it and the risk gate allows one more
+    /// position, the 2nd buy (flat STACK_FP_SIZE_SOL) goes out right behind it. Returns what happened (decision log).
     #[allow(clippy::too_many_arguments)]
-    fn buy(&mut self, d: &DecisionRec, mint_s: &str, score: f64, cut: f64, read_at: Instant, t_in: Instant, dry: bool, probe: bool, out: &Out) {
+    fn stack_leg2(&mut self, d: &DecisionRec, mint_s: &str, l1: &Leg1, score: f64, cut: f64, read_at: Instant, t_in: Instant, live: bool,
+                  out: &Out) -> String {
+        let mi = self.settings.model_index().unwrap();
+        let (fs, fc) = (d.scores[mi], d.cut[mi]);
+        self.stack_n[0] += 1;
+        let mut leg1 = StackLeg { leg: 1, fp_score: fs.is_finite().then_some(fs), fp_cut: fc.is_finite().then_some(fc), ..Default::default() };
+        let note = match crate::cfg::Settings::stack_fp_pick(fs, fc) {
+            Err(w) => {
+                if !fs.is_finite() || !fc.is_finite() {
+                    self.stack_n[4] += 1;
+                }
+                leg1.why_not = Some(w.clone());
+                format!("no: {w}")
+            }
+            Ok(()) => {
+                self.stack_n[1] += 1;
+                match self.why_not(&d.mint, mint_s, d.c_slot, live, true) {
+                    Some(w) => {
+                        self.stack_n[3] += 1;
+                        *self.stats.skipped.entry(format!("stack 2nd buy: {}", w.split(':').next().unwrap_or(""))).or_default() += 1;
+                        let name = self.coins.get(&d.mint).map(|c| c.name.clone()).unwrap_or_default();
+                        self.log(format!("SKIP 2nd buy (fp stack) {name} ({}…): {w}", &mint_s[..8]));
+                        leg1.why_not = Some(w.clone());
+                        format!("skipped: {w}")
+                    }
+                    None => match self.buy(d, mint_s, score, cut, read_at, t_in, !live, false, Some(l1), out) {
+                        Some(l2) => {
+                            self.stack_n[2] += 1;
+                            leg1.stack = true;
+                            leg1.pair = Some(l2.id);
+                            if live { "2nd buy sent".into() } else { "dry 2nd buy".into() }
+                        }
+                        None => {
+                            leg1.why_not = Some("its curve sells no tokens for the 2nd buy".into());
+                            "no: its curve sells no tokens for the 2nd buy".into()
+                        }
+                    },
+                }
+            }
+        };
+        if let Some(p) = self.pos(&l1.id) {
+            p.stack = Some(leg1);
+        }
+        self.persist(out);
+        note
+    }
+
+    /// A buy (F1's / the model's, a probe, or with `leg2` the fp stack's 2nd buy right behind `leg2`'s 1st). None: no
+    /// tokens for the spend (nothing sent).
+    #[allow(clippy::too_many_arguments)]
+    fn buy(&mut self, d: &DecisionRec, mint_s: &str, score: f64, cut: f64, read_at: Instant, t_in: Instant, dry: bool, probe: bool,
+           leg2: Option<&Leg1>, out: &Out) -> Option<Leg1> {
         let s = self.settings.clone();
         let (blockhash, last_valid) = self.chain.unwrap();
         let c = &self.coins[&d.mint];
         let (curve, creator_now, program, c_slot, t0) = (c.curve, c.creator_now, c.token_program.unwrap(), c.c_slot, c.t0);
         let (name, symbol, creator) = (c.name.clone(), c.symbol.clone(), c.creator);
-        let size = s.size_for(score, cut);
+        // the 2nd buy lands behind the 1st: quote it on the curve after the 1st buy's quoted tokens
+        let curve = match leg2 { Some(l1) => pump::after_buy(&l1.curve, l1.spend, l1.tokens), None => curve };
+        let size = if leg2.is_some() { s.stack_fp_size_sol } else { s.size_for(score, cut) };
         let spend = (size * 1e9).round() as u64;
         let Some(q) = pump::buy_quote(&curve, spend, s.buy_slippage_bps) else {
             self.log(format!("skip {}: its curve sells no tokens for {spend} lamports", &mint_s[..8]));
-            return;
+            return None;
         };
         let a = Addresses::new(&d.mint, &program, &self.wallet, Some(&self.volume));
         let fee = self.pick(&P.fee_recipients);
@@ -960,7 +1082,13 @@ impl Trader {
         if !dry {
             self.pending.push_back((Instant::now(), spend + ATA_RENT + 2 * s.tx_lamports(s.buy_tip_lamports), id.clone()));
         }
+        let mi = s.model_index().unwrap();
+        let stack = leg2.map(|l1| StackLeg {
+            leg: 2, stack: true, pair: Some(l1.id.clone()), fp_score: Some(d.scores[mi]).filter(|x| x.is_finite()),
+            fp_cut: Some(d.cut[mi]).filter(|x| x.is_finite()), ..Default::default()
+        });
         self.positions.push(Position {
+            stack,
             id: id.clone(), mint: mint_s.to_string(), name: Some(name.clone()), symbol: Some(symbol), model: s.model.clone(),
             rule: s.rule.clone(), score, cutoff: cut, model_day: if s.model == "f1" { self.f1.as_ref().map_or(String::new(), |m| m.model_day.clone()) } else { d.model_day.clone() }, t0, c_slot, decided_slot: d.trig_slot,
             creator: Some(b58(&creator)), token_program: Some(b58(&program)), size_sol: size, state: "buying".into(), dry, probe,
@@ -972,10 +1100,17 @@ impl Trader {
             ..Default::default()
         });
         self.persist(out);
-        self.log(format!("{} {name} ({}…) score {score:.4} {} {cut:.4}: {} SOL, min {} tokens{}, signed {build_us} µs after the decision's line",
-                         if probe { "DRY PROBE BUY" } else if dry { "DRY BUY" } else { "BUY SENT" }, &mint_s[..8],
-                         if score >= cut { ">=" } else { "< (probe) cut" }, size, q.min_tokens_out,
-                         if sigs.len() > 1 { " (+ hedge)" } else { "" }));
+        if leg2.is_some() {
+            self.log(format!("{} {name} ({}…) fp score {:.4} >= fp cut {:.4}: {} SOL, min {} tokens{}, signed {build_us} µs after the decision's line",
+                             if dry { "DRY 2ND BUY (fp stack)" } else { "2ND BUY SENT (fp stack)" }, &mint_s[..8], d.scores[mi], d.cut[mi], size,
+                             q.min_tokens_out, if sigs.len() > 1 { " (+ hedge)" } else { "" }));
+        } else {
+            self.log(format!("{} {name} ({}…) score {score:.4} {} {cut:.4}: {} SOL, min {} tokens{}, signed {build_us} µs after the decision's line",
+                             if probe { "DRY PROBE BUY" } else if dry { "DRY BUY" } else { "BUY SENT" }, &mint_s[..8],
+                             if score >= cut { ">=" } else { "< (probe) cut" }, size, q.min_tokens_out,
+                             if sigs.len() > 1 { " (+ hedge)" } else { "" }));
+        }
+        Some(Leg1 { id, spend, tokens: q.tokens_out, curve })
     }
 
     fn check_layout(&mut self, ix: &Ix, a: &Addresses, creator: &Pubkey, buy: bool, what: &str) {
@@ -1067,6 +1202,7 @@ impl Trader {
             let name = p.name.clone().unwrap_or_default();
             self.pending.retain(|x| x.2 != pid);
             let _ = sent;
+            self.link_exit(&pid);
             self.persist(out);
             self.log(format!("BOUGHT {name}: {:.4} SOL, {} tokens, slot +{} after launch{}", cost as f64 / 1e9, t.tokens,
                              t.slot as i64 - c_slot as i64, if hedge { " (the hedge: its creator had switched)" } else { "" }));
@@ -1091,6 +1227,64 @@ impl Trader {
         self.close(&pid, "closed", None, out);
     }
 
+    /// The fp stack: once a leg fills, leg 2's exits are measured from leg 1's entry (if leg 1 filled).
+    fn link_exit(&mut self, id: &str) {
+        let Some(p) = self.positions.iter().find(|p| p.id == id) else { return };
+        let Some(st) = p.stack.clone() else { return };
+        let Some(pair) = st.pair.clone() else { return };
+        if st.leg == 1 {
+            let e = p.entry_price;
+            if let Some(x) = self.pos(&pair).and_then(|q| q.stack.as_mut()) {
+                x.exit_entry = e;
+            }
+        } else if st.leg == 2 {
+            let e = self.positions.iter().find(|q| q.id == pair).and_then(|q| q.entry_price);
+            if e.is_some() {
+                if let Some(x) = self.pos(id).and_then(|q| q.stack.as_mut()) {
+                    x.exit_entry = e;
+                }
+            }
+        }
+    }
+
+    /// Other open positions (legs) of the same coin: they share the wallet's one token account.
+    fn siblings_open(&self, id: &str, mint: &str) -> bool {
+        self.positions.iter().any(|q| q.mint == mint && q.id != id && q.open())
+    }
+
+    /// A recounted token balance of the coin of position `id`: its share (minus the tokens of the coin's other open
+    /// legs). Without other legs: the balance itself.
+    fn own_share(&self, id: &str, balance: u64) -> u64 {
+        let Some(p) = self.positions.iter().find(|p| p.id == id) else { return balance };
+        let others: u64 = self.positions.iter().filter(|q| q.mint == p.mint && q.id != id && q.open()).map(|q| q.tokens.unwrap_or(0)).sum();
+        balance.saturating_sub(others)
+    }
+
+    /// The fp stack: the coin's last leg closed while an earlier leg's sale left the shared token account open (it
+    /// could not close it: the other leg's tokens were in it). One small transaction closes it (its rent comes back);
+    /// its signature joins this position's (so its chain P&L counts it). Some((sig, fee)).
+    fn close_ata(&mut self, p: &Position, out: &Out) -> Option<(String, u64)> {
+        let (blockhash, _) = self.chain?;
+        let m = crate::events::from_b58(&p.mint)?;
+        let program = p.token_program.as_deref().and_then(crate::events::from_b58).unwrap_or(P.token);
+        let mut a = Addresses::new(&m, &program, &self.wallet, Some(&self.volume));
+        if let Some(acc) = p.account.as_deref().and_then(crate::events::from_b58) {
+            a.user_ata = acc;
+        }
+        let s = self.settings.clone();
+        let tip_acc = self.pick(&P.sender_tips);
+        const CLOSE_CU: u32 = 20_000;
+        let ixs = vec![pump::compute_limit(CLOSE_CU), pump::compute_price(s.cu_price_micro_lamports), pump::close_account(&a),
+                       pump::transfer(&a.user, &tip_acc, s.sell_tip_lamports)];
+        let t = sign(&self.key, &self.wallet, &ixs, &blockhash);
+        let fee = 5_000 + (CLOSE_CU as u64 * s.cu_price_micro_lamports).div_ceil(1_000_000) + s.sell_tip_lamports;
+        let name = p.name.clone().unwrap_or_default();
+        self.dispatch(&p.id, "close", "own-close", t.signature.clone(), t.bytes, p.dry, p.probe, &p.mint, &name, out);
+        self.log(format!("{}CLOSE ACCOUNT {name}: every leg of the coin is done, closing its token account (rent back; {}…)",
+                         if p.dry { "DRY " } else { "" }, &t.signature[..8]));
+        Some((t.signature, fee))
+    }
+
     // ---- exits and sales ----------------------------------------------------------------------------------------
 
     fn exit_due(&self, p: &Position) -> Option<(String, f64)> {
@@ -1101,6 +1295,8 @@ impl Trader {
             return Some((r.clone(), f64::NAN));
         }
         let entry = p.entry_price?;
+        // the fp stack's 2nd buy: measured from the 1st buy's entry (both legs sell at the same moment, as backtested)
+        let entry = p.stack.as_ref().and_then(|x| x.exit_entry).unwrap_or(entry);
         let m = crate::events::from_b58(&p.mint)?;
         let s = &self.settings;
         let mut x = f64::NAN;
@@ -1185,6 +1381,8 @@ impl Trader {
         let stop = p.sale.as_ref().and_then(|x| x.reason.as_deref()) == Some("stop loss");
         let slip = if p.sell_attempts > 0 { s.retry_sell_slippage_bps } else { s.sell_slippage_bps };
         let tokens = p.tokens.unwrap_or(0);
+        // the fp stack: another leg of the coin still holds tokens in the same account: sell ours, keep the account
+        let keep_account = self.siblings_open(id, &p.mint);
         let q = pump::sell_quote(&curve, tokens, slip);
         let min_sol = if (stop && s.stop_loss_any_price) || p.any_price { 0 } else { q.min_sol_output };
         let program = p.token_program.as_deref().and_then(crate::events::from_b58).unwrap_or(P.token);
@@ -1199,7 +1397,10 @@ impl Trader {
         let tip_acc = self.pick(&P.sender_tips);
         let vault = pump::creator_vault(&creator);
         let Some((blockhash, last_valid)) = self.chain else { return };
-        let ixs = sale_ixs(&s, &a, &vault, &fee, &buyback, tokens, min_sol, &tip_acc);
+        let ixs = sale_ixs(&s, &a, &vault, &fee, &buyback, tokens, min_sol, &tip_acc, !keep_account);
+        if keep_account {
+            self.ata_open.insert(mint_s.clone());
+        }
         let t = sign(&self.key, &self.wallet, &ixs, &blockhash);
         let sig = t.signature.clone();
         self.stats.sales_built += 1;
@@ -1219,7 +1420,7 @@ impl Trader {
             if let Some((u, n)) = holder {
                 let ha = Addresses::new(&m, &program, &u, None);
                 let hq = pump::sell_quote(&curve, n, slip);
-                let hx = sale_ixs(&s, &ha, &vault, &fee, &buyback, n, if stop { 0 } else { hq.min_sol_output }, &tip_acc);
+                let hx = sale_ixs(&s, &ha, &vault, &fee, &buyback, n, if stop { 0 } else { hq.min_sol_output }, &tip_acc, true);
                 let bytes = sol::unsigned(&sol::message(&u, &hx, &blockhash));
                 self.simulate(&format!("{id}:shadow-sell"), bytes, id, &mint_s, &name, "shadow-sell", "sell", probe, &b58(&u), out);
             }
@@ -1270,7 +1471,9 @@ impl Trader {
             p.sale = Some(Sale { reason: Some("curve completed".into()), trigger_ms: Some(now() * 1000.0), hypothetical: dry, ..Default::default() });
         }
         let tokens = p.tokens.unwrap_or(0);
-        let job = JupJob { pid: id.to_string(), mint: p.mint.clone(), tokens, dry, slippage_bps: o.jup_slippage_bps, any_price: o.jup_any_price,
+        // the fp stack: never sell more than this leg's tokens (the other leg sells its own)
+        let own_only = p.stack.as_ref().is_some_and(|x| x.stack);
+        let job = JupJob { pid: id.to_string(), mint: p.mint.clone(), tokens, dry, own_only, slippage_bps: o.jup_slippage_bps, any_price: o.jup_any_price,
                            give_up_s: o.jup_give_up_s, priority_lamports: o.jup_priority_lamports, trigger: Instant::now() };
         let name = p.name.clone().unwrap_or_else(|| p.mint[..8].to_string());
         let _ = out.jup.send(job);
@@ -1455,6 +1658,16 @@ impl Trader {
         p.closed_at = Some(now());
         if why.is_some() {
             p.why = why.clone();
+        }
+        // the fp stack: the coin's last leg is done and an earlier sale kept the shared token account open: close it
+        if self.ata_open.contains(&p.mint) && !self.positions.iter().any(|q| q.mint == p.mint && q.open()) {
+            self.ata_open.remove(&p.mint);
+            if state != "stranded" && !p.probe {
+                if let Some((sig, fee)) = self.close_ata(&p, out) {
+                    p.sigs.push((sig, "close".into()));
+                    p.tx_costs += fee;
+                }
+            }
         }
         let cost = p.fill.as_ref().map_or(0.0, |f| f.cost_sol);
         let proceeds = p.sale.as_ref().and_then(|s| s.proceeds_sol).unwrap_or(0.0);
@@ -1698,6 +1911,8 @@ impl Trader {
                 }
             }
             FromRpc::TokenBalance(id, b) => {
+                // the fp stack: the account also holds the coin's other open legs' tokens: only this position's share
+                let b = b.map(|n| self.own_share(&id, n));
                 if let Some(p) = self.pos(&id) {
                     p.sending = false;
                     if let Some(n) = b {
@@ -1843,9 +2058,46 @@ impl Trader {
     fn on_holdings(&mut self, holdings: Vec<Holding>, out: &Out) {
         let mut held: FxHashMap<String, Holding> = holdings.into_iter().filter(|h| h.amount > 0).map(|h| (h.mint.clone(), h)).collect();
         let ids: Vec<String> = self.positions.iter().filter(|p| p.open() && !p.dry).map(|p| p.id.clone()).collect();
+        // the fp stack: two legs of one coin share its token account: each leg gets its own tokens (in order, the last
+        // leg the rest); a single position gets the whole account, as before
+        let mut shares: FxHashMap<String, u64> = FxHashMap::default();
+        {
+            let mut by_mint: Vec<(String, Vec<String>)> = Vec::new();
+            for id in &ids {
+                let m = self.positions.iter().find(|p| &p.id == id).unwrap().mint.clone();
+                match by_mint.iter_mut().find(|x| x.0 == m) {
+                    Some(x) => x.1.push(id.clone()),
+                    None => by_mint.push((m, vec![id.clone()])),
+                }
+            }
+            for (m, legs) in by_mint.iter().filter(|x| x.1.len() > 1) {
+                let Some(h) = held.get(m) else { continue };
+                let mut rem = h.amount;
+                for (k, id) in legs.iter().enumerate() {
+                    let own = self.positions.iter().find(|p| &p.id == id).and_then(|p| p.tokens).unwrap_or(rem);
+                    let take = if k + 1 == legs.len() { rem } else { own.min(rem) };
+                    rem -= take;
+                    shares.insert(id.clone(), take);
+                }
+            }
+        }
+        let mut taken: FxHashMap<String, Holding> = FxHashMap::default();
         for id in ids {
             let mint = self.pos(&id).unwrap().mint.clone();
-            match held.remove(&mint) {
+            let h = match held.remove(&mint) {
+                Some(h) => {
+                    taken.insert(mint.clone(), h.clone());
+                    Some(h)
+                }
+                None => taken.get(&mint).cloned(),
+            };
+            let h = h.map(|mut h| {
+                if let Some(n) = shares.get(&id) {
+                    h.amount = *n;
+                }
+                h
+            }).filter(|h| h.amount > 0);
+            match h {
                 None => {
                     let state = if self.pos(&id).unwrap().state == "buying" { "failed" } else { "closed" };
                     self.close(&id, state, Some("not in the wallet at the restart".into()), out);
@@ -2084,7 +2336,8 @@ impl Trader {
         json!({"id": p.id, "mint": p.mint, "name": p.name, "state": p.state, "dry": p.dry, "probe": p.probe, "tokens": p.tokens,
                "entry_price": p.entry_price, "now_price": now_price, "move": now_price.zip(p.entry_price).map(|(n, e)| n / e - 1.0),
                "cost_sol": cost, "pnl_if_sold_now_sol": pnl, "age_s": (self.clock - p.t0).max(0), "t0": p.t0,
-               "sell_attempts": p.sell_attempts, "last_error": p.last_error, "sale_reason": p.sale.as_ref().and_then(|s| s.reason.clone())})
+               "sell_attempts": p.sell_attempts, "last_error": p.last_error, "sale_reason": p.sale.as_ref().and_then(|s| s.reason.clone()),
+               "leg": p.stack.as_ref().filter(|x| x.stack).map(|x| x.leg)})
     }
 
     pub fn state(&self, out: &Out) -> Value {
@@ -2107,6 +2360,10 @@ impl Trader {
                    "recent": self.rug.recent(5).map(|r| json!({"name": r.name, "symbol": r.symbol, "mint": b58(&r.mint), "ret": r.ret,
                                                                 "ago_s": self.clock as f64 - (r.vis - 2.0)})).collect::<Vec<_>>()})
         };
+        let stack = json!({"on": self.settings.stack_fp, "size_sol": self.settings.stack_fp_size_sol, "f1_buys": self.stack_n[0],
+                           "fp_agreed": self.stack_n[1], "second_buys": self.stack_n[2], "skipped": self.stack_n[3],
+                           "fp_missing": self.stack_n[4], "accounts_to_close": self.ata_open.len(),
+                           "open_legs2": self.positions.iter().filter(|p| p.open() && p.stack.as_ref().is_some_and(|x| x.leg == 2)).count()});
         json!({
             "updated": now(), "mode": if armed.is_ok() { "LIVE" } else { "DRY RUN" }, "not_armed_because": armed.err(),
             "wallet": self.wallet_b58, "balance_sol": self.balance.map(|b| b as f64 / 1e9),
@@ -2146,6 +2403,7 @@ impl Trader {
                                 "sha256": self.facm.as_ref().map(|m| m.sha256.clone()),
                                 "index": self.facidx.as_ref().map(|x| x.sizes()),
                                 "vetoed": self.stats.skipped.get("factory model").copied().unwrap_or(0)}),
+            "stack_fp": stack,
             "stats": self.stats,
             "latency_us": {"decision_line_to_signed": {"p50": pct(&self.lat_build, 0.5), "p90": pct(&self.lat_build, 0.9), "p99": pct(&self.lat_build, 0.99), "max": pct(&self.lat_build, 1.0), "n": self.lat_build.len()},
                            "on_decision_to_signed": {"p50": pct(&self.lat_sign, 0.5), "p99": pct(&self.lat_sign, 0.99), "max": pct(&self.lat_sign, 1.0)}},
@@ -2195,14 +2453,20 @@ fn buy_ixs(s: &Settings, a: &Addresses, vault: &Pubkey, fee: &Pubkey, buyback: &
 }
 
 #[allow(clippy::too_many_arguments)]
-fn sale_ixs(s: &Settings, a: &Addresses, vault: &Pubkey, fee: &Pubkey, buyback: &Pubkey, tokens: u64, min_sol: u64, tip: &Pubkey) -> Vec<Ix> {
-    vec![
+/// A sale. `close`: also close the token account (always, unless another leg of the coin still holds tokens in it).
+#[allow(clippy::too_many_arguments)]
+fn sale_ixs(s: &Settings, a: &Addresses, vault: &Pubkey, fee: &Pubkey, buyback: &Pubkey, tokens: u64, min_sol: u64, tip: &Pubkey,
+            close: bool) -> Vec<Ix> {
+    let mut v = vec![
         pump::compute_limit(s.cu_limit),
         pump::compute_price(s.cu_price_micro_lamports),
         pump::sell(a, vault, fee, buyback, tokens, min_sol),
-        pump::close_account(a),
-        pump::transfer(&a.user, tip, s.sell_tip_lamports),
-    ]
+    ];
+    if close {
+        v.push(pump::close_account(a));
+    }
+    v.push(pump::transfer(&a.user, tip, s.sell_tip_lamports));
+    v
 }
 
 fn write_file(path: &std::path::Path, text: &str) {
@@ -2319,5 +2583,188 @@ mod chain_tests {
         let mut f = Position { id: "f".into(), size_sol: 0.05, net_sol: Some(-0.0), ..Default::default() };
         apply_chain(&mut f, 0, 2, 0, true);
         assert_eq!((f.net_sol, f.chain_complete), (Some(0.0), Some(true)));
+    }
+}
+
+#[cfg(test)]
+mod stack_tests {
+    use super::*;
+    use crossbeam_channel::{Receiver, unbounded};
+
+    const MINT: Key = [9u8; 32];
+
+    fn curve() -> Curve {
+        Curve { vsr: 40_000_000_000, vtr: 800_000_000_000_000, rsr: 10_000_000_000, rtr: 500_000_000_000_000, fee_bps: 95, creator_fee_bps: 30 }
+    }
+
+    fn trader(stack: bool) -> (Trader, Out, Receiver<ToWriter>, Receiver<ToRpc>) {
+        let dir = std::env::temp_dir().join(format!("stack-test-{}-{}", std::process::id(), new_id()));
+        let p = |n: &str| dir.join(n);
+        let paths = Paths { env: p("env"), key: p("key"), pubkey_expected: String::new(), models: String::new(), f1_models: String::new(),
+                            socket: String::new(), frames: String::new(), data: dir.clone(), kill: p("KILL"), pause: p("PAUSED"),
+                            session: p("SESSION"), reload: p("RELOAD"), state: p("state.json"), positions: p("positions.json"),
+                            trades: p("trades.jsonl"), sims: p("sims.jsonl"), decisions: p("decisions.jsonl"), alerts: p("alerts.jsonl"),
+                            engine_status: p("engine.json"), control: p("control"), control_log: p("control.jsonl") };
+        let settings = Settings { model: "f1".into(), stack_fp: stack, max_open_positions: 5, ..Default::default() };
+        let mut t = Trader::new(settings, Options::default(), SigningKey::from_bytes(&[7u8; 32]), paths, false, [0.0; NM], String::new());
+        t.chain = Some(([1u8; 32], 1000));
+        t.coins.insert(MINT, Coin { creator: [3u8; 32], creator_now: [3u8; 32], token_program: Some(P.token), c_slot: 100, t0: now() as i64,
+                                    name: "TEST".into(), symbol: "T".into(), curve: curve(), slot2: curve(), complete: false,
+                                    holders: FxHashMap::default() });
+        let (rpc, rr) = unbounded();
+        let (w, wr) = unbounded();
+        let (j, jr) = unbounded::<JupJob>();
+        std::mem::forget(jr);
+        (t, Out { rpc, send: None, writer: w, jup: j }, wr, rr)
+    }
+
+    fn leg(id: &str, mint: &str, leg: u8, pair: &str, tokens: u64, dry: bool, entry: f64) -> Position {
+        Position { id: id.into(), mint: mint.into(), name: Some(format!("leg{leg}")), state: "held".into(), dry, tokens: Some(tokens),
+                   entry_price: Some(entry), size_sol: 0.0425, t0: now() as i64, token_program: Some(b58(&P.token)), model: "f1".into(),
+                   fill: Some(Fill { cost_sol: 0.0425, tokens, hypothetical: dry, ..Default::default() }),
+                   stack: Some(StackLeg { leg, stack: true, pair: Some(pair.into()), ..Default::default() }), ..Default::default() }
+    }
+
+    fn other(id: &str, n: u8) -> Position {
+        Position { id: id.into(), mint: b58(&[n; 32]), state: "held".into(), dry: true, tokens: Some(1), ..Default::default() }
+    }
+
+    fn trades(wr: &Receiver<ToWriter>) -> Vec<Value> {
+        wr.try_iter().filter_map(|m| if let ToWriter::Trade(v) = m { Some(v) } else { None }).collect()
+    }
+
+    #[test]
+    fn two_legs_sell_their_own_tokens_and_the_last_closes_the_account() {
+        let (mut t, out, wr, _rr) = trader(true);
+        let m = b58(&MINT);
+        let e = curve().price();
+        t.positions.push(leg("a", &m, 1, "b", 1_000_000_000, true, e));
+        t.positions.push(leg("b", &m, 2, "a", 900_000_000, true, e));
+        t.send_sale("a", "take profit", 1.3, &out);
+        // leg 1 sold only its tokens and kept the shared account (leg 2 still holds tokens in it)
+        assert!(t.ata_open.contains(&m));
+        assert!(t.positions.iter().any(|p| p.id == "b" && p.open()));
+        t.send_sale("b", "take profit", 1.3, &out);
+        assert!(t.ata_open.is_empty() && t.positions.is_empty());
+        let tr = trades(&wr);
+        assert_eq!(tr.len(), 2);
+        let q1 = pump::sell_quote(&curve(), 1_000_000_000, 0).sol_out_net as f64 / 1e9;
+        let q2 = pump::sell_quote(&curve(), 900_000_000, 0).sol_out_net as f64 / 1e9;
+        assert_eq!(tr[0]["id"], "a");
+        assert!((tr[0]["sale"]["proceeds_sol"].as_f64().unwrap() - q1).abs() < 1e-12);
+        assert!((tr[1]["sale"]["proceeds_sol"].as_f64().unwrap() - q2).abs() < 1e-12);
+        // leg 1 has no account close; the last leg carries the one close transaction (rent back)
+        let closes = |v: &Value| v["sigs"].as_array().unwrap().iter().filter(|x| x[1] == "close").count();
+        assert_eq!((closes(&tr[0]), closes(&tr[1])), (0, 1));
+        assert_eq!(tr[0]["stack"]["leg"], 1);
+        assert_eq!(tr[1]["stack"]["leg"], 2);
+    }
+
+    #[test]
+    fn sale_instructions_keep_or_close_the_account() {
+        let s = Settings::default();
+        let a = Addresses::new(&MINT, &P.token, &[7u8; 32], None);
+        let (k, z) = ([1u8; 32], [2u8; 32]);
+        let close = sale_ixs(&s, &a, &k, &k, &k, 123_456, 7, &z, true);
+        let keep = sale_ixs(&s, &a, &k, &k, &k, 123_456, 7, &z, false);
+        assert_eq!(close.len(), 5);
+        assert_eq!(keep.len(), 4);
+        assert_eq!(close[3].data, vec![9]);
+        assert!(keep.iter().all(|x| x.data != vec![9] || x.program != P.token));
+        // the sell itself is identical: same token amount
+        assert_eq!(close[2].data, keep[2].data);
+        assert_eq!(u64::from_le_bytes(keep[2].data[8..16].try_into().unwrap()), 123_456);
+    }
+
+    #[test]
+    fn single_position_sale_unchanged() {
+        // no other leg (fp stack off or no 2nd buy): the sale closes the account as before, no extra transaction
+        let (mut t, out, wr, _rr) = trader(false);
+        let m = b58(&MINT);
+        let mut p = leg("a", &m, 1, "x", 1_000_000_000, true, curve().price());
+        p.stack = None;
+        t.positions.push(p);
+        t.send_sale("a", "time limit", 1.0, &out);
+        assert!(t.ata_open.is_empty());
+        let tr = trades(&wr);
+        assert_eq!(tr.len(), 1);
+        assert!(tr[0].get("stack").is_none(), "no stack field when off");
+        assert!(tr[0]["sigs"].as_array().unwrap().iter().all(|x| x[1] != "close"));
+    }
+
+    #[test]
+    fn cap_counts_the_second_leg() {
+        let (mut t, _out, _wr, _rr) = trader(true);
+        let m = b58(&MINT);
+        // leg 1 just bought + 3 other open positions = 4 open: the 2nd leg fits (5th position)
+        for i in 0..3 {
+            t.positions.push(other(&format!("o{i}"), 20 + i as u8));
+        }
+        t.positions.push(leg("a", &m, 1, "", 1, true, 1.0));
+        assert_eq!(t.why_not(&MINT, &m, 100, false, true), None);
+        // the 1st leg's rule is unchanged: the coin is held
+        assert_eq!(t.why_not(&MINT, &m, 100, false, false).as_deref(), Some("already held"));
+        // 4 others + leg 1 = 5 open: no room for the 2nd leg
+        t.positions.push(other("o9", 40));
+        assert_eq!(t.why_not(&MINT, &m, 100, false, true).as_deref(), Some("5 positions open (max 5)"));
+    }
+
+    #[test]
+    fn leg2_exits_with_leg1() {
+        let (mut t, _out, _wr, _rr) = trader(true);
+        let m = b58(&MINT);
+        let e1 = curve().price();
+        let e2 = e1 * 1.004; // the 2nd buy filled a little higher (behind the 1st)
+        t.positions.push(leg("a", &m, 1, "b", 1, true, e1));
+        let mut b = leg("b", &m, 2, "a", 1, true, e2);
+        b.stack.as_mut().unwrap().exit_entry = None;
+        t.positions.push(b);
+        t.link_exit("b");
+        assert_eq!(t.positions[1].stack.as_ref().unwrap().exit_entry, Some(e1));
+        // the price is exactly +30% over leg 1's entry (< +30% over leg 2's own): both take profit together
+        t.coins.get_mut(&MINT).unwrap().curve.vsr = curve().vsr / 10_000 * 13_001;
+        let x = t.coins[&MINT].curve.price() / e1;
+        assert!(x >= 1.3 && x / 1.004 < 1.3, "x {x}");
+        assert_eq!(t.exit_due(&t.positions[0]).map(|z| z.0), Some("take profit".into()));
+        assert_eq!(t.exit_due(&t.positions[1]).map(|z| z.0), Some("take profit".into()));
+        // leg 1 filling later sets leg 2's reference too
+        t.positions[1].stack.as_mut().unwrap().exit_entry = None;
+        t.link_exit("a");
+        assert_eq!(t.positions[1].stack.as_ref().unwrap().exit_entry, Some(e1));
+    }
+
+    #[test]
+    fn restart_splits_the_account_between_legs() {
+        let m = b58(&MINT);
+        for (amount, want_a, want_b) in [(1_900u64, Some(1_000u64), Some(900u64)), (1_500, Some(1_000), Some(500)), (800, Some(800), None)] {
+            let (mut t, out, wr, _rr) = trader(true);
+            t.positions.push(leg("a", &m, 1, "b", 1_000, false, 1.0));
+            t.positions.push(leg("b", &m, 2, "a", 900, false, 1.0));
+            t.on_holdings(vec![Holding { mint: m.clone(), amount, account: "acc".into(), program: b58(&P.token) }], &out);
+            let held = |id: &str| t.positions.iter().find(|p| p.id == id).and_then(|p| p.tokens);
+            assert_eq!((held("a"), held("b")), (want_a, want_b), "amount {amount}");
+            let tr = trades(&wr);
+            assert_eq!(tr.len(), want_b.is_none() as usize);
+        }
+        // a single position still gets the whole account
+        let (mut t, out, _wr, _rr) = trader(false);
+        let mut p = leg("a", &m, 1, "x", 1_000, false, 1.0);
+        p.stack = None;
+        t.positions.push(p);
+        t.on_holdings(vec![Holding { mint: m.clone(), amount: 1_234, account: "acc".into(), program: b58(&P.token) }], &out);
+        assert_eq!(t.positions[0].tokens, Some(1_234));
+    }
+
+    #[test]
+    fn recount_takes_only_this_legs_share() {
+        let (mut t, _out, _wr, _rr) = trader(true);
+        let m = b58(&MINT);
+        t.positions.push(leg("a", &m, 1, "b", 1_000, false, 1.0));
+        t.positions.push(leg("b", &m, 2, "a", 900, false, 1.0));
+        assert_eq!(t.own_share("a", 1_900), 1_000);
+        assert_eq!(t.own_share("b", 1_850), 850);
+        assert_eq!(t.own_share("b", 700), 0);
+        t.positions.retain(|p| p.id == "b");
+        assert_eq!(t.own_share("b", 1_234), 1_234);
     }
 }

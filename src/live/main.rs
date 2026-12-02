@@ -21,6 +21,8 @@
 //!                              by F1 on its 81 inputs + the tracker's 16 fast inputs, then the tracker. One JSON line per
 //!                              decision (inputs, fast inputs, F1 score, cutoff): the parity check vs learner/f1_daily.py
 //!     [--rug-dir DIR]          + the rug model's P(rug) and 59 inputs per F1 pick ("rug")
+//!                              Every row also has the engine's fp score / cutoff (fp_score, fp_cut) and fp_pick (the fp
+//!                              stack's rule, STACK_FP: fp score >= fp cut; the risk gate / max open are not modelled)
 //!     [--fac-dir DIR]          + the factory detector's P and 61 inputs per F1 pick ("fac": fac.txt/json + fac_state.bin
 //!                              of DIR; the history before the state's end comes from the state, lines before the
 //!                              engine state's end feed its index as the start-up history)
@@ -288,6 +290,9 @@ fn run(a: &Args) -> anyhow::Result<()> {
     eprintln!("aiden-live: wallet {} ; model {} rule {} size {}; LIVE_SEND={} ; RPC {} ; Sender {} ; settings fingerprint {}",
               sol::b58(&wallet), settings.model, settings.rule, settings.size_text(), opts.live_send as u8,
               cfg::redact(&rpc_url, &helius), cfg::redact(&sender_url, &helius), settings.fingerprint());
+    if settings.model == "f1" {
+        eprintln!("aiden-live: fp stack (STACK_FP): {}", settings.stack_text());
+    }
     let (rpc_tx, rpc_rx) = crossbeam_channel::unbounded();
     let (rpc_back_tx, rpc_back) = crossbeam_channel::unbounded();
     {
@@ -965,7 +970,10 @@ fn f1_replay(a: &Args) -> anyhow::Result<()> {
                             rj = json!({"p": p, "inputs": inp.to_vec()});
                         }
                     }
-                    let _ = writeln!(o, "{}", json!({"rug": rj, "fac": fj, "mint": events::b58(&d.mint), "t0": d.t0, "c_slot": d.c_slot, "trig_slot": d.trig_slot,
+                    // the fp stack (STACK_FP): fp agrees with this F1 pick? (the trader's own rule; risk gate / max open not modelled)
+                    let fpi = engine::MODEL_NAMES.iter().position(|x| *x == "fp").unwrap();
+                    let fp_pick = cfg::Settings::stack_fp_pick(d.scores[fpi], d.cut[fpi]).is_ok();
+                    let _ = writeln!(o, "{}", json!({"rug": rj, "fac": fj, "fp_cut": d.cut[fpi], "fp_pick": fp_pick, "mint": events::b58(&d.mint), "t0": d.t0, "c_slot": d.c_slot, "trig_slot": d.trig_slot,
                         "immediate": d.immediate, "k_nm": fi(&name), "k_sy": fi(&symbol), "fast": fast.to_vec(), "feats": d.feats.to_vec(),
                         "score": s, "cut": m.cutoff, "cut_q99": m.cutoff_q99, "model_day": m.model_day,
                         "fp_score": d.scores[engine::MODEL_NAMES.iter().position(|x| *x == "fp").unwrap()]}));
