@@ -304,6 +304,8 @@ pub struct Trader {
     sim_bucket: (f64, Instant),
     big_buyers: VecDeque<(Key, i64, Key)>,
     q99: [f64; NM],
+    /// the paper models' q98 cutoffs (models/meta.json `cutoff`, = the engine's decision cut): status only
+    pub q98: [f64; NM],
     pub model_day: String,
     last_files: Instant,
     last_follow: Instant,
@@ -404,6 +406,7 @@ impl Trader {
             sim_bucket: (0.0, Instant::now()),
             big_buyers: VecDeque::new(),
             q99,
+            q98: [f64::NAN; NM],
             model_day,
             last_files: Instant::now() - Duration::from_secs(10),
             last_follow: Instant::now(),
@@ -899,15 +902,8 @@ impl Trader {
             }
         }
         // the weather pause: as the engine decided it (meta.json theta), or WEATHER_THETA, or off (WEATHER_PAUSE=0)
-        let paused = if !self.settings.weather_pause {
-            false
-        } else if let Some(th) = self.settings.theta_override() {
-            d.wx.0.is_finite() && d.wx.0 >= th
-        } else {
-            d.wx.2
-        };
+        let (raw, paused) = self.settings.rule_pick(score, cut, d.wx);
         self.weather = (d.wx.0, d.wx.1, paused, d.wx.2);
-        let raw = score.is_finite() && score >= cut;
         let want = raw && !paused;
         let rug_p = match (raw, fast) { (true, Some(fi)) => self.rug_p(d, &fi, f1_score, f1_cut_q98), _ => None };
         // the factory detector: before the buy only when it can veto it (FAC_MODEL=1); else logged after (same value)
@@ -1010,6 +1006,13 @@ impl Trader {
                     };
                     v["stack_fp"] = json!({"on": self.settings.stack_fp, "fp_pick": pick.is_ok(), "leg2": leg2});
                 }
+            } else {
+                // a paper model traded alone (e.g. LIVE_MODEL=fp): the engine's own paper flags on the same launch (aiden-paper's
+                // decisions.jsonl buy / buy_raw of this model) and the weather's launch count, for the live-vs-paper audit
+                v["wx_n"] = json!(d.wx.1);
+                v["engine_paused"] = json!(d.wx.2);
+                v["paper_buy"] = json!(d.buy[mi]);
+                v["paper_buy_raw"] = json!(d.buy_raw[mi]);
             }
             let _ = out.writer.send(ToWriter::Decision(v));
         }
@@ -1773,8 +1776,8 @@ impl Trader {
         if !dry {
             let net = self.session_net(false);
             if net <= -self.settings.max_session_loss_sol && self.paused.is_none() {
-                let msg = format!("session loss {net:.3} SOL reached -{} SOL: buys paused (sales continue). Delete data-live/PAUSED to resume.",
-                                  self.settings.max_session_loss_sol);
+                let msg = format!("session loss {net:.3} SOL reached -{} SOL: buys paused (sales continue). Delete {} to resume.",
+                                  self.settings.max_session_loss_sol, self.paths.pause.display());
                 write_file(&self.paths.pause, &msg);
                 self.paused = Some(msg.clone());
                 self.alert(out, msg);
@@ -2449,7 +2452,8 @@ impl Trader {
             "session": self.session.as_ref().map(|s| json!({"started": s.started, "hours": s.hours})), "session_error": self.session_err,
             "kill": self.kill, "paused": self.paused, "dry_paused": self.dry_paused, "foreign": self.foreign,
             "model_day": if self.is_f1() { self.f1.as_ref().map_or(String::new(), |m| m.model_day.clone()) } else { self.model_day.clone() },
-            "cutoff": if self.is_f1() { self.f1.as_ref().map_or(f64::NAN, |m| m.cut(&self.settings.rule)) } else { self.q99[self.settings.model_index().unwrap()] },
+            "cutoff": if self.is_f1() { self.f1.as_ref().map_or(f64::NAN, |m| m.cut(&self.settings.rule)) }
+                      else if self.settings.rule == "q98" { self.q98[self.settings.model_index().unwrap()] } else { self.q99[self.settings.model_index().unwrap()] },
             "f1": if self.is_f1() {
                 match &self.f1 {
                     Some(m) => json!({"loaded": true, "model_day": m.model_day, "trading_day": m.trading_day, "cutoff_q98": m.cutoff,
@@ -2843,5 +2847,151 @@ mod stack_tests {
         assert_eq!(t.own_share("b", 700), 0);
         t.positions.retain(|p| p.id == "b");
         assert_eq!(t.own_share("b", 1_234), 1_234);
+    }
+}
+
+#[cfg(test)]
+mod fp_alone_tests {
+    //! LIVE_MODEL=fp traded alone (aiden-live-fp): the paper fp rule (score >= meta q98 cut, the paper's weather pause),
+    //! flat SIZE_SOL, one buy per coin, no 2nd buy.
+    use super::*;
+    use crossbeam_channel::{Receiver, unbounded};
+
+    const MINT: Key = [9u8; 32];
+
+    fn fpi() -> usize {
+        crate::engine::MODEL_NAMES.iter().position(|m| *m == "fp").unwrap()
+    }
+
+    fn curve() -> Curve {
+        Curve { vsr: 40_000_000_000, vtr: 800_000_000_000_000, rsr: 10_000_000_000, rtr: 500_000_000_000_000, fee_bps: 95, creator_fee_bps: 30 }
+    }
+
+    /// the .env.fp trading settings
+    pub(super) fn fp_settings() -> Settings {
+        Settings { model: "fp".into(), rule: "q98".into(), size_sol: 0.05, weather_pause: true, rug_memory_min: 0, max_open_positions: 5,
+                   max_session_loss_sol: 1.0, ..Default::default() }
+    }
+
+    fn trader(settings: Settings) -> (Trader, Out, Receiver<ToWriter>, Receiver<ToRpc>) {
+        let dir = std::env::temp_dir().join(format!("fp-alone-test-{}-{}", std::process::id(), new_id()));
+        let p = |n: &str| dir.join(n);
+        let paths = Paths { env: p("env"), key: p("key"), pubkey_expected: String::new(), models: String::new(), f1_models: String::new(),
+                            socket: String::new(), frames: String::new(), data: dir.clone(), kill: p("KILL"), pause: p("PAUSED"),
+                            session: p("SESSION"), reload: p("RELOAD"), state: p("state.json"), positions: p("positions.json"),
+                            trades: p("trades.jsonl"), sims: p("sims.jsonl"), decisions: p("decisions.jsonl"), alerts: p("alerts.jsonl"),
+                            engine_status: p("engine.json"), control: p("control"), control_log: p("control.jsonl") };
+        let opts = Options { probes: false, ..Default::default() };
+        let mut t = Trader::new(settings, opts, SigningKey::from_bytes(&[7u8; 32]), paths, false, [0.0; NM], String::new());
+        t.chain = Some(([1u8; 32], 1000));
+        let (rpc, rr) = unbounded();
+        let (w, wr) = unbounded();
+        let (j, jr) = unbounded::<JupJob>();
+        std::mem::forget(jr);
+        (t, Out { rpc, send: None, writer: w, jup: j }, wr, rr)
+    }
+
+    fn add_coin(t: &mut Trader, mint: Key) {
+        t.coins.insert(mint, Coin { creator: [3u8; 32], creator_now: [3u8; 32], token_program: Some(P.token), c_slot: 100, t0: now() as i64,
+                                    name: "TEST".into(), symbol: "T".into(), curve: curve(), slot2: curve(), complete: false,
+                                    holders: FxHashMap::default() });
+    }
+
+    /// an engine decision as the paper engine makes it: buy_raw = score >= cut, buy = buy_raw && !paused
+    fn dec(mint: Key, score: f64, cut: f64, wx: (f64, u32, bool)) -> DecisionRec {
+        let i = fpi();
+        let (mut sc, mut c, mut b, mut br) = ([f64::NAN; NM], [f64::NAN; NM], [false; NM], [false; NM]);
+        sc[i] = score;
+        c[i] = cut;
+        br[i] = score >= cut;
+        b[i] = br[i] && !wx.2;
+        DecisionRec { mint, t0: now() as i64, c_slot: 100, trig_slot: 101, create_recv_us: 0, trig_recv_us: 0, now_us: 0, proc_us: 0.0,
+                      immediate: false, feats: [0.0; crate::engine::NF], scores: sc, cut: c, buy: b, buy_raw: br, wx, model_day: "2026-12-02".into() }
+    }
+
+    fn decisions(wr: &Receiver<ToWriter>) -> Vec<Value> {
+        wr.try_iter().filter_map(|m| if let ToWriter::Decision(v) = m { Some(v) } else { None }).collect()
+    }
+
+    #[test]
+    fn buys_iff_the_paper_fp_flag_flat_size_one_leg() {
+        let cut = 0.022641156860102103;
+        // (score, weather) -> the paper's buy flag decides; theta 0.054 is the engine's (wx.2 = crash30 >= theta)
+        let cases = [(0.0300, (0.030, 400, false)), (cut, (0.030, 400, false)), (cut - 1e-12, (0.030, 400, false)),
+                     (0.0900, (0.054, 400, true)), (0.0900, (0.0539, 400, false)), (0.0900, (f64::NAN, 12, false)),
+                     (-0.0300, (0.010, 400, false)), (f64::NAN, (0.010, 400, false))];
+        for (score, wx) in cases {
+            let (mut t, out, wr, _rr) = trader(fp_settings());
+            add_coin(&mut t, MINT);
+            let d = dec(MINT, score, cut, wx);
+            t.on_decision(&d, Instant::now(), &out);
+            let i = fpi();
+            let bought: Vec<&Position> = t.positions.iter().filter(|p| !p.probe).collect();
+            assert_eq!(bought.len(), d.buy[i] as usize, "score {score} wx {wx:?}");
+            for p in &bought {
+                assert_eq!(p.size_sol, 0.05, "flat 0.05 whatever the margin");
+                assert!(p.stack.is_none(), "no 2nd buy / stack leg");
+            }
+            let ds = decisions(&wr);
+            if d.buy_raw[i] || d.buy[i] {
+                let v = &ds[0];
+                assert_eq!(v["want"].as_bool(), Some(d.buy[i]));
+                assert_eq!(v["paused"].as_bool(), Some(wx.2));
+                assert_eq!(v["paper_buy"].as_bool(), Some(d.buy[i]));
+                assert_eq!(v["paper_buy_raw"].as_bool(), Some(d.buy_raw[i]));
+                assert_eq!(v["model"], "fp");
+                assert!(v.get("f1_fast").is_none() && v.get("stack_fp").is_none());
+            }
+        }
+    }
+
+    #[test]
+    fn one_buy_per_coin_and_max_five_open() {
+        let (mut t, out, _wr, _rr) = trader(fp_settings());
+        for k in 0..7u8 {
+            let m = [k + 20; 32];
+            add_coin(&mut t, m);
+            t.on_decision(&dec(m, 0.05, 0.02, (0.01, 300, false)), Instant::now(), &out);
+            // the same coin decided again (never happens in the engine, but the gate must hold)
+            t.on_decision(&dec(m, 0.05, 0.02, (0.01, 300, false)), Instant::now(), &out);
+        }
+        let open = t.positions.iter().filter(|p| p.open() && !p.probe).count();
+        assert_eq!(open, 5, "max 5 open, one position per coin");
+        assert!(t.stats.skipped.contains_key("5 positions open (max 5)"));
+        assert!(t.positions.iter().all(|p| p.size_sol == 0.05));
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Row {
+        score: f64,
+        cut: f64,
+        crash30: Option<f64>,
+        n: u32,
+        paused: bool,
+        buy: bool,
+        buy_raw: bool,
+    }
+
+    #[test]
+    fn rule_matches_aiden_paper_fp_flags_on_3_dec() {
+        // aiden-paper's own fp flags on 3 Dec 2026 (every buy_raw row, the 150 rows with crash30 closest to theta 0.054,
+        // 100 others): research/live/fplive/make_fixture.py
+        let text = include_str!("testdata/fp_paper_1203.jsonl");
+        let rows: Vec<Row> = text.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        assert!(rows.len() > 300 && rows.iter().filter(|r| r.buy_raw).count() == 145 && rows.iter().any(|r| r.paused && r.buy_raw));
+        let s = fp_settings();
+        // the paper's pause recomputed from crash30 alone with the meta.json theta (WEATHER_THETA=0.054 = same value)
+        let s_theta = Settings { weather_theta: "0.054".into(), ..fp_settings() };
+        let mut n_edge = 0;
+        for r in &rows {
+            let wx = (r.crash30.unwrap_or(f64::NAN), r.n, r.paused);
+            let (raw, paused) = s.rule_pick(r.score, r.cut, wx);
+            assert_eq!((raw, paused, raw && !paused), (r.buy_raw, r.paused, r.buy), "row {:?}", (r.score, r.cut, r.crash30));
+            let (_, p2) = s_theta.rule_pick(r.score, r.cut, (wx.0, wx.1, false));
+            assert_eq!(p2, r.paused, "crash30 {:?} >= 0.054 must be the paper's pause", r.crash30);
+            n_edge += (r.crash30 == Some(0.054)) as u32;
+            assert_eq!(s.size_for(r.score, r.cut), 0.05);
+        }
+        assert!(n_edge > 0, "the fixture holds crash30 == theta exactly (paused: >=)");
     }
 }

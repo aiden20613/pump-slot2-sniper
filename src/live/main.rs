@@ -31,6 +31,13 @@
 //!     [--f1fix-cut X]          (with --f1fix-dir) the F1FIX buy line as F1FIX_FIXED_CUT=X runs it (0 / absent: the model's
 //!                              q98 cutoff): "f1fix" also gets line, fixed, pick (s >= line) and mult (the SIZE_TIER_MULT
 //!                              of s - line at the default edges / mults), computed by the trader's own cfg functions
+//!   aiden-live fp-replay --env FILE --out FILE --state STATE.bin --models DIR FRAMES...
+//!                              a paper model traded alone (LIVE_MODEL=fp etc., the settings of --env FILE) over recorded
+//!                              frames: the engine from STATE + DIR's models, lines before the state's end skipped, then
+//!                              per decision the trader's buy rule (cfg::Settings::rule_pick: score >= cut, weather pause)
+//!                              beside the engine's own paper flags (buy / buy_raw / paused = aiden-paper's decisions.jsonl).
+//!                              The risk gate (max open, balance, too late) is not modelled. No wallet, no RPC.
+//!   aiden-live keygen --key-file F   a new wallet at F (+ F.pubkey) instead of secrets/live-wallet.json
 //!
 //! ALL configuration comes from /root/aiden-bot/.env (root-owned, mode 600; see .env.example): `--env FILE` names
 //! another file (tests); `--no-catchup` skips the catch-up from the recordings.
@@ -101,12 +108,16 @@ struct Args {
     fac_dir: Option<String>,
     f1fix_dir: Option<String>,
     f1fix_cut: f64,
+    /// keygen: write the new wallet here (+ .pubkey) instead of secrets/live-wallet.json
+    key_file: Option<String>,
+    /// fp-replay: --env was given (its settings are replayed)
+    env_given: bool,
     files: Vec<String>,
 }
 
 fn args() -> Args {
     let mut a = Args { cmd: "run".into(), env: PathBuf::from(cfg::ENV_FILE), catchup: true, mint: None, amount: None, shadow: None,
-                      out: None, rug_min: 10, fast: false, state: None, models: None, f1_dir: None, rug_dir: None, fac_dir: None, f1fix_dir: None, f1fix_cut: 0.0, files: Vec::new() };
+                      out: None, rug_min: 10, fast: false, state: None, models: None, f1_dir: None, rug_dir: None, fac_dir: None, f1fix_dir: None, f1fix_cut: 0.0, key_file: None, env_given: false, files: Vec::new() };
     let v: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
     while i < v.len() {
@@ -116,7 +127,11 @@ fn args() -> Args {
             v.get(i).cloned().unwrap_or_else(|| panic!("{s} needs a value"))
         };
         match s {
-            "--env" => a.env = PathBuf::from(val()),
+            "--env" => {
+                a.env = PathBuf::from(val());
+                a.env_given = true;
+            }
+            "--key-file" => a.key_file = Some(val()),
             "--no-catchup" => a.catchup = false,
             "--amount" => a.amount = Some(val().parse().expect("--amount: raw token units")),
             "--as" => a.shadow = Some(val()),
@@ -130,7 +145,7 @@ fn args() -> Args {
             "--fac-dir" => a.fac_dir = Some(val()),
             "--f1fix-dir" => a.f1fix_dir = Some(val()),
             "--f1fix-cut" => a.f1fix_cut = val().parse().expect("--f1fix-cut: a number (0 = the model's q98 cutoff)"),
-            "rugmem-replay" | "f1-replay" => a.cmd = s.to_string(),
+            "rugmem-replay" | "f1-replay" | "fp-replay" => a.cmd = s.to_string(),
             "keygen" | "pubkey" | "fingerprint" | "config" | "run" => a.cmd = s.to_string(),
             "jup-sim" => {
                 a.cmd = s.to_string();
@@ -140,7 +155,7 @@ fn args() -> Args {
                 eprintln!("see src/live/main.rs header / LIVE_README.md");
                 std::process::exit(0);
             }
-            other if a.cmd == "rugmem-replay" || a.cmd == "f1-replay" => a.files.push(other.to_string()),
+            other if a.cmd == "rugmem-replay" || a.cmd == "f1-replay" || a.cmd == "fp-replay" => a.files.push(other.to_string()),
             other => panic!("unknown argument {other}"),
         }
         i += 1;
@@ -347,12 +362,14 @@ fn run(a: &Args) -> anyhow::Result<()> {
     let (q99, day) = read_q99(&models);
     eprintln!("models from {models} (last day {}): {} cutoff {:.6}, cutoff_q99 {:.6}", ms.last_day, engine::MODEL_NAMES[settings.model_index().unwrap()],
               ms.cut[settings.model_index().unwrap()], q99[settings.model_index().unwrap()]);
+    let q98 = ms.cut;
     e.models = Some(Arc::new(ms));
     let (end_ts, ver) = state::load_any(&format!("{models}/state.bin"), &mut e)?;
     eprintln!("warm state v{ver} to {end_ts} ({:.1}s, RSS {} MB)", t.elapsed().as_secs_f64(), rss_kb("VmRSS:") / 1024);
     let (socket, frames, engine_status) = (paths.socket.clone(), paths.frames.clone(), paths.engine_status.clone());
     let f1_dir = paths.f1_models.clone();
     let mut tr = Trader::new(settings, opts, key, paths, helius.is_some(), q99, day);
+    tr.q98 = q98;
     if tr.is_f1() {
         // LIVE_MODEL=f1: the rug tracker also keeps the fast inputs' 6 h history; the model from F1_MODELS_DIR
         tr.rug.fast = Some(Default::default());
@@ -683,6 +700,7 @@ fn run(a: &Args) -> anyhow::Result<()> {
         }
         if let Ok((ms, q, d)) = mrx.try_recv() {
             tr.log(format!("models reloaded: last day {} ; {} cutoff_q99 {:.6}", ms.last_day, engine::MODEL_NAMES[tr.settings.model_index().unwrap()], q[tr.settings.model_index().unwrap()]));
+            tr.q98 = ms.cut;
             e.set_models(ms);
             tr.set_q99(q, d);
             tr.meta_theta = read_theta(&models);
@@ -1082,12 +1100,78 @@ fn f1_replay(a: &Args) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// `aiden-live fp-replay`: a paper model traded alone (LIVE_MODEL=fp ...) over recorded frames (see the header).
+fn fp_replay(a: &Args) -> anyhow::Result<()> {
+    use serde_json::json;
+    anyhow::ensure!(a.env_given, "fp-replay needs --env FILE (the settings to replay, e.g. /root/aiden-bot/.env.fp)");
+    let c = cfg::load(&a.env)?;
+    let st = c.settings;
+    anyhow::ensure!(st.model != "f1", "fp-replay replays a paper model traded alone: LIVE_MODEL={} (use f1-replay for f1)", st.model);
+    let path = a.out.clone().ok_or_else(|| anyhow::anyhow!("--out FILE"))?;
+    let state = a.state.clone().ok_or_else(|| anyhow::anyhow!("--state STATE.bin"))?;
+    let models = a.models.clone().ok_or_else(|| anyhow::anyhow!("--models DIR"))?;
+    let mi = st.model_index().unwrap();
+    let mut o = std::io::BufWriter::new(std::fs::File::create(&path)?);
+    let ms = ModelSet::load(&models)?;
+    let (q99, _) = read_q99(&models);
+    let day = ms.last_day.clone();
+    eprintln!("fp-replay: settings {} (fingerprint {}), model {} rule {} size {}, weather pause {} theta {}; models {models} last day {day}: cut {:.6} q99 {:.6}",
+              a.env.display(), st.fingerprint(), st.model, st.rule, st.size_text(), st.weather_pause as u8,
+              st.theta_override().map_or(format!("meta.json {}", read_theta(&models)), |t| format!("WEATHER_THETA {t}")), ms.cut[mi], q99[mi]);
+    let mut e = Engine::new();
+    e.models = Some(Arc::new(ms));
+    let (end_ts, ver) = state::load_any(&state, &mut e)?;
+    let end_us = end_ts as u64 * 1_000_000;
+    eprintln!("engine state v{ver} to {end_ts}");
+    let (etx, erx) = crossbeam_channel::unbounded::<out::Out>();
+    e.live = true;
+    e.out = Some(etx);
+    let (mut pre, mut lines, mut n, mut want_n, mut diff) = (0u64, 0u64, 0u64, 0u64, 0u64);
+    for f in &a.files {
+        each_line(f, |l| {
+            let Some(h) = line::parse(l) else { return true };
+            if h.recv_us < end_us {
+                pre += 1;
+                return true;
+            }
+            lines += 1;
+            e.on_line(l, Instant::now());
+            while let Ok(x) = erx.try_recv() {
+                if let out::Out::Decision(d) = x {
+                    n += 1;
+                    // as Trader::on_decision for a model other than f1
+                    let score = d.scores[mi];
+                    let cut = if st.rule == "q99" { q99[mi] } else { d.cut[mi] };
+                    let (raw, paused) = st.rule_pick(score, cut, d.wx);
+                    let want = raw && !paused;
+                    want_n += want as u64;
+                    diff += (want != d.buy[mi] || raw != d.buy_raw[mi]) as u64;
+                    let nf = |x: f64| if x.is_finite() { json!(x) } else { serde_json::Value::Null };
+                    let _ = writeln!(o, "{}", json!({"mint": events::b58(&d.mint), "t0": d.t0, "c_slot": d.c_slot, "trig_slot": d.trig_slot,
+                        "model_day": day, "score": nf(score), "cut": nf(cut), "crash30": nf(d.wx.0), "wx_n": d.wx.1,
+                        "engine_paused": d.wx.2, "raw": raw, "paused": paused, "want": want,
+                        "size_sol": if want { json!(st.size_for(score, cut)) } else { serde_json::Value::Null },
+                        "paper_buy": d.buy[mi], "paper_buy_raw": d.buy_raw[mi]}));
+                }
+            }
+            true
+        })?;
+        eprintln!("{f}: {pre} lines before the state's end, {lines} lines, {n} decisions, {want_n} buys, {diff} differ from the engine's paper flags");
+    }
+    o.flush()?;
+    Ok(())
+}
+
 fn main() {
     let a = args();
     let r: anyhow::Result<()> = match a.cmd.as_str() {
         // the wallet: secrets/live-wallet.json (mode 600, dir 700) + secrets/live-wallet.pubkey; prints the pubkey only
-        "keygen" => sol::keygen(Path::new("/root/aiden-bot/secrets/live-wallet.json"), Path::new("/root/aiden-bot/secrets/live-wallet.pubkey"))
-            .map(|pk| println!("{pk}")),
+        // `--key-file F`: another wallet (F + F with extension .pubkey, e.g. secrets/live-fp-wallet.json for aiden-live-fp)
+        "keygen" => match &a.key_file {
+            None => sol::keygen(Path::new("/root/aiden-bot/secrets/live-wallet.json"), Path::new("/root/aiden-bot/secrets/live-wallet.pubkey")),
+            Some(f) => sol::keygen(Path::new(f), &Path::new(f).with_extension("pubkey")),
+        }
+        .map(|pk| println!("{pk}")),
         "pubkey" => cfg::load(&a.env).and_then(|c| sol::load_wallet(&c.paths.key, &c.paths.pubkey_expected))
             .map(|k| println!("{}", sol::b58(&sol::pubkey_of(&k)))),
         "fingerprint" => cfg::load(&a.env).map(|c| {
@@ -1097,6 +1181,7 @@ fn main() {
         "jup-sim" => jup_sim(&a),
         "rugmem-replay" => rug_replay(&a),
         "f1-replay" => f1_replay(&a),
+        "fp-replay" => fp_replay(&a),
         _ => run(&a),
     };
     if let Err(err) = r {

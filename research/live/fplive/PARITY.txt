@@ -1,0 +1,44 @@
+# research/live/fplive/parity.py: aiden-paper data/decisions.jsonl (fp) vs target-fplive aiden-live fp-replay --env .env.fp, 3 Dec 2026 (binary sha256 bd85aaaf9b84366d)
+## models/ (2 Dec models) for the whole day; decisions before ~00:43 UTC were made by the paper with the 1 Dec models
+paper decisions 13396, replay 13704, both 13396, only paper 0, only replay (to the paper's last ts) 0
+
+paper model_day 2026-12-01: 464 decisions
+  score     same      0 / 464
+  cut       same      0 / 464
+  crash30   same    464 / 464
+  n         same    464 / 464
+  paused    same    464 / 464
+  buy_raw   same    460 / 464
+  buy       same    460 / 464
+  r_engine  same    464 / 464   (replay's rule == its engine's paper flags)
+  picks (buy_raw): paper 17 replay 17; paused picks: paper 0 replay 0; buys: paper 17 replay 17 both 15
+   diff 37ofPmuY ts 1796256554 paper s 0.022411 cut 0.007474 wx 0.02711864406779661 False raw True buy True | replay s -0.021096 cut 0.022641 wx 0.02711864406779661 False raw False want False
+   diff 8v5vo79G ts 1796256573 paper s 0.027581 cut 0.007474 wx 0.027210884353741496 False raw True buy True | replay s -0.007298 cut 0.022641 wx 0.027210884353741496 False raw False want False
+   diff 5qtZ6ooz ts 1796256671 paper s 0.001540 cut 0.007474 wx 0.0313588850174216 False raw False buy False | replay s 0.024085 cut 0.022641 wx 0.0313588850174216 False raw True want True
+   diff Cs2w73V9 ts 1796258076 paper s -0.009860 cut 0.007474 wx 0.03481012658227848 False raw False buy False | replay s 0.033555 cut 0.022641 wx 0.03481012658227848 False raw True want True
+
+paper model_day 2026-12-02: 12932 decisions
+  score     same  12932 / 12932
+  cut       same  12932 / 12932
+  crash30   same  12932 / 12932
+  n         same  12932 / 12932
+  paused    same  12932 / 12932
+  buy_raw   same  12932 / 12932
+  buy       same  12932 / 12932
+  r_engine  same  12932 / 12932   (replay's rule == its engine's paper flags)
+  picks (buy_raw): paper 128 replay 128; paused picks: paper 38 replay 38; buys: paper 90 replay 90 both 90
+
+## 00:00-00:59 replayed with the 1 Dec fp model (research/stackfp/parity/fp_model_of.py 2026-12-01: 955983 rows, cutoff 0.007474 = export log)
+paper decisions 13396, replay 576, both 576, only paper 12820, only replay (to the paper's last ts) 0
+
+paper model_day 2026-12-01: 464 decisions
+  score     same    267 / 464
+  cut       same      0 / 464
+  crash30   same    464 / 464
+  n         same    464 / 464
+  paused    same    464 / 464
+  buy_raw   same    464 / 464
+  buy       same    464 / 464
+  r_engine  same    464 / 464   (replay's rule == its engine's paper flags)
+  picks (buy_raw): paper 17 replay 17; paused picks: paper 0 replay 0; buys: paper 17 replay 17 both 17
+(1 Dec model run: score/cut differ from the paper's by <= 3e-17 / 2e-18 = float rounding of the rebuilt model and json cutoff; every flag identical)

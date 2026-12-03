@@ -113,6 +113,25 @@ module.exports = {
       time: true,
     },
     {
+      // The SECOND live trader (aiden-live-fp, research/live/FPLIVE_DEPLOY.md): the same aiden-live binary built in
+      // target-fplive/, run with /root/aiden-bot/.env.fp (root, 600): the paper fp model alone (fp score >= models/meta.json
+      // q98 cut, the paper's weather pause, flat 0.05 SOL, +30/-20/120 s, max 5 open), its OWN wallet
+      // (secrets/live-fp-wallet.json), data-live-fp/, livectl-fp.sh. PREPARED, NOT STARTED: `pm2 start ecosystem.config.js
+      // --only aiden-live-fp` only when Aiden says so (it starts in DRY RUN; real buys need LIVE_SEND=1 + his phrase).
+      name: "aiden-live-fp",
+      cwd: ROOT,
+      script: "/usr/bin/systemd-run",
+      args: ["--scope", "--quiet", "-p", "CPUQuota=100%", "-p", "MemoryMax=1G", "/usr/bin/nice", "-n", "5",
+             `${ROOT}/target-fplive/release/aiden-live`, "--env", `${ROOT}/.env.fp`],
+      interpreter: "none",
+      autorestart: true,
+      restart_delay: 10000,
+      kill_timeout: 5000,
+      out_file: `${ROOT}/logs/aiden-live-fp.log`,
+      error_file: `${ROOT}/logs/aiden-live-fp.err.log`,
+      time: true,
+    },
+    {
       // LOG-ONLY research recorder (rugrec/recorder.py, see rugrec/README.md): metadata + image hashes of every launch, creator
       // funding and early token moves of busy launches, via the FREE Helius keys secrets/helius_free2+3 only. No trading, no
       // wallet. Reads pump-feed's socket as one more ordinary (non-live, written-last) client. Small caps: half a core, 1 GB.

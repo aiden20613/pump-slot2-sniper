@@ -216,6 +216,23 @@ impl Settings {
         }
     }
 
+    /// The buy rule on one engine decision of the traded model's score: (raw, paused). raw = score >= cut (finite score);
+    /// paused = the weather (crash) pause: off with WEATHER_PAUSE=0; with WEATHER_THETA set, crash30 >= that theta; else
+    /// the engine's own pause flag `wx.2`, computed exactly as aiden-paper's (crash30 = share of the launches revealed in
+    /// the last 30 min with ret < -40%, NaN under 20 launches, >= models/meta.json weather_theta). The trader buys iff
+    /// raw && !paused (then the risk gate). With LIVE_MODEL=fp, LIVE_RULE=q98, WEATHER_PAUSE=1 and no WEATHER_THETA this
+    /// is aiden-paper's fp `buy` flag (decisions.jsonl buy.fp) and raw its `buy_raw.fp`.
+    pub fn rule_pick(&self, score: f64, cut: f64, wx: (f64, u32, bool)) -> (bool, bool) {
+        let paused = if !self.weather_pause {
+            false
+        } else if let Some(th) = self.theta_override() {
+            wx.0.is_finite() && wx.0 >= th
+        } else {
+            wx.2
+        };
+        (score.is_finite() && score >= cut, paused)
+    }
+
     /// SOL to spend on one buy with this score and cutoff (SIZE_MODE).
     pub fn size_for(&self, score: f64, cut: f64) -> f64 {
         if self.size_mode != "tiers" {
@@ -928,6 +945,69 @@ mod tests {
         assert!(load("F1FIX_FIXED_CUT=nan\n").is_err());
         assert!(load("F1FIX_FIXED_CUT=x\n").is_err());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// the trading keys of the running aiden-live .env on 3 Dec (from `aiden-live config`), fingerprint dbcad40668a5d611
+    const LIVE_1203_ENV: &str = "WALLET_PUBKEY_EXPECTED=x\nLIVE_MODEL=f1\nLIVE_RULE=q98\nSIZE_SOL=0.06375\nSIZE_MODE=tiers\n\
+        SIZE_TIER_EDGES=0.0065,0.0155,0.0292,0.0549\nSIZE_TIER_MULT=0.5,1,1,1,2\nTAKE_PROFIT=1.3\nSTOP_LOSS=0.8\nTIME_LIMIT_S=120.0\n\
+        BUY_SLIPPAGE_BPS=5000\nTP_SELL_SLIPPAGE_BPS=1500\nRETRY_SELL_SLIPPAGE_BPS=2000\nSL_SELL_ANY_PRICE=1\nCU_LIMIT=130000\n\
+        CU_PRICE_MICROLAMPORTS=100000\nTIP_LAMPORTS=10000\nSELL_TIP_LAMPORTS=10000\nHEDGE=1\nMAX_OPEN_POSITIONS=5\nMIN_BALANCE_SOL=0.1\n\
+        MAX_SESSION_LOSS_SOL=1.5\nTOO_LATE_SLOTS=4\nSESSION_HOURS=0.0\nRESEND_S=8.0\nSELL_GIVE_UP=30\nRECOUNT_GIVE_UP=3\n\
+        VAULT_SWITCH_GIVE_UP=3\nWEATHER_PAUSE=0\nWEATHER_THETA=\nRUG_MEMORY_MIN=0\nRUG_MODEL=0\nRUG_MODEL_THRESHOLD=0.3\nFAC_MODEL=0\n\
+        FAC_MODEL_THRESHOLD=0.2\nSTACK_FP=0\nSTACK_FP_SIZE_SOL=0.0425\nF1FIX_MODEL=1\n";
+
+    /// the trading keys of /root/aiden-bot/.env.fp (aiden-live-fp): aiden-live's execution keys, the paper fp rule
+    pub(crate) const FP_ENV: &str = "WALLET_PUBKEY_EXPECTED=x\nLIVE_MODEL=fp\nLIVE_RULE=q98\nSIZE_SOL=0.05\nSIZE_MODE=flat\n\
+        TAKE_PROFIT=1.3\nSTOP_LOSS=0.8\nTIME_LIMIT_S=120\n\
+        BUY_SLIPPAGE_BPS=5000\nTP_SELL_SLIPPAGE_BPS=1500\nRETRY_SELL_SLIPPAGE_BPS=2000\nSL_SELL_ANY_PRICE=1\nCU_LIMIT=130000\n\
+        CU_PRICE_MICROLAMPORTS=100000\nTIP_LAMPORTS=10000\nSELL_TIP_LAMPORTS=10000\nHEDGE=1\nMAX_OPEN_POSITIONS=5\nMIN_BALANCE_SOL=0.1\n\
+        MAX_SESSION_LOSS_SOL=1.0\nTOO_LATE_SLOTS=4\nSESSION_HOURS=0.0\nRESEND_S=8.0\nSELL_GIVE_UP=30\nRECOUNT_GIVE_UP=3\n\
+        VAULT_SWITCH_GIVE_UP=3\nWEATHER_PAUSE=1\nWEATHER_THETA=\nRUG_MEMORY_MIN=0\nRUG_MODEL=0\nFAC_MODEL=0\nSTACK_FP=0\nF1FIX_MODEL=0\n";
+
+    fn load_text(tag: &str, text: &str) -> anyhow::Result<super::Config> {
+        let dir = std::env::temp_dir().join(format!("{tag}-env-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("env");
+        std::fs::write(&f, text).unwrap();
+        std::fs::set_permissions(&f, std::os::unix::fs::PermissionsExt::from_mode(0o600)).unwrap();
+        let r = super::load(&f);
+        let _ = std::fs::remove_dir_all(&dir);
+        r
+    }
+
+    #[test]
+    fn running_live_fingerprint_unchanged() {
+        // this build (rule_pick, fp-replay, keygen --key-file) adds no setting: aiden-live's .env keeps its session
+        let c = load_text("live1203", LIVE_1203_ENV).unwrap();
+        assert_eq!(c.settings.fingerprint(), "dbcad40668a5d611");
+    }
+
+    #[test]
+    fn fp_alone_settings() {
+        let s = load_text("fplive", FP_ENV).unwrap().settings;
+        assert_eq!((s.model.as_str(), s.rule.as_str(), s.size_mode.as_str()), ("fp", "q98", "flat"));
+        assert_eq!(s.model_index(), crate::engine::MODEL_NAMES.iter().position(|m| *m == "fp"));
+        assert!(s.weather_pause && s.theta_override().is_none(), "the paper's pause with models/meta.json weather_theta");
+        assert!(!s.rug_model && !s.fac_model && !s.stack_fp && !s.f1fix_model && s.rug_memory_min == 0);
+        assert_eq!((s.take_profit, s.stop_loss, s.time_limit_s), (1.3, 0.8, 120.0));
+        assert_eq!((s.max_open_positions, s.max_session_loss_sol), (5, 1.0));
+        // flat 0.05 at every margin, no tiers
+        for (sc, cut) in [(0.0227, 0.0226), (0.2, 0.0226), (0.03, 0.0)] {
+            assert_eq!(s.size_for(sc, cut), 0.05);
+        }
+        assert_eq!(s.max_size(), 0.05);
+        // pick == score >= cut; paused == the engine's paper flag; NaN score never buys
+        assert_eq!(s.rule_pick(0.0226, 0.0226, (0.01, 300, false)), (true, false));
+        assert_eq!(s.rule_pick(0.02259, 0.0226, (0.01, 300, false)), (false, false));
+        assert_eq!(s.rule_pick(0.05, 0.0226, (0.06, 300, true)), (true, true));
+        assert_eq!(s.rule_pick(f64::NAN, 0.0226, (0.01, 300, false)).0, false);
+        assert_ne!(s.fingerprint(), live_1203().fingerprint());
+        // = /root/aiden-bot/.env.fp (`aiden-live --env .env.fp fingerprint`, 3 Dec)
+        assert_eq!(s.fingerprint(), "7ef5697d81714be5");
+        // aiden-live's f1 rule_pick = its old inline code: WEATHER_PAUSE=0 never pauses
+        let live = load_text("live1203b", LIVE_1203_ENV).unwrap().settings;
+        assert_eq!(live.rule_pick(0.05, 0.039, (0.2, 300, true)), (true, false));
+        assert_eq!(live.rule_pick(0.038, 0.039, (0.2, 300, true)), (false, false));
     }
 
     #[test]

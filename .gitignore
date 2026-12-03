@@ -37,3 +37,8 @@ __pycache__/
 *.npz
 *.cache
 cache/
+
+# aiden-live-fp (second live bot): its data dir and smoke-run outputs
+data-live-fp/
+research/live/fplive/smoke/*/
+research/live/fplive/paper_1203.jsonl
