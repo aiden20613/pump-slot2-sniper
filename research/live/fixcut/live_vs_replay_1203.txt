@@ -1,0 +1,4 @@
+2026-12-03 1.1h..replay end: live decisions with a V1F score 69 (logged only when score >= cut_q98 / picks), in replay 69
+V1F score live vs replay: max |diff| 0.000e+00, exact 69 / 69
+live line(s) (dynamic q98): [0.038991221267515676]
+replay launches in window 4529: picks at fixed 0.025: 89; at the dynamic 0.0390: 68 (live want 68, live raw picks logged 68)

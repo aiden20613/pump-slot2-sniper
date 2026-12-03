@@ -1,0 +1,8 @@
+decisions (first per mint): fixed 14583, dynamic 14583, old binary 14583; same mints True
+V1F score max |diff|: fixed vs old binary 0.000e+00, dynamic vs old binary 0.000e+00
+model q98 cutoff (old binary 'cut'): [0.038991221267515676]; fixed line(s) [0.025], dynamic line(s) [0.038991221267515676]
+FIXED 0.025: replay picks 314, research rule s >= 0.025 picks 314, pick mismatches 0, tier-multiplier mismatches 0 (of 314)
+DYNAMIC (cut 0): replay picks 231, old rule s >= 0.038991 picks 231, mismatches 0
+fixed vs dynamic picks: both 231, only fixed 83, only dynamic 0
+tier mix (x0.5 / x1 / x2): fixed 46 / 185 / 83, dynamic 31 / 131 / 69
+PARITY OK

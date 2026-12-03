@@ -1,0 +1,18 @@
+fixcut_smoke.sh dry runs beside the live bot (target-fixcut, scratch paths, throwaway key deleted after, LIVE_SEND=0,
+DRY_PROBES=0, public RPC; every other setting from the live .env; models read from models-live), 3 Dec UTC:
+
+1) 12:20-12:32 (720 s), F1FIX_FIXED_CUT=0.025: fingerprint 94d1f3ef25296e0c, status line 'fixed 0.025 (model q98 0.0390)',
+   107 live decisions, 0 with a V1F score >= 0.025 (none logged), no alerts/errors, peak RSS 311 MB. The live bot logged 0
+   decisions (none >= its 0.039) in the same window.
+2) 12:32-12:48 (960 s), 0.025: 138 live decisions, again 0 >= 0.025 (quiet market; live also 0), no errors.
+   (the script's last lines broke because it was edited while running; key dir removed by hand.)
+3) 12:49-12:58 (540 s), F1FIX_FIXED_CUT=0.001 to force picks and exercise the buy path (fingerprint a00bb64f8b0c8c53):
+fingerprint a00bb64f8b0c8c53, mode DRY RUN, line: fixed 0.001 (model q98 0.0390), engine decisions 135, logged 4, wanted 4, errors []
+decisions with line != 0.001 / fixed false / pick or want != (score >= 0.001): 0
+  dry buy EmcWhEbK score 0.0089 margin +0.0079 (dynamic margin -0.0301) size 0.06375 expected 0.06375 state closed
+  dry buy 93xPwRZG score 0.0015 margin +0.0005 (dynamic margin -0.0375) size 0.03188 expected 0.03188 state closed
+  dry buy YmVJYS28 score 0.0074 margin +0.0064 (dynamic margin -0.0316) size 0.03188 expected 0.03188 state closed
+dry buys 4, with a trade record 3, size mismatches 0; skips 0:
+   (4th dry buy 9sJ9rqKG score 0.0319 -> 0.06375 SOL (margin +0.0309 = x1 group), still open at the timeout, so no
+   trade record; log line 'DRY BUY ... score 0.0319 >= 0.0010: 0.06375 SOL'.) All 4 are below the dynamic 0.039 line:
+   bought only because of the fixed line, sized from the fixed line's margin.

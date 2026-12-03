@@ -28,6 +28,9 @@
 //!                              engine state's end feed its index as the start-up history)
 //!     [--f1fix-dir DIR]        (needs --fac-dir) + the F1FIX score, cutoffs, its 18 new and 61 factory inputs on EVERY
 //!                              decision ("f1fix": f1fix.txt/json of DIR), as F1FIX_MODEL=1 computes them
+//!     [--f1fix-cut X]          (with --f1fix-dir) the F1FIX buy line as F1FIX_FIXED_CUT=X runs it (0 / absent: the model's
+//!                              q98 cutoff): "f1fix" also gets line, fixed, pick (s >= line) and mult (the SIZE_TIER_MULT
+//!                              of s - line at the default edges / mults), computed by the trader's own cfg functions
 //!
 //! ALL configuration comes from /root/aiden-bot/.env (root-owned, mode 600; see .env.example): `--env FILE` names
 //! another file (tests); `--no-catchup` skips the catch-up from the recordings.
@@ -97,12 +100,13 @@ struct Args {
     rug_dir: Option<String>,
     fac_dir: Option<String>,
     f1fix_dir: Option<String>,
+    f1fix_cut: f64,
     files: Vec<String>,
 }
 
 fn args() -> Args {
     let mut a = Args { cmd: "run".into(), env: PathBuf::from(cfg::ENV_FILE), catchup: true, mint: None, amount: None, shadow: None,
-                      out: None, rug_min: 10, fast: false, state: None, models: None, f1_dir: None, rug_dir: None, fac_dir: None, f1fix_dir: None, files: Vec::new() };
+                      out: None, rug_min: 10, fast: false, state: None, models: None, f1_dir: None, rug_dir: None, fac_dir: None, f1fix_dir: None, f1fix_cut: 0.0, files: Vec::new() };
     let v: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
     while i < v.len() {
@@ -125,6 +129,7 @@ fn args() -> Args {
             "--rug-dir" => a.rug_dir = Some(val()),
             "--fac-dir" => a.fac_dir = Some(val()),
             "--f1fix-dir" => a.f1fix_dir = Some(val()),
+            "--f1fix-cut" => a.f1fix_cut = val().parse().expect("--f1fix-cut: a number (0 = the model's q98 cutoff)"),
             "rugmem-replay" | "f1-replay" => a.cmd = s.to_string(),
             "keygen" | "pubkey" | "fingerprint" | "config" | "run" => a.cmd = s.to_string(),
             "jup-sim" => {
@@ -297,6 +302,7 @@ fn run(a: &Args) -> anyhow::Result<()> {
               cfg::redact(&rpc_url, &helius), cfg::redact(&sender_url, &helius), settings.fingerprint());
     if settings.model == "f1" {
         eprintln!("aiden-live: fp stack (STACK_FP): {}", settings.stack_text());
+        eprintln!("aiden-live: F1FIX (F1FIX_MODEL={}) buy line: {}", settings.f1fix_model as u8, settings.f1fix_line_text(None));
     }
     let (rpc_tx, rpc_rx) = crossbeam_channel::unbounded();
     let (rpc_back_tx, rpc_back) = crossbeam_channel::unbounded();
@@ -933,11 +939,16 @@ fn f1_replay(a: &Args) -> anyhow::Result<()> {
         None => None,
     };
     // --f1fix-dir (needs --fac-dir: its index): the F1FIX score + its 18 new inputs on EVERY decision (as F1FIX_MODEL=1 runs)
+    // --f1fix-cut: the buy line / tier as the trader computes them (cfg::Settings, rule q98, default tier edges, size 1 = the multiplier)
+    anyhow::ensure!(a.f1fix_cut.is_finite() && (0.0..=0.5).contains(&a.f1fix_cut), "--f1fix-cut: 0 or a line in (0, 0.5]");
+    let fix_set = cfg::Settings { model: "f1".into(), rule: "q98".into(), f1fix_model: true, f1fix_fixed_cut: a.f1fix_cut,
+                                  size_mode: "tiers".into(), size_sol: 1.0, ..Default::default() };
     let fixm = match &a.f1fix_dir {
         Some(d) => {
             anyhow::ensure!(facm.is_some(), "--f1fix-dir needs --fac-dir (the factory index computes its inputs)");
             let m = f1fix::F1fix::load(d)?;
-            eprintln!("F1FIX from {d}: model day {}, {} inputs, cutoff {:.6}", m.model_day, m.n_features, m.cutoff);
+            eprintln!("F1FIX from {d}: model day {}, {} inputs, cutoff {:.6}, buy line {}", m.model_day, m.n_features, m.cutoff,
+                      fix_set.f1fix_line_text(Some(m.cutoff)));
             Some(m)
         }
         None => None,
@@ -1004,7 +1015,10 @@ fn f1_replay(a: &Args) -> anyhow::Result<()> {
                         let nw = fx.new_inputs(&d.mint, d.t0, d.feats[dev_i]);
                         let sx = xm.score(&d.feats, &fast, &nw, &inp);
                         let nn = |v: &[f64]| v.iter().map(|x| if x.is_finite() { json!(x) } else { serde_json::Value::Null }).collect::<Vec<_>>();
-                        xj = json!({"s": sx, "cut": xm.cutoff, "cut_q99": xm.cutoff_q99, "model_day": xm.model_day, "new": nn(&nw), "fac": nn(&inp)});
+                        let (line, fixed) = fix_set.f1fix_line(xm.cut(&fix_set.rule));
+                        let pick = sx.is_finite() && sx >= line;
+                        xj = json!({"s": sx, "cut": xm.cutoff, "cut_q99": xm.cutoff_q99, "model_day": xm.model_day, "new": nn(&nw), "fac": nn(&inp),
+                                    "line": line, "fixed": fixed, "pick": pick, "mult": if pick { json!(fix_set.size_for(sx, line)) } else { serde_json::Value::Null }});
                     }
                     if let Some((fm, fx)) = facm.as_mut() {
                         if s >= m.cutoff {

@@ -455,9 +455,10 @@ impl Trader {
 
     /// A (re)loaded F1FIX model (between feed lines).
     pub fn set_f1fix(&mut self, m: crate::f1fix::F1fix) {
-        self.log(format!("F1FIX model loaded: model day {} (trading day {}), {} inputs, trained on {} rows, cutoff q98 {:.6} q99 {:.6} ({}), sha256 {}…",
+        self.log(format!("F1FIX model loaded: model day {} (trading day {}), {} inputs, trained on {} rows, cutoff q98 {:.6} q99 {:.6} ({}), buy line {}, sha256 {}…",
                          m.model_day, m.trading_day, m.n_features, m.train_rows, m.cutoff, m.cutoff_q99,
-                         if self.settings.f1fix_model { "ON: decides the buys" } else { "OFF: logged only" }, &m.sha256[..12]));
+                         if self.settings.f1fix_model { "ON: decides the buys" } else { "OFF: logged only" },
+                         self.settings.f1fix_line_text(Some(m.cutoff)), &m.sha256[..12]));
         self.f1fix = Some(m);
         self.f1fix_missing_logged = false;
     }
@@ -880,7 +881,8 @@ impl Trader {
                 (Some(x), Some(m)) => {
                     fix_score = Some(x);
                     score = x;
-                    cut = m.cut(&self.settings.rule);
+                    // F1FIX_FIXED_CUT (q98 rule only): a fixed line for the pick AND the tier margin; 0 = the model's cutoff
+                    cut = self.settings.f1fix_line(m.cut(&self.settings.rule)).0;
                     cut_q98 = m.cutoff;
                     model_day = m.model_day.clone();
                 }
@@ -992,9 +994,11 @@ impl Trader {
                 v["fac_p"] = json!(fac_p);
                 v["fac_model_day"] = json!(self.facm.as_ref().map(|m| m.model_day.clone()));
                 v["f1_score"] = json!(f1_score);
+                // cut = the line used (F1FIX_FIXED_CUT or the model's cutoff of LIVE_RULE), cut_q98 = the model's dynamic q98
+                let line = self.f1fix.as_ref().map(|m| self.settings.f1fix_line(m.cut(&self.settings.rule)).0);
                 v["f1fix"] = json!({"on": self.settings.f1fix_model, "score": fix_score,
-                    "cut": self.f1fix.as_ref().map(|m| m.cut(&self.settings.rule)), "cut_q98": self.f1fix.as_ref().map(|m| m.cutoff),
-                    "pick": fix_score.zip(self.f1fix.as_ref()).map(|(x, m)| x >= m.cut(&self.settings.rule)),
+                    "cut": line, "cut_q98": self.f1fix.as_ref().map(|m| m.cutoff), "fixed": self.settings.f1fix_fixed(),
+                    "pick": fix_score.zip(line).map(|(x, c)| x >= c),
                     "model_day": self.f1fix.as_ref().map(|m| m.model_day.clone())});
                 if raw {
                     // the fp stack on every F1 pick: fp agrees? and what the 2nd buy did (shadow when STACK_FP=0)
@@ -2427,6 +2431,15 @@ impl Trader {
                            "fp_agreed": self.stack_n[1], "second_buys": self.stack_n[2], "skipped": self.stack_n[3],
                            "fp_missing": self.stack_n[4], "accounts_to_close": self.ata_open.len(),
                            "open_legs2": self.positions.iter().filter(|p| p.open() && p.stack.as_ref().is_some_and(|x| x.leg == 2)).count()});
+        // the F1FIX block (its own json! call: the state json! below is at the macro recursion limit)
+        let f1fix_block = json!({"on": self.settings.f1fix_model, "loaded": self.f1fix.is_some(),
+                                "model_day": self.f1fix.as_ref().map(|m| m.model_day.clone()),
+                                "cutoff": self.f1fix.as_ref().map(|m| m.cut(&self.settings.rule)),
+                                "cutoff_q98": self.f1fix.as_ref().map(|m| m.cutoff),
+                                "line": self.f1fix.as_ref().map(|m| self.settings.f1fix_line(m.cut(&self.settings.rule)).0),
+                                "fixed": self.settings.f1fix_fixed(), "fixed_cut": self.settings.f1fix_fixed_cut,
+                                "line_text": self.settings.f1fix_line_text(self.f1fix.as_ref().map(|m| m.cutoff)),
+                                "sha256": self.f1fix.as_ref().map(|m| m.sha256.clone())});
         json!({
             "updated": now(), "mode": if armed.is_ok() { "LIVE" } else { "DRY RUN" }, "not_armed_because": armed.err(),
             "wallet": self.wallet_b58, "balance_sol": self.balance.map(|b| b as f64 / 1e9),
@@ -2460,10 +2473,7 @@ impl Trader {
                                 "launches_indexed": self.rugidx.as_ref().map_or(0, |x| x.launches()),
                                 "history_wallets": self.rugidx.as_ref().map_or(0, |x| x.history),
                                 "vetoed": self.stats.skipped.get("rug model").copied().unwrap_or(0)}),
-            "f1fix_model": json!({"on": self.settings.f1fix_model, "loaded": self.f1fix.is_some(),
-                                "model_day": self.f1fix.as_ref().map(|m| m.model_day.clone()),
-                                "cutoff": self.f1fix.as_ref().map(|m| m.cut(&self.settings.rule)),
-                                "sha256": self.f1fix.as_ref().map(|m| m.sha256.clone())}),
+            "f1fix_model": f1fix_block,
             "fac_model": json!({"on": self.settings.fac_model, "threshold": self.settings.fac_model_threshold,
                                 "loaded": self.facm.is_some(), "model_day": self.facm.as_ref().map(|m| m.model_day.clone()),
                                 "trading_day": self.facm.as_ref().map(|m| m.trading_day.clone()),

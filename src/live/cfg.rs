@@ -91,10 +91,20 @@ pub struct Settings {
     /// while off: the fingerprint is unchanged.
     #[serde(skip_serializing_if = "is_false")]
     pub f1fix_model: bool,
+    /// F1FIX_FIXED_CUT (approved by Aiden): > 0 = a FIXED buy line for the F1FIX score instead of f1fix.json's dynamic
+    /// q98 cutoff: buy iff score >= this value, and the tier margin is score - this value (same edges / mults). Applies
+    /// only with LIVE_RULE=q98 (the q99 rule keeps f1fix.json's cutoff_q99); decides only with F1FIX_MODEL=1 (with 0 it
+    /// is just the line of the logged shadow pick). 0 (default) = the dynamic q98 cutoff, not serialized: the
+    /// fingerprint of an .env without the key (or with 0) is unchanged.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub f1fix_fixed_cut: f64,
 }
 
 fn is_false(b: &bool) -> bool {
     !*b
+}
+fn is_zero(x: &f64) -> bool {
+    *x == 0.0
 }
 fn is_default_rug_thr(x: &f64) -> bool {
     *x == 0.3
@@ -159,6 +169,7 @@ impl Default for Settings {
             stack_fp: false,
             stack_fp_size_sol: DEFAULT_STACK_SIZE,
             f1fix_model: false,
+            f1fix_fixed_cut: 0.0,
         }
     }
 }
@@ -180,6 +191,29 @@ impl Settings {
     pub fn model_index(&self) -> Option<usize> {
         let m = if self.model == "f1" { "fp" } else { self.model.as_str() };
         crate::engine::MODEL_NAMES.iter().position(|x| *x == m)
+    }
+
+    /// F1FIX_FIXED_CUT in force? (> 0 and LIVE_RULE=q98; the q99 rule keeps the model's cutoff_q99)
+    pub fn f1fix_fixed(&self) -> bool {
+        self.f1fix_fixed_cut > 0.0 && self.rule == "q98"
+    }
+
+    /// The F1FIX buy line: (line, fixed). `model_cut` = the model's cutoff of LIVE_RULE (f1fix.json q98 / q99). The same
+    /// line is the pick bar (score >= line) and the tier margin's base (score - line).
+    pub fn f1fix_line(&self, model_cut: f64) -> (f64, bool) {
+        if self.f1fix_fixed() { (self.f1fix_fixed_cut, true) } else { (model_cut, false) }
+    }
+
+    /// One line for logs / status: the F1FIX buy line.
+    pub fn f1fix_line_text(&self, model_q98: Option<f64>) -> String {
+        let q = model_q98.map_or("n/a".to_string(), |c| format!("{c:.4}"));
+        if self.f1fix_fixed() {
+            format!("fixed {} (model q98 {q})", self.f1fix_fixed_cut)
+        } else if self.f1fix_fixed_cut > 0.0 {
+            format!("{} (F1FIX_FIXED_CUT={} ignored: LIVE_RULE={})", if self.rule == "q99" { "dynamic q99" } else { "dynamic" }, self.f1fix_fixed_cut, self.rule)
+        } else {
+            format!("dynamic q98 {q}")
+        }
     }
 
     /// SOL to spend on one buy with this score and cutoff (SIZE_MODE).
@@ -286,7 +320,7 @@ impl Default for Options {
 }
 
 /// .env key -> (section, field). `s`: Settings, `o`: Options.
-const KEYS: [(&str, char, &str); 55] = [
+const KEYS: [(&str, char, &str); 56] = [
     ("LIVE_MODEL", 's', "model"),
     ("LIVE_RULE", 's', "rule"),
     ("SIZE_SOL", 's', "size_sol"),
@@ -324,6 +358,7 @@ const KEYS: [(&str, char, &str); 55] = [
     ("STACK_FP", 's', "stack_fp"),
     ("STACK_FP_SIZE_SOL", 's', "stack_fp_size_sol"),
     ("F1FIX_MODEL", 's', "f1fix_model"),
+    ("F1FIX_FIXED_CUT", 's', "f1fix_fixed_cut"),
     ("LIVE_SEND", 'o', "live_send"),
     ("RPC_URL", 'o', "rpc_url"),
     ("SENDER_URL", 'o', "sender_url"),
@@ -470,6 +505,7 @@ pub fn load(env: &Path) -> anyhow::Result<Config> {
     s["stack_fp"] = serde_json::json!(false);
     s["stack_fp_size_sol"] = serde_json::json!(DEFAULT_STACK_SIZE);
     s["f1fix_model"] = serde_json::json!(false);
+    s["f1fix_fixed_cut"] = serde_json::json!(0.0);
     let mut o = serde_json::to_value(Options::default())?;
     let mut files: std::collections::HashMap<&str, String> = FILE_KEYS.iter().map(|(k, d)| (*k, d.to_string())).collect();
     for (k, v) in &pairs {
@@ -512,6 +548,9 @@ pub fn load(env: &Path) -> anyhow::Result<Config> {
     }
     if settings.f1fix_model && settings.model != "f1" {
         anyhow::bail!("F1FIX_MODEL=1 needs LIVE_MODEL=f1 (it replaces F1's score and cutoff)");
+    }
+    if !(settings.f1fix_fixed_cut.is_finite() && settings.f1fix_fixed_cut >= 0.0 && settings.f1fix_fixed_cut <= 0.5) {
+        anyhow::bail!("F1FIX_FIXED_CUT={}: 0 (off: f1fix.json's dynamic q98 cutoff) or a fixed F1FIX buy line in (0, 0.5]", settings.f1fix_fixed_cut);
     }
     if !(settings.stack_fp_size_sol > 0.0 && settings.stack_fp_size_sol <= 0.5) {
         anyhow::bail!("STACK_FP_SIZE_SOL={}: SOL per 2nd buy, in (0, 0.5]", settings.stack_fp_size_sol);
@@ -581,6 +620,7 @@ pub fn describe(c: &Config) -> String {
     s["stack_fp"] = serde_json::json!(c.settings.stack_fp);
     s["stack_fp_size_sol"] = serde_json::json!(c.settings.stack_fp_size_sol);
     s["f1fix_model"] = serde_json::json!(c.settings.f1fix_model);
+    s["f1fix_fixed_cut"] = serde_json::json!(c.settings.f1fix_fixed_cut);
     let o = serde_json::to_value(&c.opts).unwrap_or_default();
     let mut lines = Vec::new();
     for (k, sec, f) in KEYS.iter() {
@@ -817,6 +857,89 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// the settings of the running live .env (3 Dec): f1, q98, 0.06375 tiers, factory veto off at 0.2, purple off, V1F on
+    fn live_1203() -> super::Settings {
+        super::Settings { model: "f1".into(), rule: "q98".into(), size_sol: 0.06375, size_mode: "tiers".into(), fac_model: false,
+                          fac_model_threshold: 0.2, stack_fp: false, f1fix_model: true, ..Default::default() }
+    }
+
+    #[test]
+    fn f1fix_fixed_cut_off_keeps_the_fingerprint() {
+        let v = serde_json::to_value(super::Settings::default()).unwrap();
+        assert!(v.get("f1fix_fixed_cut").is_none());
+        let live = live_1203();
+        let off = super::Settings { f1fix_fixed_cut: 0.0, ..live.clone() };
+        assert_eq!(off.fingerprint(), live.fingerprint());
+        let on = super::Settings { f1fix_fixed_cut: 0.025, ..live.clone() };
+        assert_ne!(on.fingerprint(), live.fingerprint());
+        // off: the line is the model's cutoff of LIVE_RULE, exactly as before
+        assert_eq!(live.f1fix_line(0.039), (0.039, false));
+        assert_eq!(on.f1fix_line(0.039), (0.025, true));
+        // the q99 rule keeps the model's cutoff_q99
+        let q99 = super::Settings { rule: "q99".into(), ..on.clone() };
+        assert!(!q99.f1fix_fixed());
+        assert_eq!(q99.f1fix_line(0.0736), (0.0736, false));
+        assert_eq!(live.f1fix_line_text(Some(0.039)), "dynamic q98 0.0390");
+        assert_eq!(on.f1fix_line_text(Some(0.038991)), "fixed 0.025 (model q98 0.0390)");
+        assert!(q99.f1fix_line_text(Some(0.0736)).contains("ignored"));
+    }
+
+    #[test]
+    fn f1fix_fixed_cut_picks_and_tiers() {
+        // pick iff score >= the fixed line; tier margin = score - the fixed line (searchsorted 'left' on the same edges)
+        let on = super::Settings { f1fix_fixed_cut: 0.025, ..live_1203() };
+        let (line, fixed) = on.f1fix_line(0.039);
+        assert!(fixed && line == 0.025);
+        let pick = |s: f64| s.is_finite() && s >= line;
+        assert!(pick(0.025) && pick(0.0251) && !pick(0.0249) && !pick(f64::NAN));
+        assert!(pick(0.03)); // a coin the dynamic 0.039 line would not buy
+        let close = |a: f64, b: f64| (a - b).abs() < 1e-12;
+        let b = 0.06375;
+        assert!(close(on.size_for(0.025 + 0.0010, line), 0.5 * b));
+        assert!(close(on.size_for(0.025 + 0.0065, line), 0.5 * b)); // on an edge: lower group
+        assert!(close(on.size_for(0.025 + 0.0066, line), b));
+        assert!(close(on.size_for(0.025 + 0.0292, line), b));
+        assert!(close(on.size_for(0.025 + 0.0549, line), b));
+        assert!(close(on.size_for(0.025 + 0.0550, line), 2.0 * b));
+        // the same score against the dynamic 0.039 line is one group lower
+        assert!(close(on.size_for(0.044, line), b) && close(on.size_for(0.044, 0.039), 0.5 * b));
+    }
+
+    #[test]
+    fn f1fix_fixed_cut_env_keys() {
+        let dir = std::env::temp_dir().join(format!("fixcut-env-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("env");
+        let base = "WALLET_PUBKEY_EXPECTED=x\nLIVE_MODEL=f1\nLIVE_RULE=q98\nSIZE_SOL=0.06375\nSIZE_MODE=tiers\nFAC_MODEL=0\nFAC_MODEL_THRESHOLD=0.2\nSTACK_FP=0\nF1FIX_MODEL=1\n";
+        let load = |extra: &str| {
+            std::fs::write(&f, format!("{base}{extra}")).unwrap();
+            std::fs::set_permissions(&f, std::os::unix::fs::PermissionsExt::from_mode(0o600)).unwrap();
+            super::load(&f)
+        };
+        let fp0 = load("").unwrap().settings.fingerprint();
+        assert_eq!(fp0, live_1203().fingerprint());
+        // (the real .env's fingerprint dbcad40668a5d611 is checked with the binary: research/live/FIXCUT_DEPLOY.md)
+        assert_eq!(load("F1FIX_FIXED_CUT=0\n").unwrap().settings.fingerprint(), fp0);
+        assert_eq!(load("F1FIX_FIXED_CUT=0.0\n").unwrap().settings.fingerprint(), fp0);
+        let on = load("F1FIX_FIXED_CUT=0.025\n").unwrap().settings;
+        assert!(on.f1fix_fixed_cut == 0.025 && on.f1fix_fixed() && on.fingerprint() != fp0);
+        assert!(load("F1FIX_FIXED_CUT=-0.01\n").is_err());
+        assert!(load("F1FIX_FIXED_CUT=0.6\n").is_err());
+        assert!(load("F1FIX_FIXED_CUT=nan\n").is_err());
+        assert!(load("F1FIX_FIXED_CUT=x\n").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn env_example_has_every_key() {
+        let ex = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/.env.example")).unwrap();
+        let keys: Vec<&str> = ex.lines().filter_map(|l| l.trim().split_once('=').map(|x| x.0.trim())).filter(|k| !k.starts_with('#')).collect();
+        for (k, _, _) in super::KEYS.iter() {
+            assert!(keys.contains(k), ".env.example lacks {k}");
+        }
+        assert!(ex.contains("F1FIX_FIXED_CUT=0\n"));
+    }
+
     #[test]
     fn stack_fp_rule() {
         use super::Settings as S;
@@ -857,7 +980,7 @@ mod tests {
         let o = serde_json::to_value(super::Options::default()).unwrap();
         let mut s = s;
         for k in ["size_mode", "size_tier_edges", "size_tier_mult", "rug_model", "rug_model_threshold", "fac_model", "fac_model_threshold",
-                  "stack_fp", "stack_fp_size_sol", "f1fix_model"] {
+                  "stack_fp", "stack_fp_size_sol", "f1fix_model", "f1fix_fixed_cut"] {
             s[k] = serde_json::json!("");
         }
         for f in s.as_object().unwrap().keys() {

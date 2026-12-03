@@ -86,6 +86,12 @@ print(f"rule: {st['model']} {st['rule']} size {st['size_sol']} SOL{(' x ' + st.g
 f1 = s.get("f1")
 if st["model"] == "f1":
     print(f"F1 model: {'model day ' + str(f1.get('model_day')) + ' (trading day ' + str(f1.get('trading_day')) + '), cutoff q98 ' + format(f1.get('cutoff_q98'), '.6f') + ', ' + str(f1.get('inputs')) + ' inputs, ' + str(f1.get('fast_launches_followed')) + ' launches in the fast-input history' if f1 and f1.get('loaded') else 'NOT LOADED (no buys): ' + str((f1 or {}).get('dir'))}")
+fx = s.get("f1fix_model")
+if st["model"] == "f1" and fx is not None:
+    # the V1F (F1FIX) buy line: fixed (F1FIX_FIXED_CUT) or the model's dynamic cutoff; older binaries have no line_text
+    lt = fx.get("line_text") or (f"dynamic {st['rule']} {fx.get('cutoff'):.4f}" if fx.get("cutoff") is not None else "n/a")
+    print(f"V1F line: {lt}" + ("" if fx.get("on") else " (F1FIX_MODEL=0: logged only)")
+          + (f", model day {fx.get('model_day')}" if fx.get("loaded") else ", V1F model NOT LOADED" + (" (no buys)" if fx.get("on") else "")))
 fm = s.get("fac_model")
 if st["model"] == "f1" and fm is not None:
     print(f"factory model: {'ON' if fm.get('on') else 'OFF (P logged only)'}, threshold {fm.get('threshold')}, "
