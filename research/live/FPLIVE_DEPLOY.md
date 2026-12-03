@@ -63,11 +63,14 @@ it can only fire if balance - 0.1 (MIN_BALANCE_SOL) >= 1.0, i.e. fund >= 1.1 SOL
 - `cargo test --release --bin aiden-live`: 53 passed (incl. new `fp_alone_tests::*`, `cfg::tests::fp_alone_settings`,
   `cfg::tests::running_live_fingerprint_unchanged`).
 - Parity, 3 Dec 00:00-21:3x UTC (`research/live/fplive/`: paper_day.py, `aiden-live fp-replay --env .env.fp`, parity.py):
-  13,393 decisions. After the nightly reload (models of 2 Dec): 12,929 / 12,929 identical on score, cut, crash30, launch
-  count, pause, pick (buy_raw) and buy (128 picks, 38 paused, 90 buys). Before the reload (00:00-00:43, paper still on the
-  1 Dec models, rebuilt with research/stackfp/parity/fp_model_of.py, cutoff 0.007474 = the export log): 464 / 464 identical
-  flags (17 picks, 17 buys), scores within 3e-17. The day: 145 picks, 38 blocked by the pause, 107 buys = the paper bot.
-- Dry smoke beside the running live bot: see `research/live/fplive/SMOKE.txt`.
+  13,396 decisions to 21:3x UTC (final binary, sha256 bd85aaaf9b84366d). After the nightly reload (models of 2 Dec):
+  12,932 / 12,932 identical on score, cut, crash30, launch count, pause, pick (buy_raw) and buy (128 picks, 38 paused,
+  90 buys). Before the reload (00:00-00:43, paper still on the 1 Dec models, rebuilt with
+  research/stackfp/parity/fp_model_of.py, cutoff 0.007474 = the export log): 464 / 464 identical flags (17 picks, 17 buys),
+  scores within 3e-17. The day: 145 picks, 38 blocked by the pause, 107 buys = the paper bot. (research/live/fplive/PARITY.txt)
+- Dry smokes beside the running live bot (research/live/fplive/SMOKE.txt): 45 min on the final binary: 10 dry buys, all
+  flat 0.05, the same 9 coins aiden-paper bought in the comparable window (0 extra, 0 missed), 43/43 logged decisions =
+  paper flags; 0 layout errors, 0 alerts, 0 HTTP 429; plus 17 min (no fp pick, paper none either) and 5 min on Helius.
 
 ## Helius load with two bots (same HELIUS_API_KEY as aiden-live; never pump-feed's)
 

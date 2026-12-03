@@ -1,0 +1,19 @@
+aiden-live-fp dry smokes, 3 Dec 2026, beside the running aiden-live (untouched: LIVE, fingerprint dbcad40668a5d611 throughout)
+Each run: target-fplive/release/aiden-live --env <copy of .env.fp> (research/live/fplive/smoke_env.py: LIVE_SEND=0 -> no
+sender thread exists; own data dir research/live/fplive/smoke/<run>/; new wallet 5yDibmKH..., unfunded), CPUQuota 100%,
+MemoryMax 1G, nice 10. Checks: smoke_check.py (decisions vs this engine's and aiden-paper's flags, dry trades, sims),
+smoke_vs_paper.py (dry buys vs aiden-paper's fp buys in the same window).
+
+A  21:34-21:51 UTC (17 min), public RPC, binary of the first build: catch-up from 00:00 UTC 37.6 s, RSS 230 MB.
+   No fp pick in the window (aiden-paper had 0 picks too, 265 decisions). 12 dry probes (0.05 SOL, every 20th decision):
+   all own-buy/hedge/sell sims pass (unfunded: AccountNotFound as expected), shadow buys/sells pass, 0 layout errors,
+   0 alerts. Logged decisions: 12/12 = aiden-paper's flags and exact score.
+B  21:34-21:39 UTC (5 min), the .env.fp Helius key (as deployed): balance read 0.0000 SOL via Helius, 0 HTTP 429,
+   status via livectl-fp.sh (LIVECTL_FP_ENV) shows rule fp q98 0.022641, weather pause ON theta 0.054, breaker -1.0.
+C  21:52-22:37 UTC (45 min), public RPC, FINAL binary (sha256 bd85aaaf9b84366d = commit 72323b3):
+   43 logged decisions: 43/43 = aiden-paper's buy / buy_raw / pause and exact score; 10 dry buys, all 0.05 SOL flat,
+   model fp, no 2nd leg; in the comparable window paper 9 buys = dry 9 buys, same coins (0 only-dry, 0 only-paper);
+   exits 8 take profit, 1 stop loss (Spiral -64.5% dry vs -65.0% paper), 1 time limit; dry ret within ~0-6 pts of
+   paper per coin (dry fills at the live quote). Sims: 43 own-buy pass, 42 own-hedge pass, 43 shadow buys pass,
+   25 shadow-sell pass + 7 info + 1 fail (2006 creator_vault ConstraintSeeds = creator switched: expected, not layout);
+   0 layout errors, 0 alerts, 0 HTTP 429, mode stayed DRY RUN.
