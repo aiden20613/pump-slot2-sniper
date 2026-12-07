@@ -1,0 +1,90 @@
+STACK / AGREEMENT RULES ON THE LIVE F1 RULE (stackfp). 2 Dec 2026 ~02:15 UTC. SIMULATED unless "REAL". Live bot untouched.
+Dir: /root/aiden-bot/research/stackfp/  scripts: prep.py (shared matrix) -> wf.py (fp='base' 4 seeds, ens 4 seed SETS, F1 parity)
+-> det.py (factory detector busy_full, 4 seeds, every launch; LIVE=1 adds 30 Nov seed 1) -> eval.py (rules, cap, curve impact)
+-> report.py -> livecheck.py (REAL trades) -> plot.py.  Outputs: runs_final.csv, summary_final.csv, daily_final.csv,
+curves_final.parquet, agree_final.csv, report_final.txt, live_check.txt/.csv, pnl_stackfp.png. Cache: cache/ (~1.4 GB).
+
+BASELINE: F1 (no factory) reproduced EXACTLY: TEST +0.846 / DD -0.557 (worst seed -0.683), TUNE +0.796 / -0.501.
+R0F (F1 + factory veto 0.3, detector rebuilt from the production cache): TEST +0.880 / -0.414, TUNE +0.786 / -0.482
+(research/factory had +0.847 / -0.409 and +0.775 / -0.466; seed-1 veto decisions agree on 98% of F1 picks).
+
+SIMULATED walk-forward, 4 seeds (final). TUNE 30 Oct-16 Nov | TEST 17-25 Nov | NEW 26-29 Nov. SOL/day, max DD = mean over seeds (worst seed).
+Sorted by TEST max DD. 'better' = seeds whose DD beats R0F (= live now: F1 + factory veto 0.3) in TUNE/TEST/NEW.
+```
+rule                                   TUNE/d     DD | TEST/d DD mean/worst   wDay |  NEW/d     DD | better TUNEp/DD TESTp/DD
+R1F F1 only if fp agrees+F             +0.774 -0.444 | +0.809 -0.398/-0.460 +0.166 | +0.392 -0.382 | 3/4/4      1.74     2.03
+R0F F1 alone+F                         +0.786 -0.482 | +0.880 -0.414/-0.468 +0.220 | +0.337 -0.468 | 0/0/0      1.63     2.12
+R1 F1 only if fp agrees                +0.781 -0.472 | +0.800 -0.493/-0.541 +0.046 | +0.372 -0.427 | 2/0/2      1.66     1.62
+R0 F1 alone                            +0.796 -0.501 | +0.846 -0.557/-0.683 +0.111 | +0.303 -0.567 | 1/0/0      1.59     1.52
+R3F F1 + 2nd buy if ens (flat)+F       +0.993 -0.689 | +1.048 -0.634/-0.696 +0.035 | +0.400 -0.619 | 0/0/0      1.44     1.65
+R5F F1 only if fp AND ens agree+F      +0.380 -0.413 | +0.253 -0.695/-0.767 -0.503 | +0.181 -0.323 | 4/0/4      0.92     0.36
+R4F F1 if fp agrees + 2nd buy (flat)+F +1.210 -0.768 | +1.270 -0.708/-0.791 +0.132 | +0.589 -0.674 | 0/0/0      1.58     1.79
+R2aF F1 + 2nd buy if fp (flat)+F       +1.223 -0.795 | +1.342 -0.711/-0.791 +0.188 | +0.533 -0.726 | 0/0/0      1.54     1.89
+R2tF F1 + 2nd buy if fp (fp tiers)+F   +1.438 -0.918 | +1.588 -0.788/-0.939 +0.300 | +0.673 -0.739 | 0/0/0      1.57     2.02
+R3 F1 + 2nd buy if ens (flat)          +1.008 -0.705 | +1.006 -0.790/-0.974 -0.083 | +0.334 -0.755 | 0/0/0      1.43     1.27
+R5 F1 only if fp AND ens agree         +0.386 -0.419 | +0.241 -0.806/-0.935 -0.547 | +0.135 -0.351 | 4/0/4      0.92     0.30
+R4 F1 if fp agrees + 2nd buy (flat)    +1.217 -0.821 | +1.234 -0.842/-0.936 -0.000 | +0.559 -0.894 | 0/0/0      1.48     1.47
+R2a F1 + 2nd buy if fp (flat)          +1.232 -0.854 | +1.281 -0.873/-1.084 +0.009 | +0.482 -0.999 | 0/0/0      1.44     1.47
+R2t F1 + 2nd buy if fp (fp tiers)      +1.448 -0.990 | +1.519 -1.109/-1.268 +0.133 | +0.639 -1.002 | 0/0/0      1.46     1.37
+```
+TEST detail (per day; buys incl. 2nd buys; per buy = mean ret of all legs):
+```
+rule                                    buys  2nd  rug%  %/buy SOLwork capLost 2nd entry+exit cost worstSeedDD all 4xDD<=3.34?
+R1F F1 only if fp agrees+F               228    0  15.8  +6.14   12.23     0.1                              -0.473  yes (1.89)
+R0F F1 alone+F                           280    0  15.9  +5.77   13.99     0.8                              -0.586  yes (2.35)
+R1 F1 only if fp agrees                  250    0  18.0  +5.49   13.45     0.1                              -0.541  yes (2.16)
+R0 F1 alone                              312    0  18.3  +4.94   15.55     0.8                              -0.725  yes (2.90)
+R3F F1 + 2nd buy if ens (flat)+F         369   89  17.5  +5.65   17.77     1.5         0.22%+0.22%          -0.769  yes (3.08)
+R5F F1 only if fp AND ens agree+F         81    0  23.3  +5.51    4.99     0.0                              -0.767  yes (3.07)
+R4F F1 if fp agrees + 2nd buy (flat)+F   449  223  15.9  +5.93   21.64     6.2         0.23%+0.24%          -0.800  yes (3.20)
+R2aF F1 + 2nd buy if fp (flat)+F         502  222  15.9  +5.75   23.38     7.3         0.23%+0.24%          -0.835  yes (3.34)
+R2tF F1 + 2nd buy if fp (fp tiers)+F     502  222  15.9  +5.73   25.64     7.3         0.25%+0.26%          -1.001   NO (4.00)
+R3 F1 + 2nd buy if ens (flat)            414  102  20.0  +4.83   19.90     1.5         0.22%+0.22%          -1.099   NO (4.39)
+R5 F1 only if fp AND ens agree            92    0  25.5  +4.72    5.63     0.0                              -0.935   NO (3.74)
+R4 F1 if fp agrees + 2nd buy (flat)      494  245  18.1  +5.25   23.80     6.7         0.23%+0.23%          -1.126   NO (4.50)
+R2a F1 + 2nd buy if fp (flat)            555  244  18.3  +4.98   25.88     7.8         0.23%+0.23%          -1.251   NO (5.00)
+R2t F1 + 2nd buy if fp (fp tiers)        555  244  18.3  +4.95   28.42     7.8         0.25%+0.25%          -1.334   NO (5.34)
+```
+WINNER rule (DD better than R0F on TUNE and TEST, >= 3/4 seeds each, >= 90% of R0F's SOL/day in both): R1F F1 only if fp agrees +FAC (TUNE +0.774/-0.444, TEST +0.809/-0.398)
+F1 picks split by agreement (no cap, F1 sizes, mean over seeds): buys/day, %/buy, rug%, SOL/day
+```
+TUNE: F1 only (no fp) 65 +1.6% 11% +0.014 | ens agrees 112 +5.7% 18% +0.394 | fp agrees 252 +5.5% 12% +0.783 | no ens 205 +4.1% 9% +0.404
+TEST: F1 only (no fp) 63 +2.6% 19% +0.044 | ens agrees 103 +5.0% 25% +0.265 | fp agrees 250 +5.5% 18% +0.800 | no ens 210 +4.9% 15% +0.578
+NEW: F1 only (no fp) 94 -0.5% 29% -0.070 | ens agrees 114 +1.9% 27% +0.152 | fp agrees 251 +3.1% 20% +0.372 | no ens 231 +2.2% 20% +0.151
+```
+
+REAL LIVE CHECK
+REAL live F1 trades 24 Nov 03:46 -> 02 Dec 02:02 UTC (7.93 days): 2549 trades, real net +2.961 SOL. fp agrees on 74% (live fp score; paper fp picks 74%, both sources agree on 100%), ens 32%. Factory P: live 107, research 2359, none 83.
+rule                                             net  maxDD   /day  buys  2nd cap-lost2nd SOLwork 2nd entry/exit cost
+R5F F1 only if fp AND ens +FAC                +1.794 -0.306 +0.226   548    0           0    32.8 
+R5 F1 only if fp AND ens                      +1.597 -0.363 +0.201   688    0           0    39.9 
+R1F F1 only if fp agrees +FAC                 +4.021 -0.422 +0.507  1670    0           0    87.3 
+R0F F1 alone (real) +FAC                      +3.668 -0.470 +0.463  2183    0           0   107.5 
+R5bF F1 only if >=2 paper models +FAC         +2.521 -0.565 +0.318  1291    0           0    67.4 
+R5b F1 only if >=2 paper models               +2.388 -0.565 +0.301  1531    0           0    79.0 
+R1 F1 only if fp agrees                       +3.890 -0.579 +0.491  1897    0           0    98.7 
+R0 F1 alone (real)                            +2.961 -0.654 +0.373  2549    0           0   124.6 
+R3F F1 + 2nd buy if ens (flat) +FAC           +4.547 -0.692 +0.574  2820  637           0   134.6     0.21% /  0.21%
+R3 F1 + 2nd buy if ens (flat)                 +3.795 -0.692 +0.479  3363  814           0   159.2     0.20% /  0.20%
+R4F F1 if fp agrees + 2nd buy +FAC            +6.528 -0.775 +0.823  3339 1669           1   158.3     0.22% /  0.22%
+R2aF F1 + 2nd buy if fp (flat) +FAC           +6.175 -0.793 +0.779  3852 1669           1   178.5     0.22% /  0.22%
+R2tF F1 + 2nd buy if fp (fp tiers) +FAC       +7.396 -0.798 +0.933  3852 1669           1   192.6     0.24% /  0.24%
+R2a F1 + 2nd buy if fp (flat)                 +5.467 -0.833 +0.690  4445 1896           1   205.2     0.22% /  0.22%
+R2t F1 + 2nd buy if fp (fp tiers)             +7.078 -0.941 +0.893  4445 1896           1   221.3     0.23% /  0.24%
+R4 F1 if fp agrees + 2nd buy                  +6.397 -1.055 +0.807  3793 1896           1   179.2     0.22% /  0.22%
+live F1 coins by fp agreement: fp=False: 652 buys -3.6%/buy rugs 31% net -0.929; fp=True: 1897 buys +3.6%/buy rugs 21% net +3.890
+
+VERDICT: R1F (F1 only when fp agrees + factory veto) passes the pre-set rule (DD better than R0F on TUNE 3/4 and TEST 4/4
+seeds, >= 90% of profit: TUNE 98%, TEST 92%), but the TEST DD gain is tiny (-0.398 vs -0.414; per seed -0.460/-0.468,
+-0.325/-0.353, -0.404/-0.406, -0.404/-0.431). Clearer on TUNE (-0.444 vs -0.482, the clean period), NEW (-0.382 vs -0.468,
+4/4, and MORE profit +0.392 vs +0.337) and REAL live (+4.02 / -0.42 vs +3.67 / -0.47). Costs ~0.07 SOL/day on TEST.
+Stacking a 2nd buy (fp or ens) adds +45-55% profit and +45-70% DD; profit per |DD| is LOWER than R0F in every period
+(sim), equal on live; R2tF fails the wallet check. Not recommended for a DD-first budget.
+2nd-buy price impact: ~0.23% entry + ~0.24% exit = ~0.47 pt per 2nd buy (sim; V from slot-1 = upper bound);
+live entry state: 0.22% + 0.22%.
+CAVEATS: fp-agreement idea came from 24 Nov-2 Dec live data (TEST/NEW/live overlap it); TUNE is the clean check.
+In the sim the no-fp F1 coins were still slightly profitable on TUNE/TEST (+1.6% / +2.6% per buy) and lost only on NEW
+(-0.5%) and live (-3.6%): the effect is recent. Live check values only coins live bought (rules only remove or add a 2nd buy
+on those); 83 live trades on 1 Dec before 16:26 have no factory P (kept). 2nd buy assumed to land in the same slot-2 window;
+a slower or failed 2nd tx is not modelled. ens 4 seeds = seed sets {1-5},{6-10},{11-15},{16-20}. R5 = fp AND ens (the two
+rebuilt paper models); live R5b = >= 2 of the 6 paper models.

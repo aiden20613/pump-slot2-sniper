@@ -1,0 +1,106 @@
+NEWEST SOL FAMILIES ON NON-SOL COINS (facgate / facspec / rwfix / traps) - FINAL, 5 Dec 2026 ~11:05 UTC. PAPER RESEARCH ONLY:
+nothing live was touched. Data: pump-feed relay recordings 10-09..11-29 only (own decoder), nonsol-exits table/BASE picks.
+
+ANSWER: NO. No family makes non-SOL coins worth trading. The TUNE-chosen one (facgate AFIX_G5, SOL-trained) makes +0.004 SOL/day on
+TEST+EXT with ~6 buys/day (tiny drawdown because it barely trades). Every family that buys a normal amount (~90-100/day) LOSES on
+TEST+EXT (-0.035..-0.10 SOL/day), like the non-SOL BASE (-0.035/-0.052). The SOL bot makes +0.86 / +0.54 SOL/day on the same days.
+None beats the crash-filter upper bound (-0.005..+0.014 SOL/day on TEST+EXT): AFIX_G5 +0.004 sits inside it.
+
+== HEADLINE (2 seeds; flat 0.05 SOL a buy; max 5 open; established quotes only; DD = max drawdown mean/worst seed)
+TUNE-chosen per family           train   buys/d  %/buy | TUNE/d  DD        | TEST/d  DD        | EXT/d   DD        | T+E/d   worst day  crash% fac%
+facgate AFIX_G5 (overall choice) SOL       6    +2.3  | +0.001 -0.16/-0.18 | +0.004 -0.04/-0.05 | +0.004 -0.02/-0.03 | +0.004  -0.027     0.0   0.0
+facspec RS_M3_q98_x1             pooled   93    -0.1  | +0.029 -0.41/-0.41 | -0.036 -0.54/-0.67 | -0.033 -0.25/-0.25 | -0.035  -0.122     0.9   0.2
+rwfix D@25                       SOL      11    -0.9  | +0.002 -0.19/-0.21 | -0.023 -0.19/-0.23 | +0.018 -0.03/-0.03 | -0.007  -0.129     1.3   0.0
+traps D_T10_40 (tiers, no 2x)    pooled   93    -0.4  | +0.012 -0.45/-0.52 | -0.038 -0.53/-0.84 | -0.057 -0.33/-0.35 | -0.045  -0.292     0.8   0.1
+  (traps D at its own sizing: T+E -0.054/d, worst DD -1.06)
+non-SOL BASE B q98 (nonsol-exits) -       98    -0.1  | +0.046 -0.49/-0.51 | -0.046 -0.59/-0.62 | -0.017 -0.22/-0.23 | -0.035  -0.194     1.3   0.5
+non-SOL BASE C q98 (nonsol-exits) -      102    -0.5  | +0.037 -0.37/-0.37 | -0.045 -0.48/-0.49 | -0.064 -0.35/-0.39 | -0.052  -0.256     0.7   0.3
+SOL bot, same days (V1F live, 4 sd) -    305   (SOL)  | +0.769 -0.46/-0.50 | +0.863 -0.58/-0.62 | +0.543 -0.50/-0.63 |
+Swap costs on TEST+EXT (SOL/day; 0 | -0.0005 per trade | 0.5% per leg):
+ AFIX_G5 +0.004 | +0.002 | +0.001;  RS_M3 x1 -0.035 | -0.076 | -0.076;  D@25 -0.007 | -0.012 | -0.012;  traps D -0.045 | -0.086 | -0.086;
+ BASE B -0.035 | -0.075 | -0.075;  BASE C -0.052 | -0.096 | -0.096.
+Per TEST/EXT day (AFIX_G5, SOL/day): +0.020 -0.021 +0.056 -0.014 +0.010 -0.005 -0.014 +0.003 | -0.005 +0.002 +0.040 -0.008 -0.008
+ (all variants x days: report_final.txt, PER DAY table). Worst day of any chosen variant: traps D -0.29 (11-18, BASE C -0.23 same day).
+
+Where a variant BEATS BASE (read the full table in report_final.txt):
+ - Drawdown: every fixed-line (0.025) or wide-gate variant has a smaller DD than BASE on TEST and EXT (AFIX_G5 SOL -0.05 vs -0.49..-0.62),
+   but mainly because it buys 6-30 coins/day instead of ~100.
+ - Profit: facgate FILT_G5 pooled is the only q98-size variant around 0 on TEST (+0.000/d, 62 buys/d, seeds -0.019..+0.020) vs BASE
+   -0.045; on EXT it loses (-0.028). facspec RS_M3 x1 pooled and traps/V1F pooled lose less than BASE C on TEST (-0.036/-0.038 vs -0.045).
+ - EXT positives: rwfix D@25 SOL +0.018/d (11 buys/d), facgate FIX25 SOL +0.017, AFIX_G5 +0.004..+0.008. None positive in all 3 periods
+   with real volume.
+ - Per training mode: SOL-trained as-is is worst at q98 (V1F base TEST -0.104/d); non-SOL-trained wins TUNE (+0.04..+0.07/d) but
+   collapses on TEST (-0.06..-0.09); pooled is the least bad at full size.
+
+PER-FAMILY VERDICT
+ facgate (factory gate first): gates do remove almost every crash on non-SOL picks (crash% 0.0-0.3 vs BASE 0.7-1.3) and every
+   factory-labelled pick, yet TEST+EXT stays <= 0. That is the crash-bound result again: non-SOL picks lose money on slow bleeds, not rugs.
+   AFIX_G5 = tiny, ~breakeven. Not worth money.
+ facspec (specialist on gated coins): the specialist adds buys on gated coins but they lose; RS_M3 is no better than BASE. NO.
+ rwfix (repeat-wallet D): D@25 ~0 at 11 buys/day; D at q98 loses -0.06..-0.10/d. NO.
+ traps (wallet own-PnL B, no-2x D): trap wallets hardly exist on non-SOL (0.03% of launches vs SOL 1.9%), so D changes ~nothing; B (+7
+   inputs) loses -0.06..-0.07/d. NO.
+ buyseq: NOT run (needs the 11M-row per-slot rebuild for non-SOL; not cheap; its SOL result already failed). Deviation.
+
+FACTORY PREVALENCE (our labels.py run on the shared SOL + non-SOL universe; prevalence.csv / prevalence.txt)
+ factory-labelled launches per 1,000: SOL 6-45 per day (Nov mostly 20-45), non-SOL 1-22 (Nov mostly 3-10). TEST: 2.95% of SOL launches vs
+ 0.82% of non-SOL; EXT 3.72% vs 0.62%. Rugs (ret < -40%): SOL 4.4-4.9% / non-SOL 1.2-1.4%. Trap early buyer: SOL 1.9-2.6% / non-SOL 0.03-0.05%.
+ Detector P >= 0.2 (SOL-trained) flags 1.2-1.7% of non-SOL launches vs 2.5-7.3% of SOL (TUNE->EXT). -> The factory machine is rare on non-SOL: the factory
+ parts of the gates do little. But the wide gate G5 still flags 23-35% of non-SOL launches (same-name >=10 in 6 h, wallet overlap,
+ bundles are common there) - that is what cuts the buy count.
+ Detector (b) non-SOL-trained: 48,753 busy (curve >= 8 SOL-eq) non-SOL rows, 8.0% factory-labelled (SOL busy rows 9.1%) -> enough to
+ train; its P>=0.2 share on non-SOL is 0.9-1.3% per period (similar to (a)); pooled (c) 241k rows.
+
+WHAT WAS RUN (variants and why)
+ Chosen from each family's rank_final (worst-seed TUNE+TEST DD, then profit) + anything that passed its pass rule:
+ facgate: AFIX_G5 (rank 2, best 4-seed), FILT_G5 (rank 3), RECUT_G5 (rank 5), FIX25 (passed 3/4). CFIX_G5 (rank 1) NOT run: it was a
+   1-seed result and needs a clean-retrained model series (time). G5 = DP20+MB50+TRAPT+OVR1h3+NM6h10.
+ facspec: RS_M3_q98_x1 (recommended 'safety mode', 1/4 pass) and RS_M3_q98_x0.5 (rank 2); SPEC alone (rank 1) is only 15% of profit
+   (info row in their table), not run. Specialist = 146 V1F + 56 wave inputs, facspec params.
+ rwfix: D@25 (best non-control variant) and D (q98). BASE@25 = facgate FIX25 (passed). A+C not run (time).
+ traps: B+D_FS (rank 1), B, and D_T10_40 (their recommendation; sizing-only).
+ Each in 3 training modes: SOL-trained as-is (the families' own models: same data/params/seed -> SOL scores reproduce theirs), non-SOL-
+ trained (B-style), pooled SOL + non-SOL (C-style). Gates use the matching detector (SOL / non-SOL / pooled-trained).
+ Live recipe: nightly walk-forward (train days < D-1), q98 line from YESTERDAY's established non-SOL scores (RECUT: non-gated only;
+ specialist: own q98 on gated), family fixed line 0.025 where the family uses it, live exit ret (+30/-20/120 s, slot 2, SOL-eq),
+ max 5 open, P&L = 0.05*(ret+0.006) - 0.00066. TUNE choice rule: TUNE SOL/day > 0, best worst-seed TUNE DD (0.01), then TUNE profit
+ (traps on its own tier sizing). Headline uses flat 0.05; the family tier sizing (0.05 x 0.5/1/1/1/2 by margin) is in report_final.txt.
+
+VALIDATION / PARITY / LEAK
+ - Decoder (xd.py, one causal pass per day over SOL + non-SOL, quote tail decoded, SOL-eq x*30/vq0): SOL launches of 11-20 vs production
+   factory cache: slot 0-1 trades 40,561/40,561 rows identical in every column; rug trades 48,687/48,687 identical; early-buyer own
+   results 28,276 rows, 99.993% equal to research/traps. Non-SOL quote-tail fallback: 48 of 812k trades on 11-20; new +8-byte layout =
+   100% fallback on 11-28/29 and 16% on 11-27 (engine's k-fallback, as nonsol-exits).
+ - Inputs (SOL-only mode of our pipeline vs the SOL research matrix traps/XL.npy, 11-20, 13,407 rows): the 49 family inputs (18 bait
+   + 31 factory-index) 99.95% of cells equal; 48 of 49 columns 100%; x_payer_is_creator 97.65% (create-tx mint pick); rows all-49-equal
+   97.65%. (Shared SOL + non-SOL history moves SOL rows' inputs by design: 80% of cells equal - info.)
+ - Scores: SOL-trained V1F reproduces facgate's stored ALL seed-1 scores on 11-20 for 13,407/13,407 rows (max diff 6e-17); SOL-trained
+   detector P = facgate det_s1 exactly on 11-20 and 11-24 (max diff 0, same 0.2 decision 100%).
+ - Leak gate (shuffled y within day, seed 1): V1F q98 loses -0.48 (SOL-trained) / -0.43 (non-SOL) SOL/day on TEST+EXT (-8..-11%/buy) -> PASS.
+   For the TUNE choice AFIX_G5 the fixed 0.025 line buys NOTHING on a shuffled model (scores ~0), so a rate-matched control was run
+   (same G5 gate, top 0.1% / 0.5% line): TUNE -0.022/-0.105, TEST -0.007/-0.041, T+E -0.014/-0.049 SOL/day -> loses (PASS).
+ - Non-SOL BASE B/C q98 re-simulated here equals nonsol-exits' own numbers (TEST -0.046/-0.045, EXT -0.017/-0.064).
+
+CHART: research/nonsol-newmodels/pnl_nonsol_newmodels.png (checked visually): top = the 4 TUNE-chosen family variants vs BASE B/C
+ (zoomed, seed mean + band), bottom = same lines on the SOL bot's scale (+23 SOL vs about 0).
+
+DEVIATIONS
+ - 2 seeds (1, 2) everywhere; leak control seed 1. buyseq, facgate CLEAN/CFIX, rwfix A+C, facspec CS (clean model) not run (time / cost).
+ - Data ends 11-29 (no decoder fix for the new layout; k-fallback used as nonsol-exits). EXT = 11-25..11-29.
+ - Early-buyer wallet history (traps / rw D / overlap gates) starts 23 Oct like the SOL research; the history is SHARED across SOL +
+   non-SOL (non-SOL early buyers now have real SOL-eq results; before they were 0).
+ - SOL-trained models are trained on the SOL research's own matrices (exact family models) and applied to our non-SOL rows; our
+   non-SOL rows' fp-81/FAST inputs come from the nonsol-exits all-scope engine (shared history).
+ - N/P (non-SOL/pooled) training matrices in float32 (memory); S in float64 (parity).
+ - traps D is a sizing rule: its flat-size line equals plain V1F; it is judged on tier sizing. Detector only from 30 Oct (like SOL).
+ - Max-5 cap simulated (nonsol-exits did not); it changes BASE by < 0.001 SOL/day.
+
+RUN TIMES / PEAK MEMORY (all under systemd-run caps, nice 19, total <= 4 cores / ~8 GB; nothing ran 00:20-01:05 UTC)
+ relay pass xd.py 52 days x 3 workers: 49 min wall (123-194 s/day, 2.5 GB/day-worker; 11-18 needed > 2.7 GB, redone at 5 GB);
+ labels 29 s; feats2 107 s (its final describe() hit 5.6 GB and was OOM-killed AFTER writing the file); build_feats (bait inputs,
+ matrix, trap history, rw D) 64 s / ~3 GB; gate signs 43 s; detectors 3 x 2-4 min; specialist inputs 22 s, trainings ~2 min each;
+ walk-forward models: SOL-trained 31-60 s, non-SOL 19-26 s, pooled 57-85 s per day (1 thread, 1.6-2.8 GB anon each, 3-4 workers);
+ ~560 models total, 08:00-11:00; eval 66 s / 2.2 GB. Total wall ~3 h 20 min (07:42-11:05 UTC).
+Files: summary.txt, interim.txt, report_final.txt (all variants, per day), agg_final.csv, runs_final.csv, legs_final.parquet,
+ prevalence.txt/.csv, parity_inputs.txt, logs/parity_x_2026-11-20.txt, scripts xd.py build_feats.py gfeat.py det.py spec.py wf.py pred.py
+ eval.py report.py plot.py; cache/ (6.4 GB: extraction, matrices, models, scores).

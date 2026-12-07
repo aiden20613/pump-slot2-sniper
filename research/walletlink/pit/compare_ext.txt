@@ -1,0 +1,48 @@
+states {'closed': 648, 'failed': 7}  failed rows net -0.0002
+window 2026-12-05 10:16:51.902010202 .. 2026-12-06 22:37:22.903035879 UTC; launch table ends 2026-12-06 22:37:23
+real trades 655; in launch table 655; picked by the rebuilt live rule 655; pass c2 252
+
+(a)/(b) REAL trades, 0.03 SOL each
+                                    buys  wins   win%  net SOL    drop
+live bot, all real trades            655   183    28%   +0.907   0.482
+c2 keeps (real fills)                252    91    36%   +0.606   0.281
+c2 skips (real fills)                403    92    23%   +0.301   0.476
+per day (real net SOL):
+day      live buys  live net  c2 buys   c2 net skipped net
+05 Dec         181    -0.114       61   +0.068      -0.182
+06 Dec         474    +1.021      191   +0.538      +0.483
+
+c2 backtest buys in the live window: 252, P&L +0.512; of them NOT bought live: 0, stored P&L +0.000 (wins 0)
+  c2 on real trades + c2 buys live missed (stored): +0.606 SOL, 252 buys
+backtest live rule same window: 854 buys, stored P&L -0.126, drop 1.110;  c2: drop 0.300
+same coins real vs stored ret: n 655 mean real +0.046 stored +0.042
+
+(c) BACKTEST (stored results, max 5 open)
+                 |  30 Nov-4 Dec (in-sample)   |     5 Dec-now (unseen)      |         all         
+                 |  buys     P&L   drop  win% |  buys     P&L   drop  win% |     P&L   drop
+live rule @0.03  |  1798  +3.091  0.681  25.8 |   924  -0.199  1.110  25.4 |  +2.893  1.110
+c2 @0.03         |   611  +2.814  0.302  41.6 |   283  +0.528  0.300  36.0 |  +3.342  0.302
+c2 @0.06         |   611  +5.995  0.588  41.6 |   283  +1.226  0.575  36.0 |  +7.221  0.588
+per day: buys / P&L SOL
+day       live rule @0.03          c2 @0.03          c2 @0.06
+30 Nov    479      +1.969   189      +1.661   189      +3.435
+01 Dec    313      -0.080    70      +0.066    70      +0.174
+02 Dec    358      +0.552    99      +0.361    99      +0.782
+03 Dec    282      -0.418    75      -0.056    75      -0.068
+04 Dec    366      +1.069   178      +0.782   178      +1.672
+05 Dec    251      -0.295    92      +0.040    92      +0.134
+06 Dec    673      +0.097   191      +0.488   191      +1.091
+
+(d) worst real-trade groups (same name), what c2 would have done
+name                         buys     net wins | c2 kept kept net | skipped skipped net
+Elon Endorses Bitcoin          32  -0.212    1 |       0   +0.000 |      32      -0.212
+SpaceX                         24  -0.161    1 |       8   -0.042 |      16      -0.119
+BREAKING                       42  -0.138    1 |      21   -0.049 |      21      -0.089
+Global Crypto Fear             13  -0.108    0 |       0   +0.000 |      13      -0.108
+Satoshi Fake News              34  -0.107    2 |       0   +0.000 |      34      -0.107
+TikTok | Official Team         13  -0.053    1 |       0   +0.000 |      13      -0.053
+MrBeast                         5  -0.051    0 |       5   -0.051 |       0      +0.000
+FRYQUID                        10  -0.043    3 |       0   +0.000 |      10      -0.043
+Satoshi Coin                    2  -0.028    0 |       2   -0.028 |       0      +0.000
+NVIDIA                          2  -0.027    0 |       0   +0.000 |       2      -0.027
+Satoshi Fake News real: 34 buys, net -0.107, lost 32; c2 keeps 0; linked to any cluster 0

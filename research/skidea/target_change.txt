@@ -1,0 +1,7 @@
+I1 late-fill target (slot 3) vs live target (slot 2), +30/-20/120 s, clipped +-1 as trained:
+  sim available 82.9% of launches; sim2 == stored within 0.1 pt 98.6%, within 5 pt 100.0% -> target changed on 82.9% of rows, rest unchanged
+  all launches           n= 984072  mean ret  -5.78% ->  -5.82%  corr 0.959  |diff|>5pt   3.8%  TP-hit 11.4% -> 11.3%  win->loss(<-20%)  0.3%  rug(<-40%)  3.0% ->  2.9%
+  busy (>= 8 SOL slot 1) n= 203547  mean ret  -8.80% ->  -8.94%  corr 0.954  |diff|>5pt   8.6%  TP-hit 27.5% -> 27.2%  win->loss(<-20%)  0.9%  rug(<-40%) 14.3% -> 13.9%
+  very busy (>= 20 SOL)  n=  47767  mean ret  -5.83% ->  -6.00%  corr 0.984  |diff|>5pt   3.7%  TP-hit 27.3% -> 27.1%  win->loss(<-20%)  0.3%  rug(<-40%) 18.9% -> 18.9%
+I2: 26 name-copy inputs saved; non-zero/non-NaN share: nc_nm_n1h=42%, nc_nm_n6h=48%, nc_nm_n24h=55%, nc_nm_p50=10%, nc_nm_p20=24%, nc_nm_t5min=3%, nc_nm_t20min=11%, nc_nm_t50min=6%, nc_nm_t20med=38%, nc_nm_lpeak=34%, nc_nm_lret=40%, nc_sy_n1h=48%, nc_sy_n6h=58%, nc_sy_n24h=67%, nc_sy_p50=17%, nc_sy_p20=37%, nc_sy_t5min=4%, nc_sy_t20min=16%, nc_sy_t50min=11%, nc_sy_t20med=58%, nc_sy_lpeak=50%, nc_sy_lret=59%, nc_cr_n1h=30%, nc_cr_n6h=35%, nc_cr_n24h=39%, nc_cr_p50=3%
+  V1F picks (seed 1) n=10522: mean ret +4.10% -> slot-3 +3.87%, corr 0.987, |diff|>5pt 3.9%, TP-hit 50.1% -> 49.7%, rug 17.0% -> 17.0%, win at slot 2 but < -20% at slot 3: 0.4%

@@ -1,0 +1,50 @@
+WHALE BOT - EXIT RULES PER WHALE GROUP (made 7 Dec 2026, research/whaleexit)
+Data: bot's own whale-replay buy decisions 30 Nov -> 7 Dec ~15h UTC (2959 buy signals; 30 Nov-6 Dec from the c2 parity replay
+scratch/whalec2/rp_P2_final, 7 Dec from target-whale whale-replay), price paths from the pump-feed recordings (0-600 s after
+create). Entry = price at end of slot 2; TP/SL checked per trade; fill = price at end of the trigger slot. 0.03 SOL per buy,
+P&L = 0.03*(ret+0.006)-0.0006, max 5 open using each rule's own hold time.
+Check vs the engine's +30/-20/120 results (data/outcomes.jsonl, 2959 buys): 80% within 5 points, 99% within 15 points; the path
+model is ~3 points too kind on average -> every rule corrected per trade (engine ret + rule path ret - live path ret).
+
+(1) ONE EXIT FOR ALL                         P&L SOL  worst drop
+live +30% / -20% / 120 s                       +3.30     0.68
++150% / -20% / 300 s  (best P&L)               +4.39     1.13
++30% / -20% / 300 s                            +3.80     0.84
++50% / -20% / 300 s                            +3.72     0.93
++30% / -20% / 180 s                            +3.26     0.74
+sell on whale buy / -20% / 300 s               +2.74     1.38
+best trailing stop (after +30%, 15% off high)  +2.67     1.08
+no take-profit                                 -1.13..+0.46
+-> nothing beats live on both profit and drop; live has the lowest drop of all 32 rules.
+
+GROUP SPLIT (trigger whale, no cap)  buys  live exit  best exit in hindsight
+FhQt6N                                369   +0.75     +1.30 trailing after +75%, sell 10% off high
+ENa7                                  682   +0.42     +1.01 +150% / -20% / 300 s
+all others                           1908   +1.95     +2.50 +30% / -20% / 300 s
+
+(2)+(3) PER-GROUP EXITS                           P&L SOL  drop   vs live
+live exit for all                                   +3.30   0.68     -
+HINDSIGHT per whale wallet (upper bound, fake)      +8.64   0.74   +5.33
+HINDSIGHT per cluster                               +7.87   0.74   +4.56
+HINDSIGHT FhQt6N / ENa7 / other                     +4.63   0.89   +1.33
+FAIR per whale wallet (earlier days, >=15 buys)     +3.18   0.90   -0.12
+FAIR FhQt6N / ENa7 / other                          +3.26   1.02   -0.05
+FAIR per whale cluster                              +2.43   1.13   -0.87
+FAIR per whale, switch only if +0.1 SOL better      +3.03   0.91   -0.28
+FAIR one exit for all (earlier days)                +3.79   1.01   +0.48
+c2-kept buys only (1053 buys, c2 flag known to 7 Dec ~10h): live +3.60 drop 0.34; FAIR per whale +3.51 / 0.57;
+FAIR 3 groups +3.28 / 0.57; FAIR one exit +3.72 / 0.56; hindsight per whale +6.54 / 0.50.
+
+Per day (all buys)       11-30  12-01  12-02  12-03  12-04  12-05  12-06  12-07
+live                     +1.92  -0.08  +0.55  -0.42  +1.07  -0.30  +0.56  -0.00
+FAIR per whale           +1.92  -0.29  +0.62  -0.40  +1.09  -0.08  +0.58  -0.26
+FAIR one exit            +1.92  -0.35  +0.48  -0.53  +1.20  +0.06  +0.53  +0.48
+
+VERDICT: per-group exits do NOT beat the live exit when chosen fairly (-0.05 to -0.87 SOL over 8 days, worst drop 0.90-1.13
+vs 0.68). The hindsight +5.3 SOL is pure curve-fitting: a whale's best exit on past days does not repeat (FhQt6N's trailing
+stop: +0.45 vs live on 6 Dec, then -0.44 on 7 Dec). Keep +30% / -20% / 120 s. Longer holds (300 s, higher TP) make ~+0.5..+1.1
+more over 8 days but raise the worst drop by 0.16-0.45 SOL (+25..65%); with drop as the priority, no change recommended.
+Caveats: 8 days only; 7 Dec partial (to ~15h); price paths are a model (corrected to engine results for the live rule; longer
+holds assume the same per-trade offset); 30 Nov fair results = live (no history); few big hits decide every total.
+Files: paths.py (paths + all exits), analyze.py (tables), extract.py (relay decoder), plot.py, grid.csv, pnl_whaleexit.png.
+Scratch: /root/.hermes/cache/scratch/whaleexit (res.parquet, stage1_full.txt, stage2_full.txt).

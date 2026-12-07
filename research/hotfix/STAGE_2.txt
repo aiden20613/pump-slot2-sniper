@@ -1,0 +1,21 @@
+HOTFIX STAGE 2 - seed-1 grid done (18:30 UTC). SIMULATED, seed 1 only (= the seed production trains). 2 Dec now covers 00:00-17:30 UTC.
+
+Baseline = V1F (live) + factory veto 0.2. SOL/day | max DD (seed 1):
+             TUNE (clean)     TEST (clean)     NEW 26Nov-1Dec   2 Dec (not clean)
+V1F f0.2     +0.99 -0.66      +0.88 -0.78      +0.66 -0.43      -1.02 -0.91   <- baseline
+V1F_A  f0.2  +1.06 -0.62      +0.83 -0.62      +0.67 -0.51      -1.11 -1.03   (crash inputs can only lower score)
+V1F_AB f0.2  +0.95 -0.61      +0.81 -0.81      +0.70 -0.48      -0.97 -0.89   (crash + copy counts)
+V1F_B1 f0.2  +1.03 -0.60      +0.81 -0.87      +0.56 -0.48      -1.29 -1.11
+V1F_B2 f0.2  +0.92 -0.74      +0.82 -0.94      +0.72 -0.46      -1.27 -1.12   (1-hour hot inputs dropped)
+V0 (old F1) f0.2 +1.03 -0.76  +0.98 -0.56      +0.46 -0.58      -1.29 -1.11
+V0_A / V0_B1 / V0_AB f0.2: TUNE DD -0.72..-0.74 (worse than baseline), TEST -0.63..-0.66 (better).
+Without the veto every variant has a deeper drawdown (TEST -0.95..-1.44).
+
+Plain words:
+- Only V1F_A passes the rule on seed 1 (better DD in TUNE and TEST, 108% / 95% profit). Differences are small (0.04-0.16 SOL).
+- Dropping the 1-hour hot inputs (B2) makes things WORSE everywhere clean -> not used; AB = A + B1 only.
+- None of the fixes stops today's sprays: TikTok | Official copies (17:22-17:24) are still bought - V1F_A / V1F_AB even put 2 of them
+  at 2x (live V1F: 1x). Pumpmas 13:30 stays 2x in every variant. greedy coin copies were mostly not picked or vetoed already.
+  Reason: the first TikTok copy did +750%, so to the model the next copies look like a hot name, and nothing had crashed yet.
+- Today (2 Dec) the factory veto at 0.2 itself costs money on seed 1 (V1F: -1.02/day with veto vs +0.93 without).
+Next: seeds 2-4 for V1F_A and V1F_AB (finish ~19:20 UTC; slower 18:40-19:00 for the nightly jobs).

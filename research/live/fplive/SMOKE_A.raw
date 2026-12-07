@@ -1,0 +1,7 @@
+decisions logged after start+60s: 12 (picks or q98 rows), wanted 0, pause-blocked picks 0
+  want == this engine's paper flag: 12/12; found in aiden-paper's decisions: 12
+  vs aiden-paper: want==buy 12, pick==buy_raw 12, paused 12, score exact 12 (of 12)
+  actions: {'probe': 12}
+dry trades (non-probe): 0  sizes []  dry flags []  exits {}; probes 12
+simulations: {('own-buy', 'pass'): 12, ('own-hedge', 'pass'): 12, ('shadow-buy', 'pass'): 6, ('shadow-hedge', 'pass'): 12, ('shadow-buy-fresh', 'pass'): 6, ('own-sell', 'pass'): 12, ('shadow-sell', 'pass'): 8, ('shadow-sell', 'info'): 2}
+alerts: 0 []

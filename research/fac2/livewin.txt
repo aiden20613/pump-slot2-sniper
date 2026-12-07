@@ -1,0 +1,19 @@
+live window 1 Dec 16:12 -> 02 Dec 11:17 UTC  (19.1 h), legs incl. would-be of live-vetoed coins: 215, fac_p missing 0
+rule (live fac_p)          net   maxDD  legs  skip skipRug  skipSOL
+OFF                     -0.275  -0.521   215     0       0   +0.000
+skip P>=0.5             -0.526  -0.704   210     5       1   +0.250
+skip P>=0.4             -0.515  -0.706   201    14       4   +0.240
+skip P>=0.3             -0.608  -0.740   174    41      13   +0.332
+skip P>=0.2             -0.222  -0.453   136    79      31   -0.054
+skip P>=0.15            -0.169  -0.428   125    90      34   -0.106
+skip P>=0.1             -0.182  -0.417   113   102      36   -0.094
+actual (as traded)      -0.608  -0.740   174
+
+live picks by fac_p bin (leg 1):
+              n    rug  mean_ret    sol
+p                                      
+[0.0, 0.1)   97  0.227    -0.006 -0.036
+[0.1, 0.2)   21  0.238    -0.107 -0.064
+[0.2, 0.3)   36  0.472    -0.175 -0.348
+[0.3, 0.4)   22  0.318     0.055  0.065
+[0.4, 1.01)  10  0.300     0.312  0.103

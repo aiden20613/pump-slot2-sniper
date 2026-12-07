@@ -1,0 +1,71 @@
+BUYSEQ STAGE 4 - FINAL, 4 seeds (5 Dec ~03:00 UTC)   [SIMULATED walk-forward, live rule; seed 1 = production seed]
+
+VERDICT: NO. 0 of 21 variants pass "better max DD than BASE in TUNE and TEST on >= 3/4 seeds at >= 90% profit"
+(not one seed passes for any variant). Sequential buying (waiting for more slots) does not filter the factory copies.
+Replacing V1F's score with the clean-model score (+ specialist) gives ~99-102% of V1F's profit and is clearly better on
+NEW and 2-4 Dec, but has a worse drawdown in the calm TUNE/TEST weeks.
+
+SOL/day | max DD mean / worst seed      (T+T = TUNE+TEST profit vs BASE)
+variant                        TUNE               TEST               NEW 26/11-1/12     2-4 Dec*          T+T   pass
+BASE (V1F slot 1, live)        +0.77 -0.46/-0.50  +0.84 -0.58/-0.62  +0.67 -0.66/-0.90  +0.09 -1.07/-1.21  100%   -
+-- with V1F score as input --
+BS1  (slot 1 only)             +0.90 -0.77/-0.84  +0.90 -0.78/-0.87  +0.61 -1.12/-1.23  +0.21 -1.15/-1.38  114%   0/4
+BS k<=5 q98 (wait <= ~2 s)     +0.87 -0.72/-0.78  +0.87 -0.74/-0.82  +0.53 -1.33/-1.47  +0.20 -1.16/-1.42  110%   0/4
+BS k<=10 q98                   +0.86 -0.72/-0.77  +0.86 -0.72/-0.82  +0.51 -1.32/-1.67  +0.21 -1.13/-1.38  109%   0/4
+BS k<=26 q98                   +0.81 -0.80/-0.90  +0.82 -0.72/-0.84  +0.42 -1.38/-1.73  +0.21 -1.08/-1.40  102%   0/4
+BS k<=26 q99                   +0.56 -0.59/-0.64  +0.52 -0.55/-0.61  +0.18 -1.10/-1.38  +0.38 -0.51/-0.63   69%   0/4
+MIX (BUYSEQ on gated, V1F rest)+0.74 -0.67/-0.82  +0.78 -0.74/-0.79  +0.43 -1.35/-1.63  +0.06 -1.24/-1.44   95%   0/4
+-- WITHOUT V1F score (clean model C_DP30 + specialist = NSCS; rwfix A+C = NSAC) --
+NSCS1 (slot 1 only)            +0.77 -0.70/-0.76  +0.88 -0.62/-0.81  +0.88 -0.99/-1.27  +0.49 -0.93/-1.08  102%   0/4
+NSCS k<=5 q98  (best)          +0.74 -0.65/-0.71  +0.86 -0.60/-0.73  +0.80 -1.04/-1.28  +0.57 -0.80/-0.87   99%   0/4
+NSCS k<=26 q98                 +0.69 -0.67/-0.75  +0.85 -0.60/-0.65  +0.74 -1.12/-1.36  +0.53 -0.79/-0.89   94%   0/4
+NSCS k<=26 q97                 +0.80 -0.88/-1.09  +1.01 -0.65/-0.71  +1.04 -1.10/-1.20  +0.65 -0.90/-1.05  109%   0/4
+NSAC1                          +0.75 -0.71/-0.76  +0.81 -0.72/-0.77  +0.62 -1.23/-1.40  +0.43 -1.12/-1.22   97%   0/4
+NSAC k<=5 q98                  +0.72 -0.64/-0.69  +0.79 -0.71/-0.83  +0.53 -1.30/-1.43  +0.46 -1.16/-1.20   94%   0/4
+NSAC k<=5 q99 (half buys)      +0.50 -0.42/-0.45  +0.52 -0.55/-0.60  +0.21 -1.00/-1.18  +0.45 -0.74/-0.87   64%   0/4 (DD better, profit 64%)
+NS (state only, seed 1)        +0.15 -2.92        +0.14 -0.98        -0.20 -2.55        +0.33 -0.64        19%   0/1
+* 2-4 Dec = in-sample caveat (4 Dec to 13:34 UTC).
+
+How much waiting costs (4 seeds, all periods)
+- Even when allowed to wait to slot 26, 77-90% of q98 buys happen at slot 2 (median buy slot 2).
+- Later buys earn +0.7..+2.3% per buy vs +4.9..+5.2% for slot-2 buys of the same variant; rug share about the same.
+- Entry price of later buys: 1.03-1.05x the slot-2 price (k<=26), ~0.99-1.00x for k<=5 (they buy dips that keep dipping).
+- Same coins bought by V1F at slot 2 and by BUYSEQ later (BS k<=26, ~400 coins/seed): +4.5% at slot 2 -> +2.8% later,
+  rugs 21% -> 23%. NSCS k<=26: +7.1% -> +4.4%. Waiting makes the same coin worse, never safer.
+
+Today's waves 4 Dec 11:00-12:45 (45 copies, 22 rugs), mean of 4 seeds: wave buys / rugs / SOL on wave coins
+ BASE 22.8 / 16.3 / -0.45 | BS1 13.0 / 9.0 / -0.12 | BS k<=5 13.5 / 9.5 / -0.11 | BS k<=26 q99 7.3 / 4.5 / -0.03
+ NSCS1 11.0 / 9.5 / -0.38 | NSCS k<=5 11.8 / 9.8 / -0.37 | NSAC k<=5 18.5 / 12.8 / -0.19
+ Wave buys are made at slot 2 (median) in every variant: BUYSEQ helps on the wave only through a different slot-1 score,
+ not by waiting. The clean-score models skip the wave pumpers too (1-2 take-profits vs 5.5 for BASE).
+
+Top inputs: BS = V1F score 43%, V1F margin 8.5%, sold/bought 4.4%, curve SOL 3.8%, known-wallet results 2.6%, detector P 2.6%.
+NSCS = clean score 24%, curve SOL 12%, clean margin 7.7%, known-wallet past results 5.0%, dev buy 3.4%, min price vs slot 1 2.6%,
+sold/bought 2.6%, detector P 2.4%, biggest buy 2.3%, bundle share 2.3%, dev SOL 2.2%, top buyer share 1.9%, create-slot buy
+share 1.9%, slot-1 curve SOL 1.8%, specialist score 1.6%. Without a slot-1 model score the state inputs cannot rank coins.
+
+Stage 3 (SELL model): not on the BUY side's merit. A SELL model is a separate question (exits after a slot-2 buy);
+worth a test only on top of the current V1F buy, since waiting to buy is now ruled out.
+Chart: research/buyseq/pnl_buyseq.png. Tables: research/buyseq/rank_final.csv, runs_final.csv, ana_final.txt, wave_final.csv.
+BUYSEQ STAGE 1 - per-slot data built (5 Dec ~01:00 UTC)
+
+What: for every launch 23 Oct -> 4 Dec 13:34 UTC (V1F universe), the state of the coin after each slot k = 1..25
+(slots since create), and the result IF we had bought at slot k+1 (+30/-20/120 s from that buy, our own 0.1 SOL priced on
+the curve, same fill rules as the stored ret). Source: pump-feed relay recordings only (logs + full-tx lines, main hour files;
+the late '.fill' backfill files are skipped because the stored ret/engine never used them).
+
+Numbers
+- 677,598 launches, 603,329 with recorded trades, 438,525 with >= 2 trades by slot 25 -> 10.95 million rows (launch x slot).
+- Dataset on disk: 0.37 GB (cache/days, float32 parquet per day) + 2.0 GB raw trade streams (cache/tr). Far under 20 GB.
+- Parity: the k=1 label (buy at slot 2) equals the stored ret (|diff| < 0.001) on 99.95% of launches that have rows
+  (worst day 99.46%); on ALL launches with any recorded trade 98.87% (the misses are near-dead 1-2 trade coins, ret ~ -3.5%).
+- 46 state inputs per slot: buys/sells SOL (total + last slot + last 3 slots), buyers/sellers, new wallets per slot,
+  dev bought/sold (when, how much, share), early (slot 0-1) buyers who already sold, known trap wallets bought/sold
+  (point-in-time wallet history), bundle share in the create slot, price vs slot-1 price, max/min so far, drop from peak,
+  curve SOL, biggest buy/sell, top buyer share. Plus slot-1 info: V1F score + margin, factory detector P, factory gate signs.
+
+First look (all coins, not just picks): waiting does NOT make the average coin more expensive (entry price at slot 26 is
+0.99x the slot-2 price on average) but the share of coins that still hit +30% falls from 18.3% (buy slot 2) to 16.5%
+(slot 11) and 14.5% (slot 26). Whether the picks get more expensive when we wait is in stage 2.
+
+Next: walk-forward BUY model, seed 1 (running now, ~10 min), then the ranking vs V1F.

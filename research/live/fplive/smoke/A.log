@@ -1,0 +1,215 @@
+aiden-live configuration (/root/.hermes/cache/scratch/fpsmoke/A.env; secrets shown only as set/unset):
+LIVE_MODEL=fp
+LIVE_RULE=q98
+SIZE_SOL=0.05
+SIZE_MODE=flat
+SIZE_TIER_EDGES=0.0065,0.0155,0.0292,0.0549
+SIZE_TIER_MULT=0.5,1,1,1,2
+TAKE_PROFIT=1.3
+STOP_LOSS=0.8
+TIME_LIMIT_S=120.0
+BUY_SLIPPAGE_BPS=5000
+TP_SELL_SLIPPAGE_BPS=1500
+RETRY_SELL_SLIPPAGE_BPS=2000
+SL_SELL_ANY_PRICE=1
+CU_LIMIT=130000
+CU_PRICE_MICROLAMPORTS=100000
+TIP_LAMPORTS=10000
+SELL_TIP_LAMPORTS=10000
+HEDGE=1
+MAX_OPEN_POSITIONS=5
+MIN_BALANCE_SOL=0.1
+MAX_SESSION_LOSS_SOL=1.0
+TOO_LATE_SLOTS=4
+SESSION_HOURS=0.0
+RESEND_S=8.0
+SELL_GIVE_UP=30
+RECOUNT_GIVE_UP=3
+VAULT_SWITCH_GIVE_UP=3
+WEATHER_PAUSE=1
+WEATHER_THETA=
+RUG_MEMORY_MIN=0
+RUG_MODEL=0
+RUG_MODEL_THRESHOLD=0.3
+FAC_MODEL=0
+FAC_MODEL_THRESHOLD=0.3
+STACK_FP=0
+STACK_FP_SIZE_SOL=0.0425
+F1FIX_MODEL=0
+F1FIX_FIXED_CUT=0.0
+LIVE_SEND=0
+RPC_URL=
+SENDER_URL=https://sender.helius-rpc.com/fast?swqos_only=true
+RPC_MAX_RPS=2.0
+BLOCKHASH_EVERY_MS=1000
+BALANCE_EVERY_MS=2000
+STATUS_EVERY_MS=250
+DRY_RUN_MAX_SIM_PER_SEC=0.5
+DRY_PROBES=1
+DRY_MAX_PROBE_POSITIONS=3
+DRY_PROBE_EVERY_N=20
+DRY_FRESH_SHADOW_PAYER=5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9
+JUP_SELL=1
+JUP_API=https://lite-api.jup.ag/swap/v1
+JUP_SLIPPAGE_BPS=3000
+JUP_ANY_PRICE=1
+JUP_GIVE_UP_S=60.0
+JUP_PRIORITY_LAMPORTS=100000
+HELIUS_API_KEY=unset
+WALLET_KEY_FILE=/root/aiden-bot/secrets/live-fp-wallet.json
+WALLET_PUBKEY_EXPECTED=5yDibmKHwvPeT5hryJTha9Fm4nv8PjKTKVRTxqXjWBZE
+MODELS_DIR=/root/aiden-bot/models
+F1_MODELS_DIR=/root/aiden-bot/models-live
+FEED_SOCKET=/root/pump-feed/data/feed.sock
+FRAMES_DIR=/root/pump-feed/data/frames
+DATA_DIR=/root/aiden-bot/research/live/fplive/smoke/A
+KILL_FILE=/root/aiden-bot/research/live/fplive/smoke/A/KILL
+PAUSE_FILE=/root/aiden-bot/research/live/fplive/smoke/A/PAUSED
+SESSION_FILE=/root/aiden-bot/research/live/fplive/smoke/A/SESSION
+RELOAD_FILE=/root/aiden-bot/research/live/fplive/smoke/A/RELOAD
+STATE_FILE=/root/aiden-bot/research/live/fplive/smoke/A/state.json
+POSITIONS_FILE=/root/aiden-bot/research/live/fplive/smoke/A/positions.json
+TRADES_LOG=/root/aiden-bot/research/live/fplive/smoke/A/trades.jsonl
+SIMS_LOG=/root/aiden-bot/research/live/fplive/smoke/A/sims.jsonl
+DECISIONS_LOG=/root/aiden-bot/research/live/fplive/smoke/A/decisions.jsonl
+ALERTS_LOG=/root/aiden-bot/research/live/fplive/smoke/A/alerts.jsonl
+ENGINE_STATUS_FILE=/root/aiden-bot/research/live/fplive/smoke/A/engine.json
+CONTROL_DIR=/root/aiden-bot/research/live/fplive/smoke/A/control
+CONTROL_LOG=/root/aiden-bot/research/live/fplive/smoke/A/control.jsonl
+(settings fingerprint 7ef5697d81714be5)
+aiden-live: wallet 5yDibmKHwvPeT5hryJTha9Fm4nv8PjKTKVRTxqXjWBZE ; model fp rule q98 size 0.05 SOL; LIVE_SEND=0 ; RPC https://api.mainnet-beta.solana.com ; Sender https://sender.helius-rpc.com/fast?swqos_only=true ; settings fingerprint 7ef5697d81714be5
+DRY RUN: no sender thread exists; every transaction is built, signed and simulated, never sent
+models from /root/aiden-bot/models (last day 2026-12-02): fp cutoff 0.022641, cutoff_q99 0.047379
+warm state v2 to 1796256000 (0.3s, RSS 311 MB)
+21:34:02 aiden-live started: wallet 5yDibmKHwvPeT5hryJTha9Fm4nv8PjKTKVRTxqXjWBZE ; DRY RUN (LIVE_SEND is not 1 (dry run); no sender thread (started without LIVE_SEND=1); HELIUS_API_KEY unset in .env; no valid session: not read yet; wallet not funded (balance 0 or unknown))
+connected to pump-feed (/root/pump-feed/data/feed.sock)
+catch-up from 1796256000: 3283676 lines in 37.2s, 13435 decisions, up to recv 1796333679535549; RSS 233 MB
+21:34:39 live on /root/pump-feed/data/feed.sock
+21:34:39 fresh stand-in payer 5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9: its pump volume accumulator does not exist (a fresh wallet, as ours)
+caught up with the socket (2006 lines already replayed skipped)
+21:36:10 DRY PROBE BUY SpaceX - Backpack Securities (C6sngYBE…) score -0.1338 < (probe) cut 0.0226: 0.05 SOL, min 735625060803 tokens (+ hedge), signed 123 µs after the decision's line
+21:36:10 sim own-buy SpaceX - Backpack Securities: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:36:10 DRY PROBE FILL SpaceX - Backpack Securities: 1471250121606 tokens at 3.351e-5 (end of slot 2, as the backtest)
+21:36:11 sim own-hedge SpaceX - Backpack Securities: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:36:11 sim shadow-buy SpaceX - Backpack Securities: ok: would succeed (pass, 95980 CU)
+21:36:12 sim shadow-hedge SpaceX - Backpack Securities: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 52422 CU)
+21:37:15 DRY PROBE BUY Project Vida (4c23i3xJ…) score -0.1707 < (probe) cut 0.0226: 0.05 SOL, min 727297193620 tokens (+ hedge), signed 760 µs after the decision's line
+21:37:15 sim own-buy Project Vida: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:37:15 DRY PROBE FILL Project Vida: 1454594387240 tokens at 3.390e-5 (end of slot 2, as the backtest)
+21:37:16 sim own-hedge Project Vida: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:37:16 sim shadow-buy-fresh Project Vida: ok: would succeed (pass, 91536 CU)
+21:37:17 sim shadow-hedge Project Vida: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 47869 CU)
+21:38:10 DRY SELL SpaceX - Backpack Securities (time limit, x0.835)
+21:38:10 DRY PROBE SOLD SpaceX - Backpack Securities (time limit): -0.0095 SOL (-18.9%)
+21:38:10 sim own-sell SpaceX - Backpack Securities: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:38:10 sim shadow-sell SpaceX - Backpack Securities: ok: would succeed (pass, 55450 CU)
+21:39:15 DRY SELL Project Vida (time limit, x0.825)
+21:39:15 DRY PROBE SOLD Project Vida (time limit): -0.0099 SOL (-19.9%)
+21:39:15 sim own-sell Project Vida: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:39:38 DRY PROBE BUY Quiet Otter (9bsoXaoM…) score -0.0678 < (probe) cut 0.0226: 0.05 SOL, min 770474250108 tokens (+ hedge), signed 190 µs after the decision's line
+21:39:38 sim own-buy Quiet Otter: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:39:38 DRY PROBE FILL Quiet Otter: 1540948500217 tokens at 3.200e-5 (end of slot 2, as the backtest)
+21:39:38 sim own-hedge Quiet Otter: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:39:39 sim shadow-buy Quiet Otter: ok: would succeed (pass, 101060 CU)
+21:39:39 sim shadow-hedge Quiet Otter: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 55422 CU)
+21:40:56 RUG Quantum Bitcoin / qBTC (CncsgYhx…) -42.4% at +11 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+21:41:00 DRY PROBE BUY Invisible Wave (98WJPPLN…) score -0.0354 < (probe) cut 0.0226: 0.05 SOL, min 881676252201 tokens (+ hedge), signed 176 µs after the decision's line
+21:41:00 sim own-buy Invisible Wave: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:41:01 DRY PROBE FILL Invisible Wave: 1763352504402 tokens at 2.796e-5 (end of slot 2, as the backtest)
+21:41:01 sim own-hedge Invisible Wave: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:41:01 sim shadow-buy-fresh Invisible Wave: ok: would succeed (pass, 99096 CU)
+21:41:02 sim shadow-hedge Invisible Wave: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 52369 CU)
+21:41:03 RUG ClownFlare / ClownFlare (27pH66vG…) -64.5% at +1 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+21:41:37 DRY SELL Quiet Otter (time limit, x0.995)
+21:41:37 DRY PROBE SOLD Quiet Otter (time limit): -0.0017 SOL (-3.3%)
+21:41:37 sim own-sell Quiet Otter: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:41:37 sim shadow-sell Quiet Otter: ok: would succeed (pass, 60671 CU)
+21:42:29 DRY PROBE BUY Live Chicken (5c5yBKpS…) score -0.1247 < (probe) cut 0.0226: 0.05 SOL, min 646091070254 tokens (+ hedge), signed 308 µs after the decision's line
+21:42:29 sim own-buy Live Chicken: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:42:29 DRY PROBE FILL Live Chicken: 1292182140509 tokens at 3.816e-5 (end of slot 2, as the backtest)
+21:42:29 sim own-hedge Live Chicken: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:42:30 sim shadow-buy Live Chicken: ok: would succeed (pass, 96698 CU)
+21:42:30 sim shadow-hedge Live Chicken: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 46423 CU)
+21:43:00 DRY SELL Invisible Wave (time limit, x1.002)
+21:43:00 DRY PROBE SOLD Invisible Wave (time limit): -0.0014 SOL (-2.8%)
+21:43:00 sim own-sell Invisible Wave: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:43:00 sim shadow-sell Invisible Wave: ok: would succeed (pass, 63100 CU)
+21:43:03 RUG Tesla Inu / TI (5FkcN4Tu…) -50.7% at +4 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+21:43:38 DRY PROBE BUY Tin Inu (4QdNST9E…) score -0.1333 < (probe) cut 0.0226: 0.05 SOL, min 399628980530 tokens (+ hedge), signed 213 µs after the decision's line
+21:43:38 sim own-buy Tin Inu: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:43:38 DRY PROBE FILL Tin Inu: 799257961060 tokens at 6.172e-5 (end of slot 2, as the backtest)
+21:43:39 sim own-hedge Tin Inu: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:43:39 sim shadow-buy-fresh Tin Inu: ok: would succeed (pass, 99111 CU)
+21:43:40 sim shadow-hedge Tin Inu: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 53870 CU)
+21:43:45 DRY PROBE BUY FLOAT (B5PWjDiP…) score -0.0339 < (probe) cut 0.0226: 0.05 SOL, min 881676252201 tokens (+ hedge), signed 278 µs after the decision's line
+21:43:45 sim own-buy FLOAT: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:43:45 DRY PROBE FILL FLOAT: 1763352504402 tokens at 2.796e-5 (end of slot 2, as the backtest)
+21:43:45 sim own-hedge FLOAT: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:43:46 sim shadow-buy FLOAT: insufficient funds at instruction 3 (expected point: accounts OK) (pass, 80031 CU)
+21:43:46 sim shadow-hedge FLOAT: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 50922 CU)
+21:43:48 DRY SELL Tin Inu (stop loss, x0.789)
+21:43:48 DRY PROBE SOLD Tin Inu (stop loss): -0.0117 SOL (-23.3%)
+21:43:48 sim own-sell Tin Inu: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:43:49 sim shadow-sell Tin Inu: 6023 NotEnoughTokensToSell (stand-in holder's balance; layout OK) (info, 33164 CU)
+21:44:06 RUG Relay Desk / RDESK (6Z1ZQcT6…) -56.6% at +4 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+21:44:28 DRY SELL Live Chicken (time limit, x1.167)
+21:44:28 DRY PROBE SOLD Live Chicken (time limit): +0.0067 SOL (+13.4%)
+21:44:28 sim own-sell Live Chicken: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:44:28 sim shadow-sell Live Chicken: 6023 NotEnoughTokensToSell (stand-in holder's balance; layout OK) (info, 28561 CU)
+21:44:57 DRY PROBE BUY QNT (2D2DQvD7…) score -0.1137 < (probe) cut 0.0226: 0.05 SOL, min 160460592803 tokens (+ hedge), signed 199 µs after the decision's line
+21:44:57 sim own-buy QNT: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:44:57 DRY PROBE FILL QNT: 1371884065460 tokens at 3.594e-5 (end of slot 2, as the backtest)
+21:44:57 sim own-hedge QNT: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:44:58 sim shadow-buy-fresh QNT: ok: would succeed (pass, 96096 CU)
+21:44:58 DRY SELL QNT (stop loss, x0.779)
+21:44:58 DRY PROBE SOLD QNT (stop loss): -0.0122 SOL (-24.4%)
+21:44:58 sim shadow-hedge QNT: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 52369 CU)
+21:44:59 sim own-sell QNT: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:45:00 sim shadow-sell QNT: ok: would succeed (pass, 60051 CU)
+21:45:44 DRY SELL FLOAT (time limit, x1.000)
+21:45:44 DRY PROBE SOLD FLOAT (time limit): -0.0015 SOL (-2.9%)
+21:45:44 sim own-sell FLOAT: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:45:58 DRY PROBE BUY Farting Unicorn Dog (2oiAzeWC…) score -0.0692 < (probe) cut 0.0226: 0.05 SOL, min 415191738161 tokens (+ hedge), signed 182 µs after the decision's line
+21:45:58 sim own-buy Farting Unicorn Dog: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:45:58 DRY PROBE FILL Farting Unicorn Dog: 830383476322 tokens at 5.940e-5 (end of slot 2, as the backtest)
+21:45:58 sim own-hedge Farting Unicorn Dog: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:45:59 sim shadow-buy Farting Unicorn Dog: ok: would succeed (pass, 96134 CU)
+21:46:00 sim shadow-hedge Farting Unicorn Dog: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 50923 CU)
+21:46:03 DRY SELL Farting Unicorn Dog (stop loss, x0.770)
+21:46:03 DRY PROBE SOLD Farting Unicorn Dog (stop loss): -0.0126 SOL (-25.2%)
+21:46:03 sim own-sell Farting Unicorn Dog: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:46:03 sim shadow-sell Farting Unicorn Dog: ok: would succeed (pass, 63279 CU)
+21:46:15 RUG OP_CAT / OPCAT (FVV4zpme…) -66.8% at +21 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+21:47:07 DRY PROBE BUY Falcon (GmTxgqhP…) score -0.1170 < (probe) cut 0.0226: 0.05 SOL, min 390217810123 tokens (+ hedge), signed 180 µs after the decision's line
+21:47:07 sim own-buy Falcon: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:47:07 DRY PROBE FILL Falcon: 780435620247 tokens at 6.321e-5 (end of slot 2, as the backtest)
+21:47:08 sim own-hedge Falcon: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:47:08 sim shadow-buy-fresh Falcon: ok: would succeed (pass, 91722 CU)
+21:47:09 sim shadow-hedge Falcon: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 46370 CU)
+21:47:12 DRY SELL Falcon (take profit, x1.336)
+21:47:12 DRY PROBE SOLD Falcon (take profit): +0.0149 SOL (+29.9%)
+21:47:12 sim own-sell Falcon: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:47:13 sim shadow-sell Falcon: ok: would succeed (pass, 55580 CU)
+21:48:28 DRY PROBE BUY OPCAT (CKs9BxTM…) score -0.0214 < (probe) cut 0.0226: 0.05 SOL, min 874756643894 tokens (+ hedge), signed 169 µs after the decision's line
+21:48:28 sim own-buy OPCAT: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:48:29 DRY PROBE FILL OPCAT: 1749513287789 tokens at 2.818e-5 (end of slot 2, as the backtest)
+21:48:29 sim own-hedge OPCAT: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:48:29 sim shadow-buy OPCAT: insufficient funds at instruction 3 (expected point: accounts OK) (pass, 75105 CU)
+21:48:30 sim shadow-hedge OPCAT: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 44922 CU)
+21:49:21 RUG RETARDMAXXING / RETARDMAXXING (6cG7jDDe…) -43.1% at +7 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+21:49:35 RUG Santa Inu / SI (9sYzwR1K…) -52.6% at +3 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+21:49:58 DRY PROBE BUY Jacob Hillhouse (GyLuCXcH…) score -0.0510 < (probe) cut 0.0226: 0.05 SOL, min 239981623967 tokens (+ hedge), signed 180 µs after the decision's line
+21:49:58 sim own-buy Jacob Hillhouse: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:49:58 DRY PROBE FILL Jacob Hillhouse: 471911365470 tokens at 1.046e-4 (end of slot 2, as the backtest)
+21:49:59 sim own-hedge Jacob Hillhouse: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:49:59 sim shadow-buy-fresh Jacob Hillhouse: ok: would succeed (pass, 91716 CU)
+21:50:00 sim shadow-hedge Jacob Hillhouse: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 47869 CU)
+21:50:01 DRY SELL Jacob Hillhouse (stop loss, x0.505)
+21:50:01 DRY PROBE SOLD Jacob Hillhouse (stop loss): -0.0255 SOL (-50.9%)
+21:50:01 sim own-sell Jacob Hillhouse: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:50:01 sim shadow-sell Jacob Hillhouse: ok: would succeed (pass, 55805 CU)
+21:50:28 DRY SELL OPCAT (time limit, x1.000)
+21:50:28 DRY PROBE SOLD OPCAT (time limit): -0.0014 SOL (-2.9%)
+21:50:28 sim own-sell OPCAT: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:50:28 sim shadow-sell OPCAT: ok: would succeed (pass, 58714 CU)
+A exit 124

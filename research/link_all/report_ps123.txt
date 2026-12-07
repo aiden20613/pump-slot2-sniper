@@ -1,0 +1,162 @@
+=== PAPER MODELS (paper1 rule: top 2% / ens top 1%, flat 0.05, max 5 open), crash pause ON (main)
+--- copy  seeds [1, 2, 3]
+variant                         TUNE                  TEST                   NEW              2-6 Dec*
+copy            +0.325 -0.51/-0.52  +0.254 -0.54/-0.56  +0.185 -0.82/-0.91  +0.324 -0.49/-0.54
+copy+LINK       +0.413 -0.55/-0.63  +0.210 -0.65/-0.68  +0.182 -0.77/-1.06  +0.257 -0.42/-0.52
+copy+LITE       +0.398 -0.46/-0.51  +0.217 -0.65/-0.76  +0.206 -0.70/-0.86  +0.386 -0.46/-0.52
+  copy+LINK    : DD better TUNE+TEST on 0/3 seeds (s1:n s2:n s3:n), profit 115% -> 3-seed only: 0/3
+  copy+LITE    : DD better TUNE+TEST on 1/3 seeds (s1:n s2:Y s3:n), profit 112% -> 3-seed only: 1/3
+max DD per seed: copy / copy+LINK / copy+LITE
+seed                    TUNE                    TEST                     NEW                2-6 Dec*
+s1         -0.51 -0.63 -0.46       -0.51 -0.59 -0.76       -0.91 -1.06 -0.72       -0.44 -0.52 -0.52
+s2         -0.52 -0.48 -0.51       -0.54 -0.68 -0.54       -0.77 -0.48 -0.86       -0.50 -0.41 -0.37
+s3         -0.49 -0.55 -0.41       -0.56 -0.68 -0.66       -0.77 -0.76 -0.53       -0.54 -0.34 -0.48
+variant                    TUNE             TEST              NEW         2-6 Dec*
+copy             281 12.0  30.5   191 16.6  34.4   167 23.6  53.8   213 20.4  39.0
+copy+LINK        285 12.0  29.3   179 17.2  36.1   169 24.4  54.0   210 19.8  38.4
+copy+LITE        274 11.9  29.4   191 16.8  32.9   165 23.5  53.0   212 19.8  36.4
+SOL per day 2-6 Dec (mean of seeds):
+variant      12-02   12-03   12-04   12-05   12-06   total
+copy         +0.22   +0.96   +0.04   +0.09   +0.32  +1.62
+copy+LINK    -0.05   +0.85   +0.04   +0.06   +0.39  +1.28
+copy+LITE    +0.53   +0.85   +0.07   +0.15   +0.33  +1.93
+  link gain share copy+LINK (TUNE, n=72): all link 5.7% | lk_ret 1.74% (#10), lk_bapp_max 0.76% (#23), lk_gsize 0.55% (#32), lk_capp 0.48% (#36)
+  link gain share copy+LITE (TUNE, n=72): all link 4.1% | lk_ret 1.89% (#10), lk_gsize 0.88% (#22), lk_bapp_max 0.80% (#24), lk_capp 0.57% (#31)
+
+--- ens  seeds [1, 2, 3]
+variant                         TUNE                  TEST                   NEW              2-6 Dec*
+ens             +0.296 -0.34/-0.34  +0.229 -0.58/-0.62  +0.162 -0.43/-0.46  +0.318 -0.28/-0.29
+ens+LINK        +0.328 -0.32/-0.36  +0.120 -0.67/-0.88  +0.187 -0.34/-0.40  +0.126 -0.41/-0.48
+ens+LITE        +0.319 -0.33/-0.36  +0.248 -0.54/-0.56  +0.149 -0.48/-0.51  +0.219 -0.42/-0.51
+  ens+LINK     : DD better TUNE+TEST on 1/3 seeds (s1:n s2:Y s3:n), profit 95% -> 3-seed only: 1/3
+  ens+LITE     : DD better TUNE+TEST on 1/3 seeds (s1:n s2:Y s3:n), profit 108% -> 3-seed only: 1/3
+max DD per seed: ens / ens+LINK / ens+LITE
+seed                    TUNE                    TEST                     NEW                2-6 Dec*
+s1         -0.33 -0.36 -0.36       -0.62 -0.88 -0.51       -0.46 -0.40 -0.51       -0.28 -0.48 -0.39
+s2         -0.34 -0.27 -0.31       -0.58 -0.46 -0.53       -0.42 -0.30 -0.50       -0.28 -0.41 -0.37
+s3         -0.34 -0.34 -0.34       -0.54 -0.65 -0.56       -0.40 -0.31 -0.43       -0.29 -0.34 -0.51
+variant                    TUNE             TEST              NEW         2-6 Dec*
+ens              139 16.3  40.5    95 22.0  43.5    81 27.9  64.8   108 27.2  42.2
+ens+LINK         145 15.8  38.3    87 22.7  42.4    82 27.3  62.9   106 26.5  41.1
+ens+LITE         139 15.8  38.3    96 21.6  41.7    84 28.8  64.9   106 25.6  36.9
+SOL per day 2-6 Dec (mean of seeds):
+variant      12-02   12-03   12-04   12-05   12-06   total
+ens          +0.40   +0.47   +0.11   -0.08   +0.69  +1.59
+ens+LINK     +0.06   +0.26   -0.00   -0.05   +0.36  +0.63
+ens+LITE     +0.52   +0.42   -0.03   -0.13   +0.32  +1.09
+  link gain share ens+LINK (TUNE, n=54): all link 6.4% | lk_ret 2.13% (#7), lk_bapp_max 0.83% (#24), lk_gsize 0.64% (#30), lk_capp 0.55% (#33)
+  link gain share ens+LITE (TUNE, n=54): all link 4.8% | lk_ret 2.29% (#7), lk_gsize 0.97% (#22), lk_bapp_max 0.86% (#25), lk_capp 0.64% (#31)
+
+--- template  seeds [1, 2, 3]
+variant                         TUNE                  TEST                   NEW              2-6 Dec*
+template        +0.284 -0.73/-0.82  +0.208 -0.68/-0.79  +0.295 -0.40/-0.45  +0.218 -0.73/-0.82
+template+LINK   +0.408 -0.71/-0.81  +0.151 -0.69/-0.89  +0.289 -0.40/-0.44  +0.160 -0.75/-0.82
+template+LITE   +0.418 -0.55/-0.63  +0.228 -0.69/-0.72  +0.365 -0.47/-0.64  +0.310 -0.45/-0.55
+  template+LINK: DD better TUNE+TEST on 0/3 seeds (s1:n s2:n s3:n), profit 125% -> 3-seed only: 0/3
+  template+LITE: DD better TUNE+TEST on 2/3 seeds (s1:n s2:Y s3:Y), profit 137% -> 3-seed only: 2/3
+max DD per seed: template / template+LINK / template+LITE
+seed                    TUNE                    TEST                     NEW                2-6 Dec*
+s1         -0.61 -0.67 -0.51       -0.61 -0.47 -0.72       -0.36 -0.36 -0.40       -0.75 -0.82 -0.55
+s2         -0.75 -0.81 -0.50       -0.64 -0.71 -0.63       -0.45 -0.39 -0.64       -0.63 -0.78 -0.47
+s3         -0.82 -0.64 -0.63       -0.79 -0.89 -0.71       -0.41 -0.44 -0.36       -0.82 -0.64 -0.33
+variant                    TUNE             TEST              NEW         2-6 Dec*
+template         276 10.7  28.1   189 15.3  31.4   174 18.1  43.4   222 21.7  39.8
+template+LINK    287 11.3  28.6   162 16.7  34.4   174 22.6  51.3   219 21.5  43.8
+template+LITE    272 10.6  26.7   190 15.0  30.6   180 18.1  42.4   211 20.4  37.0
+SOL per day 2-6 Dec (mean of seeds):
+variant      12-02   12-03   12-04   12-05   12-06   total
+template     +0.35   +0.33   -0.18   -0.15   +0.73  +1.09
+template+LINK   -0.04   +0.37   +0.05   -0.03   +0.46  +0.80
+template+LITE   +0.37   +0.41   +0.15   -0.01   +0.63  +1.55
+  link gain share template+LINK (TUNE, n=54): all link 7.4% | lk_ret 1.90% (#11), lk_bapp_max 1.02% (#17), lk_b_glaunch 0.88% (#21), lk_gsize 0.66% (#26)
+  link gain share template+LITE (TUNE, n=54): all link 5.1% | lk_ret 2.14% (#9), lk_bapp_max 1.15% (#17), lk_gsize 1.11% (#18), lk_capp 0.73% (#25)
+
+--- shape  seeds [1, 2, 3]
+variant                         TUNE                  TEST                   NEW              2-6 Dec*
+shape           +0.318 -0.57/-0.66  +0.144 -0.88/-1.02  +0.095 -0.66/-0.89  +0.282 -0.53/-0.58
+shape+LINK      +0.423 -0.55/-0.66  +0.214 -0.58/-0.65  +0.182 -0.60/-0.74  +0.240 -0.55/-0.71
+shape+LITE      +0.418 -0.48/-0.53  +0.218 -0.83/-1.10  +0.274 -0.42/-0.53  +0.313 -0.47/-0.53
+  shape+LINK   : DD better TUNE+TEST on 2/3 seeds (s1:Y s2:n s3:Y), profit 136% -> 3-seed only: 2/3
+  shape+LITE   : DD better TUNE+TEST on 1/3 seeds (s1:Y s2:n s3:n), profit 135% -> 3-seed only: 1/3
+max DD per seed: shape / shape+LINK / shape+LITE
+seed                    TUNE                    TEST                     NEW                2-6 Dec*
+s1         -0.66 -0.46 -0.40       -1.02 -0.51 -0.63       -0.58 -0.50 -0.53       -0.51 -0.50 -0.53
+s2         -0.43 -0.66 -0.51       -0.75 -0.58 -0.77       -0.89 -0.74 -0.30       -0.49 -0.43 -0.42
+s3         -0.61 -0.53 -0.53       -0.87 -0.65 -1.10       -0.51 -0.56 -0.42       -0.58 -0.71 -0.45
+variant                    TUNE             TEST              NEW         2-6 Dec*
+shape            273 12.2  30.8   193 17.1  33.4   166 21.9  48.8   221 19.2  40.4
+shape+LINK       286 11.8  29.0   174 17.6  35.7   172 22.1  49.4   211 19.2  39.7
+shape+LITE       275 11.9  29.1   190 16.7  33.0   166 20.8  48.7   211 18.9  36.6
+SOL per day 2-6 Dec (mean of seeds):
+variant      12-02   12-03   12-04   12-05   12-06   total
+shape        -0.02   +0.87   +0.27   +0.09   +0.21  +1.41
+shape+LINK   -0.08   +0.73   +0.09   +0.19   +0.27  +1.20
+shape+LITE   +0.15   +0.85   +0.25   +0.18   +0.13  +1.57
+  link gain share shape+LINK (TUNE, n=54): all link 5.8% | lk_ret 1.75% (#10), lk_bapp_max 0.79% (#23), lk_gsize 0.56% (#32), lk_b_glaunch 0.50% (#34)
+  link gain share shape+LITE (TUNE, n=54): all link 4.3% | lk_ret 1.95% (#10), lk_gsize 0.91% (#22), lk_bapp_max 0.85% (#24), lk_capp 0.57% (#32)
+
+--- base  seeds [1, 2, 3]
+variant                         TUNE                  TEST                   NEW              2-6 Dec*
+base            +0.134 -0.76/-0.84  +0.085 -0.86/-1.01  +0.128 -0.49/-0.56  +0.215 -0.48/-0.54
+base+LINK       +0.258 -0.74/-0.98  +0.042 -0.75/-0.80  -0.009 -0.72/-0.91  +0.237 -0.51/-0.55
+base+LITE       +0.271 -0.58/-0.63  +0.120 -0.62/-0.64  +0.202 -0.51/-0.63  +0.234 -0.49/-0.62
+  base+LINK    : DD better TUNE+TEST on 2/3 seeds (s1:Y s2:n s3:Y), profit 158% -> 3-seed only: 2/3
+  base+LITE    : DD better TUNE+TEST on 3/3 seeds (s1:Y s2:Y s3:Y), profit 187% -> 3-seed only: 3/3
+max DD per seed: base / base+LINK / base+LITE
+seed                    TUNE                    TEST                     NEW                2-6 Dec*
+s1         -0.84 -0.61 -0.49       -1.01 -0.75 -0.64       -0.49 -0.70 -0.45       -0.54 -0.46 -0.62
+s2         -0.69 -0.98 -0.62       -0.83 -0.80 -0.61       -0.56 -0.56 -0.45       -0.46 -0.54 -0.44
+s3         -0.75 -0.62 -0.63       -0.74 -0.69 -0.62       -0.43 -0.91 -0.63       -0.45 -0.55 -0.40
+variant                    TUNE             TEST              NEW         2-6 Dec*
+base             265  9.6  23.4   189 13.2  26.2   181 13.9  30.6   208 18.8  39.3
+base+LINK        280 11.1  27.2   154 14.5  28.3   157 19.6  42.0   214 18.3  43.3
+base+LITE        270  9.4  23.0   183 12.2  23.6   180 11.9  27.8   203 17.9  37.7
+SOL per day 2-6 Dec (mean of seeds):
+variant      12-02   12-03   12-04   12-05   12-06   total
+base         +0.02   +0.74   +0.18   -0.07   +0.21  +1.08
+base+LINK    +0.21   +0.47   +0.11   +0.08   +0.31  +1.18
+base+LITE    +0.10   +0.69   +0.18   +0.04   +0.15  +1.17
+  link gain share base+LINK (TUNE, n=54): all link 8.5% | lk_ret 2.13% (#11), lk_bapp_max 1.23% (#14), lk_b_glaunch 1.00% (#17), lk_gsize 0.76% (#22)
+  link gain share base+LITE (TUNE, n=54): all link 5.9% | lk_ret 2.45% (#9), lk_bapp_max 1.32% (#15), lk_gsize 1.25% (#16), lk_capp 0.87% (#19)
+
+=== PAPER MODELS (paper1 rule: top 2% / ens top 1%, flat 0.05, max 5 open), crash pause OFF (reference)
+--- copy  seeds [1, 2, 3]
+variant                         TUNE                  TEST                   NEW              2-6 Dec*
+copy            +0.260 -0.69/-0.79  +0.223 -1.08/-1.14  +0.055 -1.11/-1.16  +0.376 -0.66/-0.71
+copy+LINK       +0.356 -0.84/-0.90  +0.249 -1.02/-1.19  +0.035 -1.21/-1.43  +0.336 -0.59/-0.71
+copy+LITE       +0.370 -0.74/-1.01  +0.186 -1.12/-1.22  +0.096 -1.07/-1.26  +0.442 -0.59/-0.62
+  copy+LINK    : DD better TUNE+TEST on 0/3 seeds (s1:n s2:n s3:n), profit 129% -> 3-seed only: 0/3
+  copy+LITE    : DD better TUNE+TEST on 1/3 seeds (s1:Y s2:n s3:n), profit 125% -> 3-seed only: 1/3
+
+--- ens  seeds [1, 2, 3]
+variant                         TUNE                  TEST                   NEW              2-6 Dec*
+ens             +0.264 -0.42/-0.43  +0.219 -0.92/-1.06  +0.095 -0.69/-0.72  +0.373 -0.46/-0.47
+ens+LINK        +0.317 -0.36/-0.38  +0.174 -0.69/-0.74  +0.100 -0.94/-1.02  +0.167 -0.59/-0.68
+ens+LITE        +0.298 -0.45/-0.55  +0.216 -0.74/-0.82  +0.119 -0.63/-0.67  +0.262 -0.64/-0.70
+  ens+LINK     : DD better TUNE+TEST on 2/3 seeds (s1:Y s2:Y s3:n), profit 108% -> 3-seed only: 2/3
+  ens+LITE     : DD better TUNE+TEST on 1/3 seeds (s1:n s2:Y s3:n), profit 109% -> 3-seed only: 1/3
+
+--- template  seeds [1, 2, 3]
+variant                         TUNE                  TEST                   NEW              2-6 Dec*
+template        +0.217 -1.00/-1.07  +0.069 -1.18/-1.38  +0.271 -0.55/-0.68  +0.109 -1.13/-1.32
+template+LINK   +0.344 -0.95/-1.15  +0.146 -0.91/-0.97  +0.188 -0.96/-1.03  +0.106 -1.17/-1.44
+template+LITE   +0.362 -0.90/-0.96  +0.115 -1.07/-1.28  +0.353 -0.49/-0.59  +0.300 -0.73/-0.98
+  template+LINK: DD better TUNE+TEST on 0/3 seeds (s1:n s2:n s3:n), profit 166% -> 3-seed only: 0/3
+  template+LITE: DD better TUNE+TEST on 2/3 seeds (s1:n s2:Y s3:Y), profit 167% -> 3-seed only: 2/3
+
+--- shape  seeds [1, 2, 3]
+variant                         TUNE                  TEST                   NEW              2-6 Dec*
+shape           +0.270 -0.74/-0.87  +0.048 -1.26/-1.36  -0.025 -1.10/-1.18  +0.253 -0.76/-0.91
+shape+LINK      +0.381 -0.82/-1.12  +0.254 -1.00/-1.09  -0.009 -1.26/-1.74  +0.178 -0.73/-0.79
+shape+LITE      +0.374 -0.86/-1.12  +0.108 -1.27/-1.59  +0.112 -0.85/-1.04  +0.355 -0.54/-0.63
+  shape+LINK   : DD better TUNE+TEST on 2/3 seeds (s1:Y s2:n s3:Y), profit 173% -> 3-seed only: 2/3
+  shape+LITE   : DD better TUNE+TEST on 0/3 seeds (s1:n s2:n s3:n), profit 145% -> 3-seed only: 0/3
+
+--- base  seeds [1, 2, 3]
+variant                         TUNE                  TEST                   NEW              2-6 Dec*
+base            +0.020 -2.12/-2.62  -0.119 -2.29/-2.75  +0.112 -0.74/-0.89  +0.111 -0.72/-0.84
+base+LINK       +0.117 -2.45/-2.74  +0.023 -1.61/-1.89  -0.146 -1.88/-2.21  +0.252 -0.82/-0.91
+base+LITE       +0.163 -1.75/-1.91  +0.022 -1.56/-1.71  +0.201 -0.77/-0.87  +0.301 -0.58/-0.71
+  base+LINK    : DD better TUNE+TEST on 0/3 seeds (s1:n s2:n s3:n), profit inf% -> 3-seed only: 0/3
+  base+LITE    : DD better TUNE+TEST on 2/3 seeds (s1:Y s2:n s3:Y), profit inf% -> 3-seed only: 2/3
+

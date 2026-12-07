@@ -1,0 +1,38 @@
+REAL trades, written 02 Dec 13:09 UTC; live-vetoed coins added at would-be: 32; legs 1996
+
+== 26 Nov 00:00 -> now: 1996 legs (518 rug legs); unscored by research models (after 11:57 / no row): 38
+rule                                       net   maxDD   saved legsSkip rugSkip winSkip
+OFF (no detector)                       +1.855  -0.721  +0.000        0       0       0
+actual as traded                        +1.522  -1.053  -0.332
+factory model NIGHTLY (as live) 0.2     +2.339  -0.803  +0.484    786.5   315.5   424.0   seeds net +2.159/+2.519 DD -0.801/-0.806
+factory model NIGHTLY (as live) 0.3     +1.839  -0.858  -0.016    349.5   153.0   170.0   seeds net +1.520/+2.158 DD -0.989/-0.727
+factory model HOURLY 0.2                +2.601  -0.786  +0.747    837.5   337.0   450.5   seeds net +2.540/+2.662 DD -0.771/-0.801
+factory model HOURLY 0.3                +1.913  -1.033  +0.058    377.5   174.0   175.5   seeds net +1.796/+2.029 DD -0.979/-1.086
+any-rug model HOURLY (hl 24h) 0.2       +2.157  -0.497  +0.302   1029.5   388.5   565.0   seeds net +1.982/+2.332 DD -0.473/-0.521
+any-rug model HOURLY (hl 24h) 0.3       +2.859  -0.807  +1.005    555.0   248.5   268.5   seeds net +2.655/+3.064 DD -0.813/-0.801
+
+== since 1 Dec 16:12 (detector went live): 260 legs (81 rug legs); unscored by research models (after 11:57 / no row): 38
+rule                                       net   maxDD   saved legsSkip rugSkip winSkip
+OFF (no detector)                       -0.419  -0.657  +0.000        0       0       0
+actual as traded                        -0.752  -0.998  -0.332
+factory model NIGHTLY, live fac_p 0.2   -0.227  -0.474  +0.193    103.0    47.0    42.0
+factory model NIGHTLY, live fac_p 0.3   -0.727  -0.859  -0.307     61.0    25.0    28.0
+factory model NIGHTLY (as live) 0.2     -0.483  -0.803  -0.064     81.5    30.0    36.5   seeds net -0.525/-0.441 DD -0.801/-0.806
+factory model NIGHTLY (as live) 0.3     -0.602  -0.858  -0.182     45.0    17.0    22.0   seeds net -0.738/-0.466 DD -0.989/-0.727
+factory model HOURLY 0.2                -0.370  -0.786  +0.049     87.5    33.5    36.5   seeds net -0.305/-0.436 DD -0.771/-0.801
+factory model HOURLY 0.3                -0.767  -1.033  -0.348     44.5    18.0    21.5   seeds net -0.713/-0.821 DD -0.979/-1.086
+any-rug model HOURLY (hl 24h) 0.2       -0.150  -0.497  +0.269    136.0    54.0    58.5   seeds net -0.113/-0.187 DD -0.473/-0.521
+any-rug model HOURLY (hl 24h) 0.3       -0.420  -0.807  -0.001     78.0    36.0    31.5   seeds net -0.417/-0.424 DD -0.813/-0.801
+
+== 2 Dec 00:00 -> now: 167 legs (57 rug legs); unscored by research models (after 11:57 / no row): 38
+rule                                       net   maxDD   saved legsSkip rugSkip winSkip
+OFF (no detector)                       -0.239  -0.623  +0.000        0       0       0
+actual as traded                        -0.665  -0.906  -0.426
+factory model NIGHTLY, live fac_p 0.2   -0.331  -0.474  -0.092     57.0    29.0    19.0
+factory model NIGHTLY, live fac_p 0.3   -0.640  -0.767  -0.401     41.0    19.0    17.0
+factory model NIGHTLY (as live) 0.2     -0.562  -0.803  -0.323     37.0    14.0    13.0   seeds net -0.559/-0.565 DD -0.801/-0.806
+factory model NIGHTLY (as live) 0.3     -0.554  -0.795  -0.315     22.5     9.5    10.0   seeds net -0.670/-0.438 DD -0.911/-0.679
+factory model HOURLY 0.2                -0.545  -0.786  -0.306     38.0    14.5    13.0   seeds net -0.530/-0.559 DD -0.771/-0.801
+factory model HOURLY 0.3                -0.756  -0.997  -0.517     23.0    10.0    12.0   seeds net -0.699/-0.814 DD -0.940/-1.054
+any-rug model HOURLY (hl 24h) 0.2       -0.321  -0.484  -0.082     77.5    33.5    30.5   seeds net -0.313/-0.330 DD -0.473/-0.496
+any-rug model HOURLY (hl 24h) 0.3       -0.590  -0.807  -0.351     41.0    20.0    18.0   seeds net -0.584/-0.596 DD -0.813/-0.801

@@ -1,0 +1,129 @@
+rugs per day by group (all launches)
+grp         NEW low-peak fast  old factory  other rug
+day                                                  
+2026-11-20                 64          352        136
+2026-11-21                 43          472        162
+2026-11-22                 32          192        136
+2026-11-23                 62          481        183
+2026-11-24                 64          639        197
+2026-11-25                 42          576        151
+2026-11-26                 56          611        133
+2026-11-27                 37          615        166
+2026-11-28                 35          618        113
+2026-11-29                103          413         98
+2026-11-30                 81          562        158
+2026-12-01                 82          419        153
+
+busy (>=8 SOL slot1) rugs per day
+grp         NEW low-peak fast  old factory  other rug
+day                                                  
+2026-11-20                 64          352        134
+2026-11-21                 43          471        161
+2026-11-22                 32          192        135
+2026-11-23                 62          479        182
+2026-11-24                 64          639        193
+2026-11-25                 42          576        149
+2026-11-26                 55          610        132
+2026-11-27                 36          614        164
+2026-11-28                 35          616        111
+2026-11-29                102          413         98
+2026-11-30                 81          561        151
+2026-12-01                 81          415        150
+
+F1 picks (seed 1) rugs per day
+grp         NEW low-peak fast  old factory  other rug
+day                                                  
+2026-11-20                 10           64         12
+2026-11-21                  2           24          3
+2026-11-22                  5            3          7
+2026-11-23                  8           42          5
+2026-11-24                  4           45         16
+2026-11-25                  3           66         14
+2026-11-26                  5           64         11
+2026-11-27                  5           87         15
+2026-11-28                  1           57          6
+2026-11-29                  2           66          9
+2026-11-30                 13           61         12
+2026-12-01                  1           40          8
+
+26 Nov - 1 Dec, medians / shares per group
+grp        NEW low-peak fast  old factory  other rug
+n                    394.000     3238.000    821.000
+busy                   0.990        0.997      0.982
+s_rsr                 13.471       20.835     15.160
+dev                    0.047        1.413      3.358
+others01              10.025       12.040      9.974
+nbuy01                 3.000       10.000      4.000
+maxbuy                 3.478        2.617      2.963
+entry_mc              58.754       80.822     63.844
+peak                  62.249       84.573     75.297
+t_dump                 2.000        9.000     14.000
+ret                   -0.498       -0.649     -0.506
+n_sellers              2.000       11.000      2.000
+top_share              0.974        0.256      0.995
+dump_sol              13.444       16.802     14.815
+mb_w                   0.000        4.000      0.000
+mb_any                 0.030        0.801      0.183
+multi_te               0.000        0.962      0.000
+jito                   0.038        0.020      0.037
+cr_left               29.019       23.537     28.582
+fw_frugsh              0.022        0.248      0.031
+fw_known               3.000        6.000      3.000
+cr_new                 0.769        0.851      0.738
+name_rep               0.386        0.566      0.423
+pick                   0.069        0.116      0.074
+
+dumper role share per group (26 Nov-1 Dec)
+dumper_role           b0     b1     b2  creator   late  unbought
+grp                                                             
+NEW low-peak fast  0.533  0.003  0.003    0.454  0.008     0.000
+old factory        0.451  0.000  0.000    0.385  0.032     0.131
+other rug          0.422  0.005  0.004    0.505  0.062     0.002
+
+dumper bought at rel (-1 = never bought on curve)
+dumper_buy_rel      -1.0    0.0    1.0    2.0    3.0    4.0    5.0
+grp                                                               
+NEW low-peak fast  0.000  0.987  0.003  0.003  0.000  0.003  0.005
+old factory        0.132  0.835  0.000  0.000  0.000  0.000  0.032
+other rug          0.002  0.927  0.005  0.004  0.001  0.007  0.054
+
+old factory: 3238 rugs, distinct dumpers 2221, coins by dumpers seen >=2x 1198 (37%), top dumper 148 coins; distinct creators 2878, creators reused 455
+
+NEW low-peak fast: 394 rugs, distinct dumpers 214, coins by dumpers seen >=2x 201 (51%), top dumper 99 coins; distinct creators 340, creators reused 68
+
+other rug: 821 rugs, distinct dumpers 546, coins by dumpers seen >=2x 334 (41%), top dumper 89 coins; distinct creators 698, creators reused 167
+
+NEW dumpers that also traded in an old-factory rug (20 Nov-1 Dec): 46.2%  creators: 16.2%
+other-rug dumpers in old factory rugs: 33.1%
+
+NEW: hour-of-day counts
+{0.0: 12, 1.0: 16, 2.0: 5, 3.0: 4, 4.0: 2, 7.0: 4, 8.0: 3, 9.0: 9, 10.0: 4, 11.0: 4, 12.0: 10, 13.0: 12, 14.0: 11, 15.0: 24, 16.0: 24, 17.0: 21, 18.0: 38, 19.0: 64, 20.0: 40, 21.0: 24, 22.0: 25, 23.0: 38}
+
+NEW top names
+{'hackat': 7, 'inu': 4, 'buffettcoin': 4, 'zerocoin': 4, 'mochimaru': 3, 'karenbench': 3, 'post quantum cat': 3, 'mog': 3, 'long boi': 3, 'cashu': 3, 'pair': 3, 'stonks': 3, 'eden': 2, 'up and to the right': 2, 'nothingburger': 2}
+
+NEW t_dump distribution
+{0.0: 8, 1.0: 101, 2.0: 97, 3.0: 77, 4.0: 45, 5.0: 33, 6.0: 33}
+
+NEW busy picks examples
+             day                          name     symbol  s_rsr_sol    dev_sol  n_buyers01   entry_mc    peak_mc  t_dump       ret dumper_role  n_sellers   dump_sol  mb_wallets
+4038  2026-11-26                             🎄          🎄  12.977291   0.000000         7.0  57.470247  67.095530     2.0 -0.508990          b0        5.0  16.356810         0.0
+4041  2026-11-26                     Inufinity  Inufinity  12.930719   0.000000         7.0  57.765843  58.349303     2.0 -0.521074          b0        7.0  13.730097         0.0
+4054  2026-11-26                       Pairrit    PAIRRIT  13.024017   0.000000         7.0  57.483461  70.226238     3.0 -0.456503          b0        5.0  16.631608         0.0
+4315  2026-11-26                     MEMESTOCK  MEMESTOCK  12.551085   0.500000         7.0  58.944711  68.439020     2.0 -0.498300          b0        9.0  17.324730         0.0
+4544  2026-11-26  No Crying In The Stockmarket        Kim   8.987654   0.000000         5.0  47.322522  61.519163     4.0 -0.414312        late        2.0  14.130805         0.0
+5163  2026-11-27                      Sundance   SUNDANCE  12.560494   0.610370         7.0  56.402659  64.703550     6.0 -0.499628     creator        3.0  14.114421         0.0
+5171  2026-11-27               nothing to lose    nothing  12.906173   0.610370         8.0  57.189800  67.663683     6.0 -0.512108     creator        5.0  16.342579         0.0
+5176  2026-11-27                     Meme Coin       Meme  12.264198   0.610370         5.0  55.620971  59.535487     2.0 -0.506505     creator        3.0  13.435342         0.0
+5467  2026-11-27                       Mooninu    Mooninu   9.127649   0.000000         6.0  48.005741  50.603453     2.0 -0.409709          b0        1.0   9.448190         0.0
+5484  2026-11-27                         Shrek         宝宝  10.030746   0.000000         6.0  50.932129  53.344941     5.0 -0.434064          b0        7.0  10.908276         0.0
+5993  2026-11-28                     humancoin      human  15.496296   0.000000         5.0  64.450038  64.478406     1.0 -0.478234          b0        1.0  15.226950         0.0
+6513  2026-11-29                   Donald Dump       Dump  11.823530  11.517357         2.0  54.988793  56.300167     2.0 -0.506579     creator        7.0  12.404048         0.0
+6590  2026-11-29                       Prilius    PRILIUS  11.389727  10.948962         2.0  53.708729  57.728433     3.0 -0.489827     creator        9.0  10.652615         0.0
+7399  2026-11-30                    Israel Inu         II   9.975309   0.000000         5.0  49.889140  52.433031     2.0 -0.439963          b0        4.0  10.487647         0.0
+7420  2026-11-30                          Beni       Beni  10.148372   0.000000         7.0  50.549679  52.791076     1.0 -0.437274          b0        5.0  10.653674         0.0
+7527  2026-11-30                cat wif wheels     Gelato  10.024691   0.000000         6.0  50.962074  52.287875     1.0 -0.456234          b0        4.0  10.552271         0.0
+7530  2026-11-30                cat wif wheels     Gelato  10.058005   0.000000         7.0  52.857396  53.128157     1.0 -0.455835          b0        5.0  10.654822         0.0
+7548  2026-11-30                       Life if       LIFE   9.975309   0.000000         5.0  50.116867  60.706018     3.0 -0.443949          b0        9.0  14.043895         0.0
+7553  2026-11-30        RIP Gabriel the Donkey    Gabriel  10.077285   0.000000         6.0  50.072760  60.854264     2.0 -0.436159          b0        7.0  14.019070         0.0
+7556  2026-11-30                   Dancing Dog        Aki  10.328933   0.000000         7.0  50.578567  52.661183     0.0 -0.451176          b0        4.0  10.776272         0.0

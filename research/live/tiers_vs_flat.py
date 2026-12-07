@@ -15,7 +15,7 @@ def dd(v):
 print(time.strftime('now %m-%d %H:%M UTC', time.gmtime()), '| trades since tiers start', len(X))
 G = {0.02125: 'half 0.02125', 0.0425: 'normal 0.0425', 0.085: 'double 0.085'}
 for s, g in X.groupby(X.size_sol.round(5)):
-    print(f"  {G.get(s, s):14s}: {len(g):4d} trades, per buy {g.ret.mean()*100:+.1f}%, wins {(g.ret>0).sum()}, rugs {(g.ret<-.4).sum()} ({(g.ret<-.4).mean()*100:.0f}%), net {g.net.sum():+.4f} SOL")
+    print(f"  {str(G.get(s, s)):14s}: {len(g):4d} trades, per buy {g.ret.mean()*100:+.1f}%, wins {(g.ret>0).sum()}, rugs {(g.ret<-.4).sum()} ({(g.ret<-.4).mean()*100:.0f}%), net {g.net.sum():+.4f} SOL")
 print(f"DYNAMIC (actual): net {X.net.sum():+.4f}, max DD {dd(X.net):+.4f}, SOL at work {X.size_sol.sum():.2f}, SOL/day per |DD| {X.net.sum()/((X.opened_at.max()-S)/86400)/abs(dd(X.net)):.2f}")
 print(f"FIXED 0.05      : net {X.flat.sum():+.4f}, max DD {dd(X.flat):+.4f}, SOL at work {0.05*len(X):.2f}, SOL/day per |DD| {X.flat.sum()/((X.opened_at.max()-S)/86400)/abs(dd(X.flat)):.2f}")
 D = X.groupby('day').agg(n=('net', 'size'), dyn=('net', 'sum'), fix=('flat', 'sum'))

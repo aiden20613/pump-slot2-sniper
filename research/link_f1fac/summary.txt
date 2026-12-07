@@ -1,0 +1,103 @@
+LINK_F1FAC: point-in-time wallet-link inputs on (1) F1 and (2) the FACTORY DETECTOR (+ veto trading). 7 Dec 2026.
+SIMULATED walk-forward, nightly retrain, 4 seeds, 30 Oct-6 Dec. Link inputs = the 19 lk_* from research/fplink (pump-feed recordings
+only, hub limit 30); LITE = lk_ret, lk_bapp_max, lk_gsize, lk_capp; detector 'LX' also gets 4 new factory-link inputs (link_x.py):
+the linked group's earlier launches revealed as factory rugs (count, share), the same for the slot 0-1 buyers' groups, and the
+creator wallet's own earlier factory rugs. Labels are revealed only after the coin's result (point-in-time).
+No V1F score is used as an input anywhere. The detector keeps its existing F1 score + margin inputs (as production).
+PASS RULE: smaller max DD than the baseline in BOTH TUNE (30 Oct-16 Nov) and TEST (17-25 Nov) on >= 3 of 4 seeds, at >= 90% of the
+baseline's TUNE+TEST profit (summed over seeds).
+
+CHECKS
+- F1 rebuilt = stored F1 exactly (diff <= 2e-15 on 20 Nov, 30 Nov, 1 Dec); 4-seed F1 = the old 'pure F1' study
+  (TUNE +0.795 -0.50/-0.58, TEST +0.846 -0.56/-0.68 vs study +0.79 -0.50/-0.58, +0.85 -0.56/-0.69). V1F = link_all V1F exactly.
+- Old detector rebuilt on today's factory-cache copy = stored fac2 OLD to corr 0.995 (same 0.2 decision on 99.2-99.6% of launches),
+  not bit-exact (the nightly cache changed a little since 2 Dec). OLD vs NEW below are both rebuilt the same way, so the comparison is fair.
+
+VERDICTS
+  F1+LINK (19)              FAIL  1/4 seeds, profit 94%
+  F1+LITE (4)               FAIL  2/4 seeds, profit 98%
+  Detector + LINK  (LK)     accuracy ~unchanged (AUC 0.968 = 0.968); as a veto:
+     F1  veto 0.2 vs no veto 4/4, 78% FAIL | vs OLD-detector 0.2  2/4, 98% FAIL
+     F1  veto 0.3 vs no veto 4/4, 96% PASS | vs OLD-detector 0.3  0/4, 97% FAIL
+     V1F veto 0.2 vs no veto 3/4, 77% FAIL | vs OLD 0.2 0/4, 97% FAIL
+     V1F veto 0.3 vs no veto 1/4, 95% FAIL | vs OLD 0.3 0/4, 97% FAIL
+  Detector + LINK + factory-link (LX):
+     F1  0.2: 4/4, 80% FAIL vs no veto | 1/4, 100% FAIL vs OLD 0.2
+     F1  0.3: 4/4, 97% PASS vs no veto | 2/4,  98% FAIL vs OLD 0.3
+     V1F 0.2: 3/4, 78% FAIL | 0/4 vs OLD;   V1F 0.3: 3/4, 95% PASS vs no veto | 0/4 vs OLD 0.3
+  The OLD detector itself at 0.3 also passes vs no veto (F1 4/4 99%, V1F 3/4 98%) -> the new detector adds nothing over the old one
+  (0/4-2/4 seeds vs OLD at the same line). Overall: link inputs FAIL on F1 and do not improve the factory detector.
+
+WHERE LINK HELPS (read before the fails)
+- F1: smaller average TUNE and TEST dip with both variants (TEST -0.47 LINK / -0.49 LITE vs -0.56); F1+LITE NEW (26 Nov-1 Dec)
+  +0.575 SOL/day vs +0.395 at the same dip; more TUNE profit (+0.805/+0.818 vs +0.795).
+- Detector: link inputs make up 3.8% (LK) / 5.7% (LX) of the detector's gain; the new 'buyers' groups' earlier factory rugs'
+  (lkx_bfac_max) is input #8 of 185. It catches 1-3 pts more rugs among F1's picks in TUNE / NEW / 2-6 Dec.
+- 2-6 Dec with the 0.2 veto, new detector loses less: F1 -0.29 (LX) / -0.32 (LK) vs -0.44 SOL (OLD); V1F -0.45 / -0.55 vs -0.66.
+  Smaller 2-6 Dec dip: F1 0.2 -0.58 vs -0.65 (old), V1F 0.2 -0.64/-0.69 vs -0.80.
+WHERE IT HURTS
+- F1: TEST profit -20% (LINK) / -11% (LITE); 2-6 Dec profit +0.67 / +0.52 SOL vs +0.94; NEW dip worse with all 19 (-0.83 vs -0.62).
+  The seed-1 quick look (+1.82 vs +0.62 SOL on 30 Nov-6 Dec) was seed luck: seed 1 was F1's worst seed; over 4 seeds
+  30 Nov-6 Dec F1 +2.10 SOL DD -1.05, F1+LINK +1.77 DD -0.95, F1+LITE +1.86 DD -1.07.
+- Every factory veto (old or new) lost money on 2-6 Dec, while no-veto made money (F1 +0.94, V1F +1.38 SOL over 5 days).
+
+=== F1 (live rule when it ran: score >= yesterday's q98 line; 0.0425 x [.5,1,1,1,2] by margin 0.0065/0.0155/0.0292/0.0549;
+    max 5 open; +30/-20/120 s; no crash pause)   SOL/day mean of 4 seeds | max DD mean / worst seed
+variant         TUNE                TEST                NEW                 2-6 Dec*
+F1              +0.795 -0.50/-0.58  +0.846 -0.56/-0.68  +0.395 -0.62/-0.72  +0.188 -1.02/-1.28
+F1+LINK         +0.805 -0.48/-0.54  +0.676 -0.47/-0.56  +0.394 -0.83/-1.06  +0.135 -0.93/-1.14
+F1+LITE         +0.818 -0.48/-0.52  +0.749 -0.49/-0.55  +0.575 -0.61/-0.68  +0.103 -1.07/-1.28
+Max DD per seed TUNE/TEST: F1 s1 -0.52/-0.68 s2 -0.44/-0.58 s3 -0.47/-0.48 s4 -0.58/-0.49
+                           LINK  -0.54/-0.50    -0.52/-0.39    -0.45/-0.45    -0.40/-0.56
+                           LITE  -0.42/-0.51    -0.52/-0.55    -0.51/-0.43    -0.47/-0.46
+Rugs % of buys move <= 2 pts (2-6 Dec 21.8 -> 19.9 / 20.4).
+
+=== FACTORY DETECTOR ACCURACY (busy_full rule: trained on busy launches of days < D-1, old factory label; mean of 4 seeds)
+all launches: AUC, % of factory rugs caught / precision at P>=0.2 and 0.3.  F1's picks: rugs caught / good coins (hit +30%) blocked
+period  det   AUC    0.2 catch/prec  0.3 catch/prec | picks 0.2 rugs/good blocked   0.3 rugs/good blocked
+TUNE    OLD   0.967  54.7 / 33.7     30.8 / 43.0    | 32.3 / 18.9                  7.7 /  3.9
+        LINK  0.967  56.8 / 33.7     33.3 / 42.4    | 35.2 / 21.1                  9.8 /  5.1
+        LX    0.967  56.5 / 33.7     33.0 / 42.7    | 35.3 / 20.9                  9.7 /  5.1
+TEST    OLD   0.969  71.9 / 37.6     50.4 / 45.4    | 49.8 / 31.7                 22.4 / 11.1
+        LINK  0.968  70.5 / 37.8     47.9 / 45.3    | 49.2 / 31.0                 23.2 / 12.4
+        LX    0.968  70.0 / 38.2     47.9 / 45.4    | 49.1 / 31.0                 23.5 / 12.5
+NEW     OLD   0.963  81.0 / 36.6     59.2 / 42.3    | 64.4 / 49.0                 31.9 / 24.0
+        LINK  0.963  81.0 / 36.5     60.2 / 42.4    | 65.0 / 50.0                 32.2 / 23.3
+        LX    0.963  81.2 / 36.6     60.1 / 42.4    | 64.7 / 49.7                 32.1 / 24.3
+2-6 Dec OLD   0.963  74.4 / 36.7     56.2 / 44.1    | 61.2 / 46.7                 48.8 / 39.3
+        LINK  0.963  75.1 / 36.4     58.6 / 44.2    | 62.8 / 46.8                 50.5 / 40.3
+        LX    0.964  75.3 / 36.5     59.0 / 43.9    | 63.0 / 46.9                 50.2 / 40.0
+-> on our picks the detector blocks about 1 good coin for every 1.5-2 rugs it catches in NEW/2-6 Dec; link inputs don't change that.
+LITE detector (seed 1 only, dropped for seeds 2-4 to save time/memory; report_lt1.txt): AUC 0.967 = OLD 0.967 (30 Oct-6 Dec),
+rugs caught on F1 picks at 0.2 49.7% vs 48.8%, good blocked 29.3% = 29.3%. Veto vs OLD at the same line, seed 1: 0/1 at 0.2 and 0.3.
+
+=== VETO TRADING (skip the buy when P >= line; same seed's detector)  SOL/day | max DD mean / worst seed
+variant          TUNE                TEST                NEW                 2-6 Dec*
+F1 no veto       +0.795 -0.50/-0.58  +0.846 -0.56/-0.68  +0.395 -0.62/-0.72  +0.188 -1.02/-1.28
+F1 OLD 0.2       +0.677 -0.44/-0.47  +0.582 -0.39/-0.46  +0.332 -0.32/-0.35  -0.089 -0.65/-0.82
+F1 LINK 0.2      +0.640 -0.45/-0.49  +0.609 -0.37/-0.42  +0.310 -0.31/-0.36  -0.064 -0.58/-0.65
+F1 LX 0.2        +0.665 -0.43/-0.47  +0.611 -0.38/-0.41  +0.323 -0.34/-0.40  -0.059 -0.58/-0.69
+F1 OLD 0.3       +0.778 -0.47/-0.53  +0.864 -0.43/-0.48  +0.350 -0.53/-0.65  -0.199 -1.15/-1.35
+F1 LINK 0.3      +0.768 -0.48/-0.54  +0.813 -0.46/-0.50  +0.363 -0.50/-0.62  -0.187 -1.09/-1.30
+F1 LX 0.3        +0.781 -0.45/-0.52  +0.812 -0.41/-0.43  +0.351 -0.60/-0.87  -0.162 -0.96/-1.14
+V1F no veto      +0.769 -0.46/-0.50  +0.836 -0.58/-0.62  +0.668 -0.66/-0.90  +0.275 -1.22/-1.46
+V1F OLD 0.2      +0.667 -0.37/-0.40  +0.558 -0.40/-0.51  +0.386 -0.32/-0.45  -0.131 -0.80/-0.95
+V1F LINK 0.2     +0.647 -0.40/-0.41  +0.543 -0.49/-0.58  +0.378 -0.31/-0.32  -0.109 -0.69/-0.77
+V1F LX 0.2       +0.655 -0.43/-0.47  +0.547 -0.48/-0.51  +0.377 -0.36/-0.44  -0.090 -0.64/-0.81
+V1F OLD 0.3      +0.752 -0.44/-0.49  +0.817 -0.51/-0.58  +0.462 -0.56/-0.66  -0.258 -1.47/-1.71
+V1F LINK 0.3     +0.754 -0.46/-0.48  +0.754 -0.55/-0.64  +0.487 -0.52/-0.60  -0.205 -1.24/-1.68
+V1F LX 0.3       +0.756 -0.45/-0.53  +0.750 -0.53/-0.57  +0.420 -0.66/-0.79  -0.177 -1.25/-1.39
+Veto 0.2 = what earlier studies found: dip -20..-50% for -20..-25% profit (TUNE+TEST); 0.3 keeps 95-99% profit, smaller TUNE/TEST dip,
+but on 2-6 Dec every veto line turned a profit into a loss (0.3 vetoes ~20% of picks there vs ~3% in TUNE).
+
+CAVEATS
+- Simulated (stored +30/-20/120 s results, max-5 cap, no fills/fees beyond the usual 0.006 / 0.0006).
+- 2-6 Dec was partly seen by earlier studies; 6 Dec factory labels came from the 7 Dec 00:58 nightly cache.
+- Factory label is a hindsight family label (as in production training); detector link extras reveal it at the coin's result time.
+- Detector rebuilt on a copy of today's pipeline-fac cache: OLD = stored OLD to corr 0.995, not bit-exact.
+- LITE detector ran seed 1 only (memory: the box had ~4 GB free).
+
+FILES (research/link_f1fac/): prep_f1.py, wf_f1.py (F1 walk-forward), link_x.py (link + factory-link inputs), det_lf.py (detector
+walk-forward), ev_lf.py (trading), acc_lf.py (accuracy), report.py, plot.py; report_final.txt, runs/daily/picks_final.*, acc_final.csv,
+imp_link.txt, last7_final.txt, PROGRESS.md; charts pnl_f1_link.png, pnl_fac_link.png.
+*2-6 Dec = partly seen.

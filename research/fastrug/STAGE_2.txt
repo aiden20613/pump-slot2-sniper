@@ -1,0 +1,16 @@
+FAST RUG MODEL TEST - stage 2 (first numbers)  [2 Dec 12:42 UTC]
+
+Scope cut as asked: 26 Nov -> 2 Dec 12:00, 2 seeds, thresholds 0.2/0.3, live rule with purple.
+Running now: factory model retrained EVERY HOUR (as live, old labels) and an any-rug model retrained every hour (recent hours
+weigh more, half-life 24 h). Each hourly retrain takes ~9 s on 2 cores (live-feasible). Results ~13:15 UTC.
+
+First numbers = REAL trades (both legs; coins the live filter skipped are added back at what they would have made):
+                                   since 1 Dec 16:12      2 Dec 00:00 -> now
+                                    net     max DD         net     max DD
+ no filter (OFF)                   -0.51    -0.63         -0.33    -0.60
+ as actually traded (filter 0.3)   -0.84    -0.97         -0.75    -0.88
+ nightly factory, live scores 0.2  -0.19    -0.47         -0.29    -0.47
+ nightly factory, live scores 0.3  -0.63    -0.82         -0.54    -0.73
+
+Plain words: the factory filter at 0.3 COST money in this window (it skipped coins that would have made +0.33 SOL), at 0.2 it
+saved ~+0.3 SOL and cut the drop by a third. Hourly-retrained versions next.

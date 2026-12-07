@@ -1,0 +1,43 @@
+variant,day,buys,pnl
+a live rule,2026-11-30,479,1.969
+a live rule,2026-12-01,313,-0.08
+a live rule,2026-12-02,358,0.552
+a live rule,2026-12-03,282,-0.418
+a live rule,2026-12-04,366,1.069
+a live rule,2026-12-05,251,-0.295
+a live rule,2026-12-06,72,0.019
+b linked copies only,2026-11-30,203,1.144
+b linked copies only,2026-12-01,101,0.145
+b linked copies only,2026-12-02,160,0.42
+b linked copies only,2026-12-03,164,-0.275
+b linked copies only,2026-12-04,252,0.673
+b linked copies only,2026-12-05,129,-0.076
+b linked copies only,2026-12-06,30,0.174
+c skip copies linked to another cluster,2026-11-30,453,2.338
+c skip copies linked to another cluster,2026-12-01,283,-0.162
+c skip copies linked to another cluster,2026-12-02,295,0.455
+c skip copies linked to another cluster,2026-12-03,193,-0.2
+c skip copies linked to another cluster,2026-12-04,293,1.167
+c skip copies linked to another cluster,2026-12-05,212,-0.196
+c skip copies linked to another cluster,2026-12-06,57,0.008
+c2 linked to the trigger whale cluster only,2026-11-30,177,1.513
+c2 linked to the trigger whale cluster only,2026-12-01,70,0.066
+c2 linked to the trigger whale cluster only,2026-12-02,97,0.323
+c2 linked to the trigger whale cluster only,2026-12-03,75,-0.056
+c2 linked to the trigger whale cluster only,2026-12-04,175,0.799
+c2 linked to the trigger whale cluster only,2026-12-05,90,0.022
+c2 linked to the trigger whale cluster only,2026-12-06,15,0.163
+d cluster trigger (no dev match),2026-11-30,213,1.369
+d cluster trigger (no dev match),2026-12-01,188,-0.188
+d cluster trigger (no dev match),2026-12-02,131,0.184
+d cluster trigger (no dev match),2026-12-03,109,-0.119
+d cluster trigger (no dev match),2026-12-04,184,0.78
+d cluster trigger (no dev match),2026-12-05,159,-0.219
+d cluster trigger (no dev match),2026-12-06,15,0.163
+e = b at 0.05 SOL,2026-11-30,203,1.989
+e = b at 0.05 SOL,2026-12-01,101,0.281
+e = b at 0.05 SOL,2026-12-02,160,0.763
+e = b at 0.05 SOL,2026-12-03,164,-0.393
+e = b at 0.05 SOL,2026-12-04,252,1.222
+e = b at 0.05 SOL,2026-12-05,129,-0.076
+e = b at 0.05 SOL,2026-12-06,30,0.303

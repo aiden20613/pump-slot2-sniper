@@ -1,0 +1,5 @@
+PARITY of the 49 new family inputs (18 bait NEW + 31 factory-index F2) on SOL rows of 2026-11-20: our pipeline in SOL-only mode vs the
+SOL research matrix (traps/cache/XL.npy = learner f1fix build); rows 13407
+cells equal 0.99952; rows all 49 equal 0.97650
+columns < 100%: x_payer_is_creator 0.9765
+(info) SHARED universe vs SOL research, all 146 inputs on SOL rows of 2026-11-20: cells equal 0.8022; lowest: mk_fac60 0.000, mk_rug60 0.000, csh_ret_6h 0.031, mk_rug15 0.046, shp_n_6h 0.078, mk_fac15 0.080, csh_n_1h 0.086, shp_ret_6h 0.101, shp_n_1h 0.257, mk_facn60 0.270, csh_crash_6h 0.305, tpl_n_6h 0.307

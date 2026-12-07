@@ -1,0 +1,50 @@
+now 02 Dec 11:05 UTC
+
+A) REAL trades 24 Nov 00:00 -> 2 Dec 00:00: 2525 legs (0 2nd legs), scored by research detector: 100%
+skip rule on real trades (both legs dropped), research seed-1 detectors; net SOL, max DD, legs skipped (rug legs / old-factory / v2 among them)
+rule           net   maxDD  kept  skip skipRug skFac  skV2  skipSOL
+OFF(real)   +3.192  -0.654  2525     0       0     0     0   +0.000
+OLD 0.2     +3.735  -0.247  1576   949     377   364     0   -0.543
+OLD 0.3     +3.552  -0.504  2113   412     183   178     0   -0.360
+OLD 0.4     +3.788  -0.501  2384   141      70    68     0   -0.595
+OLD 0.5     +3.629  -0.526  2480    45      29    29     0   -0.436
+N1 0.2      +4.139  -0.257  1524  1001     399   375     6   -0.947
+N1 0.3      +3.151  -0.646  2087   438     189   182     1   +0.042
+N1 0.4      +3.588  -0.531  2381   144      73    69     1   -0.396
+N1 0.5      +3.350  -0.553  2489    36      18    17     0   -0.157
+N2 0.2      +4.069  -0.288  1510  1015     408   384     8   -0.877
+N2 0.3      +3.435  -0.555  2088   437     189   182     3   -0.243
+N2 0.4      +3.563  -0.581  2384   141      72    71     0   -0.370
+N2 0.5      +3.383  -0.526  2476    49      26    26     0   -0.191
+
+per day net (real OFF vs skip rules at 0.3/0.4)
+         OFF  OLD 0.3  OLD 0.4  N1 0.3  N1 0.4  N2 0.3  N2 0.4
+day                                                           
+11-24  0.445    0.733    0.722   0.741   0.718   0.790   0.616
+11-25  0.559    0.546    0.629   0.567   0.506   0.638   0.548
+11-26  0.326    0.598    0.418   0.711   0.507   0.530   0.417
+11-27 -0.114    0.174    0.021  -0.084  -0.011   0.045  -0.036
+11-28 -0.155   -0.135   -0.038   0.003  -0.075  -0.076  -0.109
+11-29  1.088    1.135    1.041   1.049   1.013   1.001   0.993
+11-30  0.888    0.511    0.843   0.305   0.900   0.384   0.974
+12-01  0.154   -0.009    0.153  -0.141   0.030   0.123   0.159
+
+B) LIVE window 1 Dec 16:12 -> 2 Dec 00:00 (old detector ON at 0.3, single legs): real bought 73 legs, live-vetoed 20 (20 with result)
+rule                       net   maxDD  kept  skip skipRug skFac  skV2  skipSOL
+OFF (no detector)       -0.180  -0.323    93     0       0     0     0   +0.000
+live old 0.3 (actual)   -0.086  -0.238    73    20       6     6     0   -0.094
+OLD 0.2 (research)      +0.098  -0.092    46    47      18    18     0   -0.278
+OLD 0.3 (research)      -0.121  -0.278    74    19       5     5     0   -0.060
+OLD 0.4 (research)      -0.145  -0.323    87     6       2     2     0   -0.035
+OLD 0.5 (research)      -0.157  -0.323    92     1       1     1     0   -0.024
+N1 0.2 (research)       +0.115  -0.092    46    47      16    16     0   -0.296
+N1 0.3 (research)       -0.054  -0.225    73    20       7     7     0   -0.126
+N1 0.4 (research)       -0.124  -0.323    89     4       2     2     0   -0.056
+N1 0.5 (research)       -0.157  -0.323    92     1       1     1     0   -0.024
+N2 0.2 (research)       +0.066  -0.092    44    49      16    16     0   -0.246
+N2 0.3 (research)       -0.007  -0.173    71    22       9     9     0   -0.173
+N2 0.4 (research)       -0.193  -0.323    91     2       1     1     0   +0.012
+N2 0.5 (research)       -0.180  -0.323    93     0       0     0     0   +0.000
+research OLD s1 vs live fac_p on the same coins: corr 0.99, same veto at 0.3: 97%
+
+C) 2 Dec 00:00 -> now (real, both legs): 99 legs, net -0.502, max DD -0.628, rug legs 33; new-model scores not possible until tonight's export

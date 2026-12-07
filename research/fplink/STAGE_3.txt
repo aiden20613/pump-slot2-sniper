@@ -1,0 +1,13 @@
+fplink FINAL (4 seeds, live fp rule with crash pause). Verdict: FAIL for both link variants (pass rule needs 3 of 4 seeds).
+
+SOL/day (mean of 4 seeds) | worst drop: mean / worst seed
+               TUNE                 TEST                 NEW                  2-6 Dec (partly seen)
+FP (now)     +0.593 -0.73/-0.87   +0.377 -0.65/-0.87   +0.252 -0.76/-0.90   +0.078 -0.68/-0.74
+FP+LINK      +0.619 -0.56/-0.61   +0.389 -0.72/-1.00   +0.369 -0.42/-0.46   +0.026 -0.73/-0.78
+FP+LINK-lite +0.613 -0.72/-0.90   +0.424 -0.75/-1.06   +0.320 -0.59/-0.71   -0.009 -0.90/-1.13
+
+Where FP+LINK wins: TUNE drop -0.56 vs -0.73, NEW drop about halved on every seed (-0.42 vs -0.76) with more profit (+0.37 vs +0.25/day). Profit is 104% of FP.
+Where it fails: TEST (seed 2 drop -1.00 vs -0.43) and 2-6 Dec (less profit, a slightly bigger drop on every seed). Only seeds 1 and 4 beat FP's drop in both TUNE and TEST -> 2/4.
+LINK-lite (4 strongest inputs: group's past mean result, early buyers' past appearances, group size, creator's past appearances) is also 2/4 at 106% profit, and worse on 2-6 Dec.
+Rugs and factory share change by about 1 point or less, so these inputs do not filter rugs.
+Chart: /root/aiden-bot/research/fplink/pnl_fplink.png  Summary: /root/aiden-bot/research/fplink/summary.txt

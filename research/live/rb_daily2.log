@@ -1,0 +1,8 @@
+robert CgPihaK1: 0 sigs (0 new)
+robert 2Sex6hJz: 0 sigs (0 new)
+robert AUEL7MxY: 1369 sigs (1369 new)
+/root/aiden-bot/research/live/chain_daily.py:68: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+  d = dt.datetime.utcfromtimestamp(v[0]).strftime('%m-%d')
+robert 9gLGX2oG: 632 sigs (632 new)
+robert CbbgGCDK: 1 sigs (1 new)
+robert FGpytoW3: 1914 sigs (1914 new)

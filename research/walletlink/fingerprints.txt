@@ -1,0 +1,31 @@
+pumped coins with both the whale buy and the create tx found in cached histories: 366
+
+whale buy txs (n=366):
+  signers: [(1, 302), (3, 64)]
+  fee payer is the wallet itself: 311
+  CU limit: [(500000, 188), (None, 143), (200000, 35)]
+  CU price (micro-lamports): [(None, 276), (0, 55), (34500, 23), (250000000, 12)]
+  Jito tip in tx: 31  tip lamports: [(500000, 31)]
+  ALTs used: 0   durable nonce: 0
+
+create txs (n=366):
+  signers: [(5, 219), (2, 97), (6, 50)]
+  fee payer is the wallet itself: 366
+  CU limit: [(None, 308), (800000, 51), (1200000, 4), (223192, 1), (240028, 1)]
+  CU price (micro-lamports): [(None, 363), (100000, 1), (779759, 1), (1000000, 1)]
+  Jito tip in tx: 0  tip lamports: []
+  ALTs used: 7   durable nonce: 0
+
+per whale: whale-buy (CU limit, price, jito) most common | create (CU limit, price, jito, signers) most common
+  ENa7CSPK n= 81 whale [((500000, None, False), 81)] | create [((None, None, False, 5), 81)]
+  FhQt6Np3 n= 51 whale [((None, None, True), 31), ((500000, None, False), 20)] | create [((None, None, False, 5), 51)]
+  Fm6Y1BbR n= 19 whale [((200000, 34500, False), 15), ((200000, 250000000, False), 4)] | create [((None, None, False, 2), 19)]
+  HyWoWt9x n= 16 whale [((200000, 250000000, False), 8), ((200000, 34500, False), 8)] | create [((None, None, False, 2), 16)]
+  GLjbT9Ds n= 22 whale [((500000, None, False), 22)] | create [((None, None, False, 5), 22)]
+  Gb2bkWYc n= 56 whale [((500000, None, False), 56)] | create [((None, None, False, 5), 56)]
+  FNpiJG6o n= 34 whale [((None, 0, False), 34)] | create [((800000, None, False, 2), 34)]
+  6Jq9E6Xp n=  9 whale [((500000, None, False), 9)] | create [((None, None, False, 5), 9)]
+  86VsjebL n=  7 whale [((None, None, False), 7)] | create [((None, None, False, 2), 4), ((223192, 100000, False, 2), 1)]
+  BfHei4cK n=  7 whale [((None, 0, False), 7)] | create [((1200000, None, False, 2), 4), ((800000, None, False, 2), 3)]
+  Dv1SU2TH n= 14 whale [((None, 0, False), 14)] | create [((800000, None, False, 2), 14)]
+  9ZrCRuat n= 50 whale [((None, None, False), 50)] | create [((None, None, False, 6), 50)]

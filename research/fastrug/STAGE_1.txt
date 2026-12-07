@@ -1,0 +1,23 @@
+FAST RUG MODEL TEST - stage 1 (setup + today's rugs)  [2 Dec ~12:40 UTC]
+
+Setup done:
+- Today's data (2 Dec 00:00-12:00 UTC) rebuilt from pump-feed's recordings: 5,390 launches, every result equal to the paper bot's
+  (100%), the model score of our main model (F1) matches the live bot exactly on every coin. Factory-detector inputs + rug labels
+  for today built with the same code as the nightly job (identical to it on all older days).
+- Now starting the hourly re-training test (factory model as live, retrained every hour; same with the new rug type added;
+  a general 'any rug' model every hour), compared with the nightly versions and with no filter.
+
+Today's rugs we bought (real trades, 00:00-12:00 UTC):
+- 112 buys on 87 coins, 39 rugged (35%; normal ~20%), rugs cost -1.21 SOL, day so far -0.63 SOL.
+- Rug types (buys):  old factory 17 (-0.57 SOL)  |  solo fast dump 4 (-0.08)  |  OTHER 18 (-0.56)
+  "Other" doubled vs earlier days (it was 6-25/day out of 300-400 buys; today 18 out of 112).
+- WHAT'S NEW: the creator buys a big round amount of its own coin and dumps it:
+  * creators buying 3.46 SOL (= 3.5 SOL incl. fee) on Warren Currency / Buffett Coin / Groktimus / GROKAMI (Buffett/Grok theme copies),
+    ~10 SOL on 'mas', ~19.6 SOL on 'Pumpmas'.
+  * Today coins with a creator buy >= 1 SOL rugged 54% (15 of 28) vs 21% for the rest. Over the 6 days before: 25% vs 25% - no difference.
+    So this is a new trick from today.
+  * Plus a 'single big buyer' kind (Gambling Token x3, Inu Tape Wall, Ball Sack Chin...): no creator buy, one wallet puts ~20 SOL in
+    at the start and dumps.
+- The live factory model (off since 10:41, still scoring) gave these rugs low scores: median 0.07; only 28% were >= 0.2. It was
+  not trained on this pattern - exactly Aiden's point. The hourly test will show whether retraining every hour picks it up in time.
+- Market-wide the rug share of busy launches is actually LOWER today (13% vs 15-19%); our model's picks are where the rugs are.

@@ -1,0 +1,17 @@
+DELAYED ENTRY study (2 Dec 2026), SIMULATED, live rule. Verdict: REJECT - every delay is worse on drawdown AND profit
+(36 variants x 2 models x 4 seeds, 0/4 seeds better DD in TUNE, TEST and 26 Nov-2 Dec). Only the 2 Dec rug wave favours waiting.
+
+Pipeline: targets.py (V0+V1F picks 4 seeds + real live mints, 18,001) -> xd.py (relay TradeEvents <=175 s, 809 files, 10 min
+at 8 procs, cache/tr) -> dsim.py build sim (exec order, T = 0/5/10/15/20/30/45 s, gates g1/g2/g3, time limit n/c; 20 s)
+-> gate.py (own slot-2 sim = stored ret 99.48% exact) -> deval.py (live rule, cap, purple leg; STORED variant = f1fix eval
+EXACTLY, diff 0.0) -> rep.py / tables.py / real.py / plot.py. Outputs runs_all.csv, daily_all.csv, legs_all.parquet,
+real_summary.csv, real_daily.csv, real_legs.parquet, why.csv, pnl_delay.png.
+
+V1F 26 Nov-2 Dec (2 Dec = 00:00-12:57 UTC), 4 seeds: slot 2 +1.03 SOL/day DD -0.96 | 10 s still-up +0.04 DD -1.66 |
+5 s still-up +0.17 DD -1.78 | 30 s still-up -0.15 DD -1.81 | 45 s any -0.24..-1.04 DD -2.5..-7.0.
+TEST 17-25 Nov: slot 2 +1.27 DD -1.00; best delayed 5 s not-dumped +0.12 DD -2.95.
+Mechanism (V1F s1): 10 s still-up gate skips 68% of slot-2 rugs, kept coins earn +17.2%/pick at slot 2 but -0.3% bought at
+10 s (entry ~1.1x slot-2 price); the edge is in the first seconds, waiting buys after the pump.
+REAL live buys 24 Nov-2 Dec 16:48 (2,714 buys): real +1.70; same coins slot-2 sim -0.57 (sim costs 0.0006/leg > real);
+10 s still-up -2.37, 45 s not-dumped -2.66. 2 Dec only: real -1.50, slot-2 sim -1.85, 45 s not-dumped -0.08, 20 s still-up -0.66.
+Pitfalls: data-live/trades.jsonl has 2 rows per trade id (dedupe keep last); 2026-11-24 00:00 UTC = 1795478400.

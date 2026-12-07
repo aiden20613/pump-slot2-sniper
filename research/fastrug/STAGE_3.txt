@@ -1,0 +1,30 @@
+FAST RUG MODEL TEST - stage 3 (final)  [2 Dec ~13:15 UTC]
+
+Simulated live rule WITH purple, 26 Nov -> 2 Dec 12:00 UTC, 2 seeds, sorted by max drop (DD):
+ filter                         SOL/day  max DD  rug%  buys skipped
+ any-rug, HOURLY, 0.2            +0.38   -0.54   12%   53%
+ factory, HOURLY, 0.2            +0.44   -0.62   14%   42%
+ factory, NIGHTLY (live), 0.2    +0.39   -0.66   15%   40%
+ any-rug, HOURLY, 0.3            +0.56   -0.72   17%   29%
+ factory, HOURLY, 0.3            +0.36   -0.92   19%   20%
+ factory, NIGHTLY (live), 0.3    +0.36   -0.93   20%   18%
+ no filter (OFF)                 +0.49   -1.20   23%    0%
+2 Dec 00-12h alone: only any-rug HOURLY 0.2 had a smaller drop than OFF (-0.26 vs -0.54), but it lost 0.21 SOL vs OFF's ~0.
+Every factory version, nightly or hourly, did worse than OFF today.
+
+REAL trades (both buys), how much each filter would have saved compared with what really happened:
+                              since 1 Dec 16:12        2 Dec 00:00 -> 13:09
+                              net    max DD  vs real   net    max DD  vs real
+ actually traded (0.3)        -0.75  -1.00    -        -0.67  -0.91    -
+ no filter (OFF)              -0.42  -0.66   +0.33     -0.24  -0.62   +0.43
+ factory NIGHTLY 0.2 (live)   -0.23  -0.47   +0.53     -0.33  -0.47   +0.33
+ factory HOURLY 0.2           -0.37  -0.79   +0.38     -0.55  -0.79   +0.12
+ factory HOURLY 0.3           -0.77  -1.03   -0.02     -0.76  -1.00   -0.09
+ any-rug HOURLY 0.2           -0.15  -0.50   +0.60     -0.32  -0.48   +0.34
+ any-rug HOURLY 0.3           -0.42  -0.81   +0.33     -0.59  -0.81   +0.07
+
+Plain words: retraining the FACTORY model every hour barely changes it (vs nightly: ~same in tests, a bit better over
+the whole week, worse today). Today's rugs are mostly a different kind (creators dumping their own 3.5-20 SOL buy, one big
+buyer dumping alone), which the factory labels don't cover. The any-rug model retrained hourly is the only one that cut
+today's drop, but it skips half the buys and costs profit. Retraining takes ~9 s per hour on 2 cores, so hourly is
+technically doable live. Chart: research/fastrug/pnl_fastrug.png

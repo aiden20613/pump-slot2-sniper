@@ -1,0 +1,4 @@
+V0_s1_2026-12-01: rows 18311 vs stored 18311, common 18311, max |ds| 1.11e-16, cut 0.033090 vs 0.033090, same picks 100.00%
+V0_s1_2026-12-02: rows 6046 vs stored 5390, common 5390, max |ds| 5.55e-17, cut 0.008344 vs 0.008344, same picks 100.00%
+base_s1_2026-12-02: rows 6046 vs stored 5390, common 5390, max |ds| 1.20e-16, cut 0.007474 vs 0.007474, same picks 100.00%
+LIVE bot 2 Dec (01:00-12:57): 99 launches joined, max |live - V0| 5.55e-17, live cut 0.008344 vs V0 cut 0.008344, same buy decision 100.00%

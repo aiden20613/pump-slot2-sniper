@@ -1,0 +1,21 @@
+DIVERSIFY - second wallet for V1F (3 Dec 2026). SIMULATED walk-forward backtest, 4 seeds, pump-feed data only.
+Main = V1F fixed line 0.025, size 0.06375 x [0.5,1,1,1,2] tiers, no purple, no veto, +30/-20/2m, max 5 open.
+Second wallet = flat size, own max-5 cap; same-coin double buys pay the curve impact split over both legs (~0.45 pt per leg at these sizes).
+Size of the second wallet = the largest size whose worst-seed combined TUNE max DD <= 1.25 x V1F's (chosen on TUNE only).
+Pass rule: combined SOL/|DD| better than V1F alone in TUNE and TEST on >= 3/4 seeds AND candidate alone profitable in TUNE and TEST.
+
+VERDICT: only "first-time names" wallets pass. Best: FT q98 = first-time-name launches (nm_prev == 0) with V1F score >= yesterday's
+q98 of V1F scores on first-time names (line median 0.0033, range -0.010..+0.015), flat 0.085 SOL.
+  V1F alone        +1.28 SOL/day, max DD (whole 30 Oct-2 Dec) mean -1.16 worst -1.22
+  V1F + FT q98     +1.56 SOL/day, max DD mean -1.12 worst -1.24  (profit per DD 1.39 vs 1.10; TUNE 3/4, TEST 4/4 seeds better)
+  It is NOT an independent strategy: same V1F model, 38% same coins, daily correlation +0.36 (TEST +0.59). Its own extra coins
+  (not bought by V1F, 'FTX q98') are near break-even alone; the gain comes from first-time names rugging less (4-7% vs 14-20%).
+Different models all FAIL: V4t/V4w (rug-punished), ens, fp/base (top 2% and 1%), +50/-30/5m retrained. They lose on the SAME
+days/hours as V1F (2 Dec: all lose while V1F made +1.0), correlation +0.46..+0.70 for ens/fp, and their DD stacks on V1F's.
+V1F (fixed line) lost on only 2 of 34 days per seed (mean of seeds: only 9 Nov, -0.07), so "different losing days" is about
+intraday drawdowns, not whole days.
+DYN (yesterday q98) main, reference: FT >= 0.015 and FT >= 0.02 pass; FT q98 fails TEST (2/4).
+
+Files: wf_ext.py (ens 30 Nov-2 Dec, V4t/V4w 2 Dec + seed-4 gaps; parity: ens 29 Nov and V4t/V4w 2 Dec <=12:57 bit-identical to
+stored), nmprev.py, eval.py (main_/pairs_/daily_/curves_final), report.py (report_final.txt, choice_final.csv), kt*.py (extracts),
+plotdata.py + plot.py -> pnl_diversify.png.

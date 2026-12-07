@@ -1,0 +1,14 @@
+F1 FIX - STAGE 1 (setup done, baseline reproduced)   SIMULATED backtest
+
+- Today's data rebuilt from pump-feed recordings: 2 Dec 00:00-13:00 UTC, 6,046 launches (same engine replay as fastrug, +1 hour).
+- Baseline F1 (V0) reproduced EXACTLY:
+    1 Dec  seed 1: all 18,311 scores equal (diff 1e-16), same cutoff 0.03309, same buys 100%
+    2 Dec  seed 1: equal to the earlier study and to the LIVE bot's own scores (diff 6e-17), live cutoff 0.008344 = ours
+- 18 new "bait" inputs built (all known at end of slot 1, no look-ahead): creator's share of the early buying,
+  creator buy is a round amount incl. the 1.25% fee (3.5 / 10 / 15 SOL style), biggest wallet's share, buy concentration,
+  biggest non-creator buyer's SOL + share, single-big-buyer flag (>=10 SOL and >=60%), round buys by others,
+  "same exact creator-buy amount" memory (how many in 1 h / 6 h and how many of those already rugged).
+  None duplicates F1's 81+16 inputs (closest match: wallet count ~ trade count, rho 0.95; the rest <= 0.93).
+  Note: these were designed AFTER seeing 2 Dec, so 2 Dec is not a clean test; earlier days are.
+- Running now (seed 1, 26 Nov -> 2 Dec): V1 (new inputs), V1F (+ factory-detector history inputs), V4t (rugs count double
+  in the target), V4w (rugs weighted 3x). ~30 s per training. Quick STAGE_2 in ~15-20 min.

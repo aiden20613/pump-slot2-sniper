@@ -1,0 +1,56 @@
+FACTORY SPECIALIST (Aiden's two-model idea) - FINAL, 4 seeds, 4 Dec 2026
+SIMULATED walk-forward, live rule: clean side tiers 0.5/1/1/1/2 x 0.0425 by margin (edges 0.0065/0.0155/0.0292/0.0549); specialist
+flat size; ONE shared max-5-open cap; P&L/buy = size*(ret+0.006)-0.0006; exit +30/-20/120 s at slot 2 (live exit for both models).
+Gate M3 = detector P>=0.2 OR bundle share>=50% OR trap-wallet early buyer (research/facgate). DP20 = detector only.
+
+VERDICT: NO PASS. Nothing beats BASE on drawdown in TUNE and TEST on >= 3/4 seeds at >= 90% profit.
+ The specialist wins back about half of the profit the gate costs (CLEAN 73% -> 86-88%) and keeps the clean model's much lower
+ drawdown in TEST / NEW / 2-4 Dec, but TUNE drawdown is not better (TUNE had few factory waves) and profit stays < 90% on 3/4 seeds.
+
+RANKING (SOL/day mean | max DD mean / worst seed; ranked by TUNE+TEST worst-seed DD, then profit)
+variant                                   TUNE               TEST               NEW 26/11-1/12     2-4 Dec (in-sample)  T+T profit  pass
+OLD V1F + clean line + SPEC q98 1x        +0.71 -0.42/-0.46  +0.62 -0.30/-0.34  +0.86 -0.35/-0.41  -0.02 -0.53/-0.56     86%      1/4
+CLEAN only (factory skipped)              +0.59 -0.45/-0.48  +0.55 -0.30/-0.36  +0.61 -0.33/-0.37  -0.01 -0.59/-0.67     73%      0/4
+CLEAN + SPEC q98 1x  (TUNE choice)        +0.70 -0.48/-0.52  +0.69 -0.27/-0.33  +0.90 -0.33/-0.35  -0.03 -0.58/-0.81     88%      0/4
+CLEAN + SPEC q98 1x, no wave inputs       +0.67 -0.46/-0.49  +0.60 -0.31/-0.41  +0.72 -0.45/-0.59  -0.08 -0.56/-0.60     81%      0/4
+CLEAN + SPEC q95 1x                       +0.73 -0.54/-0.66  +0.76 -0.31/-0.35  +1.08 -0.35/-0.41  +0.12 -0.52/-0.66     93%      0/4
+BASE (V1F live)                           +0.77 -0.46/-0.50  +0.84 -0.58/-0.63  +0.67 -0.66/-0.90  +0.09 -1.07/-1.21    100%       -
+CLEAN + SPEC q90 1x                       +0.75 -0.63/-0.70  +0.84 -0.41/-0.51  +1.17 -0.45/-0.51  +0.17 -0.61/-0.73     99%      0/4
+DP20 gate: old V1F + line + SPEC q98 1x   +0.69 -0.67/-0.70  +0.72 -0.42/-0.44  +0.75 -0.59/-0.67  -0.17 -0.75/-0.84     89%      0/4
+Specialist ALONE q98 1x (info)            +0.11 -0.27/-0.31  +0.13 -0.20/-0.24  +0.29 -0.26/-0.37  -0.02 -0.37/-0.50     15%       -
+(0.5x size always lowers profit more than DD: q98 0.5x = 79%, 0/4.)
+Buys/day CLEAN+SPEC q98: ~310-320 (BASE ~310); specialist ~25-41/day, TP 34-44%, rugs 24-32% (60% on 2-4 Dec). Rug% of all buys
+ 10-15% vs BASE 13-28%.
+
+SPECIALIST QUALITY (gated coins, 4 seeds agree within 0.01): AUC(TP) 0.60-0.62 in every period vs plain V1F 0.60-0.61;
+ top 10%/day: TP 33-38%, rugs 21-30% (46% on 2-4 Dec), avg ret +3..+7% TUNE-NEW, -3..-5% on 2-4 Dec.
+ Wave inputs DO help a bit: without them the specialist's top 10% earns +1..+2% per buy instead of +3..+7%, and the portfolio drops
+ to 81% profit. Training rows: 19k (30 Oct) -> 62k (4 Dec) gated coins, ~1,000-1,650 new per day.
+ Top inputs: w_mean (early buyers' past results) 13%, ww_mean (results of wallet-linked earlier copies) 6%, k_full_ret1h/6h,
+ wn_mean3 (last 3 same-name copies), fw_frugshare, w_min, wn_last1, ww_last1, mb_sol_share, wn_mean5.
+ Can it tell Pois from Quantum Inu? NO: it scores both low (Pois -0.10, QInu -0.09..-0.15) and skips both; on today's 31 gated
+ wave copies its AUC is 0.34 (worse than a coin flip). It skips Quantum Inu for the right result, not the right reason.
+
+TODAY'S WAVES 4 Dec 11:00-12:45 UTC (45 copies, 22 rugs; mean of 4 seeds, seed 1 in brackets)
+ BASE                 -0.439 SOL (-0.433)  22.8 wave buys, 16 rugs
+ CLEAN only           +0.046 (-0.003)      0 wave buys
+ CLEAN + SPEC q98 1x  -0.073 (-0.134)      specialist bought 5.5 wave copies (Claude 5, Warren 2 on seed 1), 5 rugged = -0.120
+ OLD V1F + SPEC q98   -0.099 (-0.098)
+ CLEAN + SPEC q95 1x  -0.148 (-0.187)      10 wave copies, 9 rugs
+ -> the specialist gives back 0.1-0.2 SOL of what the gate saved today, mostly on Warren Currency / Claude | Official copies.
+
+RECOMMENDED RULE: keep V1F live as is (nothing passes). If Aiden wants a factory 'safety mode' anyway, the best one found is
+ "OLD V1F + clean line + SPEC q98 1x" (no clean retrain needed): it has the same drawdown as facgate's RECUT_M3 safety mode but
+ ~15 points more profit (86% vs 71% of BASE; NEW +0.86 vs +0.57 vs BASE +0.67 SOL/day) and halves 2-4 Dec drawdown (-0.53 vs -1.07).
+ Rule: at slot 1, gated = detector P>=0.2 OR mb_sol_share>=0.5 OR a slot 0-1 buyer with >=10 known early buys and last-20 own
+ mean <= -40%. Not gated -> live V1F, line = q98 of yesterday's V1F scores over NOT-gated launches, live tiers. Gated -> specialist
+ (LightGBM regression on ret, trained nightly on all gated coins of days < yesterday, 146 V1F + 56 wave inputs, leaves 15,
+ min leaf 50, lr 0.03, 300 rounds), buy flat 0.0425 if score >= q98 of yesterday's specialist scores on gated coins. Shared max 5.
+Live work if wanted (~2-3 days + parity): detector P for every launch live and for yesterday (learner re-cut), intraday trap-wallet
+ tracker, 56 wave inputs in src/live (same-name / same-dev-buy wave tracker with result-known timing, early-wallet link overlap,
+ fresh-wallet registry, bait wallet), nightly specialist learner + its own line in the model json, parity on a replayed day.
+Caveats: detector P only from 30 Oct; 4 Dec to 13:34 UTC; 2-4 Dec and today's waves seen before the test (in-sample); clean DP20 model
+ seed 1 only (stopped to deliver fast); specialist line/size chosen on TUNE only (q98 1x for every family).
+Chart: research/facspec/pnl_facspec.png
+
+Files: specfeat.py (wave inputs -> cache/spec_feat.parquet) spec.py (specialist walk-forward -> cache/spec/) wf.py (clean V1F seeds 2-4, copy of facgate/wf.py) eval.py quality.py wave.py plot.py; runs_final.csv rank_final.csv choice_final.csv report_final.txt legs_final.parquet wave_final.csv quality_*.txt

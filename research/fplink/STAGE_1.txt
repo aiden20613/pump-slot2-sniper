@@ -1,0 +1,11 @@
+fplink STAGE 1 (quick, 1 seed): FP vs FP+LINK on the newest 8 days, 29 Nov - 6 Dec (model trained on all earlier days, retrained daily, live fp rule: top 2% line from yesterday, +30/-20/120 s, 0.05 SOL, max 5 open, crash pause on).
+
+             profit 29 Nov-6 Dec   per day   worst drop   buys/day   rugs
+FP (now)          +1.73 SOL         +0.22      -0.69        212      21.8%
+FP+LINK           +1.56 SOL         +0.20      -0.78        208      20.7%
+
+- Split: 29 Nov - 1 Dec FP+LINK made more (+1.91 vs +1.28 SOL). 2 - 6 Dec it made less (-0.35 vs +0.45 SOL), mostly 2-4 Dec. 5-6 Dec it lost slightly less (-0.26 vs -0.34).
+- Rugs down ~1 point; factory-family share of buys unchanged (42%, labels to 3 Dec).
+- So on seed 1 the link inputs do NOT give a smaller worst drop on the newest days. One seed is noisy, so this is not a verdict yet.
+- Checks: the rebuilt FP reproduces the earlier backtest's scores exactly. Link inputs come only from the pump-feed recordings, use only data from before each buy, and treat wallets in > 30 launches a day as hubs (30 was picked on TUNE only).
+- Next: the full 4-seed run (TUNE / TEST / NEW / 2-6 Dec) plus the LINK-lite variant (3-4 strongest inputs), ~50-60 min.

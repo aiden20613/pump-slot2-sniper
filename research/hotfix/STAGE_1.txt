@@ -1,0 +1,21 @@
+HOTFIX STAGE 1 - setup (2 Dec, ~17:45 UTC). SIMULATED walk-forward, nothing live touched.
+
+What we test: can the MODEL itself stop lifting factory copy-sprays into the top (2x) tier?
+Same training as the live learner (nightly retrain, q98 of yesterday's scores, 300 rounds, seed), only these changes:
+ A  = 'crash' inputs may only LOWER the score (LightGBM monotone -1, method intermediate). 9 inputs:
+      rw_crash_6h tpl_crash_6h shp_crash_6h csh_crash_6h cp_crash_1h th_crash_1h k_ix_crash6h k_full_crash6h k_lay_crash6h
+      (crash30 is not a model input.)
+ B1 = copy counts may only LOWER the score. 16 inputs in V1F (11 in old F1):
+      cp_n_15m cp_n_1h name_others_1h tpl_n_1h shp_n_1h nm_n10 nm_n30 nm_n60 sy_n10 sy_n30 sy_n60
+      + V1F only: dv_n60 dv_n6h tb_n6h (same-amount memory) nmf_n60 syf_n60 (same name/symbol factory launches)
+ B2 = DROP 10 one-hour 'hot pattern' inputs (6 h versions kept):
+      k_full_ret1h k_ix_ret1h k_lay_ret1h cp_best_1h cp_ret_1h tpl_ret_1h shp_ret_1h th_ret_1h th_good_1h rw_max_1h
+ AB = A + B1 (A + B1 + B2 added later only if B2 helps)
+Each on both models: V1F (live now, 146 inputs) and V0 (old F1, 97 inputs) -> 8 variants, seed 1 first.
+
+Judged on the live rule: tiers 0.0425 x [0.5,1,1,1,2], purple 2nd buy, max 5 open, +30/-20/120 s, with factory veto P>=0.2
+(as live) and without. Baseline = V1F + veto 0.2. Periods TUNE 30 Oct-16 Nov, TEST 17-25 Nov (clean), NEW 26 Nov-1 Dec,
+2 Dec (cache being extended from 12:57 to 17:30 UTC so today's TikTok / greedy coin sprays are included).
+Pass rule: better max drawdown than baseline in TUNE and TEST on >= 3/4 seeds, keeping >= 90% of the profit.
+Live note: all of this is a learner-only change (same inputs, no new live code).
+Seed-1 grid running now (~45-60 min).

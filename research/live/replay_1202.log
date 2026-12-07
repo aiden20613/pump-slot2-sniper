@@ -1,0 +1,25 @@
+F1 from models-live: model day 2026-12-01, 97 inputs, cutoff 0.008344
+engine state v2 to 1796169600
+factory model from models-live: model day 2026-12-01, 160 inputs, history until 1796169600
+/root/pump-feed/data/frames/2026-12-01/relay-17.ndjson.gz: 223600 history lines, 0 lines, 0 decisions, 62 rugs, fast: 1077 launches (0 re-created)
+/root/pump-feed/data/frames/2026-12-01/relay-18.ndjson.gz: 457442 history lines, 0 lines, 0 decisions, 118 rugs, fast: 2227 launches (0 re-created)
+/root/pump-feed/data/frames/2026-12-01/relay-19.ndjson.gz: 647879 history lines, 0 lines, 0 decisions, 143 rugs, fast: 3008 launches (0 re-created)
+/root/pump-feed/data/frames/2026-12-01/relay-20.ndjson.gz: 835522 history lines, 0 lines, 0 decisions, 167 rugs, fast: 3740 launches (0 re-created)
+/root/pump-feed/data/frames/2026-12-01/relay-21.ndjson.gz: 1018078 history lines, 0 lines, 0 decisions, 183 rugs, fast: 4458 launches (0 re-created)
+/root/pump-feed/data/frames/2026-12-01/relay-22.ndjson.gz: 1211588 history lines, 0 lines, 0 decisions, 219 rugs, fast: 5375 launches (0 re-created)
+/root/pump-feed/data/frames/2026-12-01/relay-23.ndjson.gz: 1424156 history lines, 0 lines, 0 decisions, 279 rugs, fast: 6997 launches (0 re-created)
+/root/pump-feed/data/frames/2026-12-02/relay-00.ndjson.gz: 1424157 history lines, 186791 lines, 857 decisions, 309 rugs, fast: 7854 launches (0 re-created)
+/root/pump-feed/data/frames/2026-12-02/relay-01.ndjson.gz: 1424157 history lines, 358458 lines, 1496 decisions, 334 rugs, fast: 8493 launches (0 re-created)
+/root/pump-feed/data/frames/2026-12-02/relay-02.ndjson.gz: 1424157 history lines, 491896 lines, 2143 decisions, 350 rugs, fast: 9140 launches (0 re-created)
+/root/pump-feed/data/frames/2026-12-02/relay-03.ndjson.gz: 1424157 history lines, 600994 lines, 2523 decisions, 356 rugs, fast: 9520 launches (0 re-created)
+/root/pump-feed/data/frames/2026-12-02/relay-04.ndjson.gz: 1424157 history lines, 699498 lines, 2881 decisions, 360 rugs, fast: 9878 launches (0 re-created)
+/root/pump-feed/data/frames/2026-12-02/relay-05.ndjson.gz: 1424157 history lines, 784314 lines, 3212 decisions, 369 rugs, fast: 10209 launches (0 re-created)
+/root/pump-feed/data/frames/2026-12-02/relay-06.ndjson.gz: 1424157 history lines, 903787 lines, 3528 decisions, 380 rugs, fast: 10525 launches (0 re-created)
+/root/pump-feed/data/frames/2026-12-02/relay-07.ndjson.gz: 1424157 history lines, 1016969 lines, 3774 decisions, 383 rugs, fast: 10771 launches (0 re-created)
+/root/pump-feed/data/frames/2026-12-02/relay-08.ndjson.gz: 1424157 history lines, 1132999 lines, 4066 decisions, 391 rugs, fast: 11063 launches (0 re-created)
+/root/pump-feed/data/frames/2026-12-02/relay-09.ndjson.gz: 1424157 history lines, 1265732 lines, 4502 decisions, 414 rugs, fast: 11499 launches (0 re-created)
+/root/pump-feed/data/frames/2026-12-02/relay-10.ndjson.gz: 1424157 history lines, 1374228 lines, 4882 decisions, 419 rugs, fast: 11879 launches (0 re-created)
+/root/pump-feed/data/frames/2026-12-02/relay-11.ndjson.gz: 1424157 history lines, 1494348 lines, 5416 decisions, 426 rugs, fast: 12413 launches (0 re-created)
+/root/pump-feed/data/frames/2026-12-02/relay-12.ndjson.gz: 1424157 history lines, 1635194 lines, 6070 decisions, 451 rugs, fast: 13067 launches (0 re-created)
+/root/pump-feed/data/frames/2026-12-02/relay-13.ndjson.gz: 1424157 history lines, 1670938 lines, 6212 decisions, 454 rugs, fast: 13209 launches (0 re-created)
+factory P per F1 pick (inputs + model): p50 186 us, p90 284 us, max 505 us over 125 picks

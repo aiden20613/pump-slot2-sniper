@@ -1,0 +1,10 @@
+var,seed,buys,sol,rugs,wave_buys,wave_sol,wave_rugs,wave_tp,spec_buys,spec_sol,by_name
+BASE,1,37,-0.433,17,24,-0.448,17,6,0,0.0,claudeofficial 7/-0.046; pois 1/+0.035; quantuminu 3/-0.175; warrencurrency 13/-0.262
+CLEAN_M3,1,25,-0.003,2,0,0.0,0,0,0,0.0,
+CS_M3_q90_x1,1,38,-0.161,12,13,-0.158,10,3,13,-0.158,claudeofficial 6/-0.040; warrencurrency 7/-0.118
+CS_M3_q95_x0.5,1,36,-0.098,11,11,-0.096,9,2,11,-0.096,claudeofficial 6/-0.022; warrencurrency 5/-0.074
+CS_M3_q95_x1,1,36,-0.187,11,11,-0.185,9,2,11,-0.185,claudeofficial 6/-0.040; warrencurrency 5/-0.144
+CS_M3_q98_x0.5,1,32,-0.07,8,7,-0.068,6,1,7,-0.068,claudeofficial 5/-0.038; warrencurrency 2/-0.029
+RECUT_M3,1,19,0.033,0,0,0.0,0,0,0,0.0,
+RS_M3_q95_x1,1,30,-0.151,9,11,-0.185,9,2,11,-0.185,claudeofficial 6/-0.040; warrencurrency 5/-0.144
+SPEC_M3_q95_x1,1,11,-0.185,9,11,-0.185,9,2,11,-0.185,claudeofficial 6/-0.040; warrencurrency 5/-0.144

@@ -1,0 +1,65 @@
+2 Dec copy-spray coins (>= 4 SOL in curve at entry), tier bought: 2/1/.5, '-' not picked, 'v' factory-vetoed (P>=0.2). ret = +30/-20/120 s
+time     name          ret       V1F_s1      V0_s1   V1F_A_s1  V1F_B1_s1  V1F_B2_s1  V1F_AB_s1    V0_A_s1   V0_B1_s1   V0_B2_s1   V0_AB_s1
+00:50:59 GROKAMI        +68%          -          -          -          -          -          -          -          -          -          -
+00:51:22 GROKAMI        -56%          2          1          1          1         .5          1          -         .5          -          -
+00:51:22 GROKAMI        -31%          -          -          -          -          -          -          -          -          -          -
+00:51:44 GROKAMI        -23%          v          v          v          -          -          -          -          -          -          -
+00:52:10 GROKAMI        -23%          -          -          -          -          -          -          -          -          -          -
+00:52:32 GROKAMI        +29%          -          -          -          -          -          -          -          -          -          -
+01:04:10 value coin     -23%          -          -          -          -          -          -          -          -          -          -
+01:05:01 value coin     -71%          1          -          1          1          -          1          -          -          -          -
+01:05:28 value coin     +45%          v          -          v          v          -          v          -          -          -          -
+01:06:28 value coin     -33%          -          -          -          -          -          -          -          -          -          -
+01:06:48 value coin     +32%          -          -          -          -          -          -          -          -          -          -
+01:13:51 value coin     -71%          -          v          v          -          -          v          v          -          -          -
+01:14:26 value coin     +40%          -          -          -          -          -          -          -          -          -          -
+01:14:49 value coin     -29%          v          -          v          v          -          -          -          -          -          -
+01:15:44 value coin     +12%          1         .5          1          -          -          1         .5          -         .5          -
+01:20:47 Pumpmas        -65%          1          1          1          1          2          1          2          1          2          2
+01:24:43 Pumpmas        -63%          1         .5          -          1          1          1          1          -          1          1
+01:32:19 Groktimus      -28%          -          -          -          -          v          v          -          -          -          -
+01:33:01 Groktimus      -39%          -          -          v          -          v          v          -          -          -          -
+01:33:39 Groktimus      -67%          v          -          v          v          v          v          -          -          -          -
+01:36:59 Groktimus      -34%          -          -          -          -          -          -          -          -          -          -
+01:37:36 Groktimus      -67%          -          -          -          -          2          -          -          -          -          -
+01:38:08 Groktimus      -67%          -          -          -          -          v          -          -          -          -          -
+01:41:00 Groktimus      -67%          -          -          -          -          -          -          -          -          -          -
+03:59:53 Groktimus      +87%          v          -          v          v          -          -          -          -          -          -
+04:35:06 Groktimus      -67%          v          v          v          v          v          v          v          v          v          v
+04:35:23 Groktimus      -62%          -          v          -          -          -          -          v          -          -          v
+04:51:33 Groktimus     +125%          v          v          v          v          -          v          v          v          -          v
+13:30:41 Pumpmas        -62%          2          2          2          2          2          2          2          2          2          2
+14:04:49 Pumpmas        +22%          1          1         .5         .5          1          1          -          1          1          -
+14:20:28 GROKTIMUS      +29%          -          -          -          -          -          -          -          -          -          -
+15:52:10 greedy coin    -61%          -          -          -          -          -          -          -          v          -          -
+15:52:26 greedy coin    -58%          v          v          v          v          v          v          v          v          v          v
+15:52:36 greedy coin    -56%          -          -          -          -          -          -          -          -          -          -
+15:52:38 greedy coin    -62%          v          -          -          v          -          v          -          -          -          -
+15:52:53 greedy coin    -59%          -          -          -          -          -          -          -          -          -          -
+15:52:57 greedy coin    +44%          -          -          -          -          -          v          -          -          -          -
+15:54:26 greedy coin    -60%          v          v          v          v          v          v          v          v          -          v
+15:54:39 greedy coin    +29%          -          -          -          -          -          v          -          -          -          -
+15:54:53 greedy coin    -61%          -          -          v          -          -          v          -          -          -          -
+15:55:11 greedy coin    +29%          -          -          -          -          -          -          -          -          -          -
+15:55:32 greedy coin    -58%          -          -          -          -          -          -          -          -          -          -
+15:56:49 greedy coin    +28%          -          -          -          -          -          -          -          -          -          -
+15:57:33 greedy coin    -62%          -          -          -          -          -          -          -          -          -          -
+15:57:37 greedy coin    +26%          -          -          -          -          -          -          -          -          -          -
+17:12:14 TikTok | Off   -29%          -          -          -          -          -          -          -          -          1          -
+17:14:22 TikTok | Off   -27%          -          -          -          -          -          -          -          -          1          -
+17:15:59 TikTok | Off  +750%          -          -          -          -          -          -          -          -          -          -
+17:22:46 TikTok | Off   -28%          1          1          2          2          2          2          2          1          2          1
+17:23:17 TikTok | Off   -28%          1          1          2          2          2          2          2          1          2          1
+17:23:38 TikTok | Off   -28%          1          1          -          1          1          -          1          1          1         .5
+17:24:14 TikTok | Off   -28%          1          1          1          1          1          1          1          -          1          1
+totals over losing copies (ret < -20%): bought (any tier, not vetoed) / at 2x
+  V1F_s1       losers bought  9/36, at 2x  2 | winners bought 2/16
+  V0_s1        losers bought  8/36, at 2x  1 | winners bought 2/16
+  V1F_A_s1     losers bought  7/36, at 2x  3 | winners bought 2/16
+  V1F_B1_s1    losers bought  9/36, at 2x  3 | winners bought 1/16
+  V1F_B2_s1    losers bought  9/36, at 2x  5 | winners bought 1/16
+  V1F_AB_s1    losers bought  8/36, at 2x  3 | winners bought 2/16
+  V0_A_s1      losers bought  7/36, at 2x  4 | winners bought 1/16
+  V0_B1_s1     losers bought  6/36, at 2x  1 | winners bought 1/16
+  V0_B2_s1     losers bought  9/36, at 2x  4 | winners bought 2/16
+  V0_AB_s1     losers bought  7/36, at 2x  2 | winners bought 0/16

@@ -1,0 +1,5 @@
+fplink progress (01:45 UTC): no results yet.
+- Wallet-link inputs come only from the pump-feed recordings (no Helius). Reading all 1,404 hour files (9 Oct - 6 Dec) is about 1/3 done; the old October files are bigger, so it needs ~25 more min.
+- 19 link inputs are written and tested on the newest days (about 46% of launches have a creator or slot 0-1 buyer in a linked group with >= 2 earlier launches).
+- fp inputs rebuilt to 6 Dec: identical to the paper1 backtest's inputs (100% of 989k rows).
+- The 1-seed first answer (FP vs FP+LINK, 29 Nov - 6 Dec) follows about 10 min after the reading finishes, ~02:20 UTC. This is later than planned because every day back to 9 Oct needs the link inputs too: the model trains on all earlier days.

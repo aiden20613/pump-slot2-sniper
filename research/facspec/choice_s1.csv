@@ -1,0 +1,4 @@
+family,chosen,rule
+CS_M3,CS_M3_q95_x1,best TUNE worst DD with >= 90% BASE TUNE profit
+RS_M3,RS_M3_q95_x1,best TUNE worst DD with >= 90% BASE TUNE profit
+SPEC_M3,SPEC_M3_q90_x1,no combo >= 90% TUNE profit -> highest TUNE profit

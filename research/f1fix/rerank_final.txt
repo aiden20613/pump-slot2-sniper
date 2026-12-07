@@ -1,0 +1,17 @@
+2 Dec REAL live coins (closed, 00:00 -> 15:17 UTC): 160 coins, 51 rugged; 2x tier: 39 coins, 19 rugged
+variant seed | real rug coins scored | still bought | of them 2x tier | real non-rug coins: still bought, 2x
+V0    s1 |  35 |  35 |  16 | 68/68, 15
+V1    s1 |  35 |  29 |  14 | 56/68, 19
+V1F   s1 |  35 |  28 |  18 | 56/68, 26
+V4t   s1 |  35 |   3 |   2 | 33/68, 8
+V0    s2 |  35 |  31 |  13 | 59/68, 21
+V1    s2 |  35 |  30 |  16 | 58/68, 21
+V1F   s2 |  35 |  30 |  14 | 56/68, 25
+V4t   s2 |  35 |   4 |   1 | 30/68, 6
+V0    s3 |  35 |  30 |  14 | 61/68, 19
+V1    s3 |  35 |  29 |  16 | 63/68, 18
+V1F   s3 |  35 |  30 |  16 | 49/68, 23
+V4t   s3 |  35 |   3 |   1 | 29/68, 6
+V0    s4 |  35 |  30 |  12 | 57/68, 17
+V1    s4 |  35 |  26 |  15 | 59/68, 21
+V1F   s4 |  35 |  30 |  13 | 53/68, 23

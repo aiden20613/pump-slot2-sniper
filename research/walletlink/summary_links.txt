@@ -1,0 +1,73 @@
+whale      role        n direct d.strong <=2 hops   <=3   <=4
+ENa7CSPKY3 pumped     29      0        0       29    29    29
+ENa7CSPKY3 copy       74      1        0       44    44    44
+ENa7CSPKY3 control    20      0        0        0     0     0
+FhQt6Np3au pumped     33     13       13       33    33    33
+FhQt6Np3au copy       60      5        5       42    42    42
+FhQt6Np3au control    25      0        0        0     0     0
+Fm6Y1BbRAd pumped     22      3        3       21    21    21
+Fm6Y1BbRAd copy       32      0        0       19    19    19
+Fm6Y1BbRAd control    37      0        0        0     0     0
+CzDqKnh2D3 pumped     34     13       12       32    34    34
+CzDqKnh2D3 copy       32      0        0       31    32    32
+CzDqKnh2D3 control    25      0        0        0     0     0
+HyWoWt9xkP pumped     17      0        0       16    16    16
+HyWoWt9xkP copy       30      1        1       21    21    21
+HyWoWt9xkP control    40      0        0        0     0     0
+GLjbT9DsHx pumped     11      2        0       11    11    11
+GLjbT9DsHx copy        7      2        1        6     7     7
+GLjbT9DsHx control    20      0        0        0     0     0
+Gb2bkWYcWM pumped     35     13       12       35    35    35
+Gb2bkWYcWM copy       55      2        2       28    28    28
+Gb2bkWYcWM control    33      0        0        0     0     0
+6Z91Dgiz9E pumped      9      0        0        0     0     0
+6Z91Dgiz9E copy       39      0        0        0     0     0
+6Z91Dgiz9E control    43      0        0        0     0     0
+FNpiJG6op5 pumped     13     13       13       13    13    13
+FNpiJG6op5 copy       59      2        2        2     2     2
+FNpiJG6op5 control    45      0        0        0     0     0
+6Jq9E6Xp1M pumped      7      0        0        3     7     7
+6Jq9E6Xp1M copy        7      0        0        1     7     7
+6Jq9E6Xp1M control    10      0        0        0     0     0
+2HXRy3VuZF pumped      8      0        0        0     0     0
+2HXRy3VuZF copy       18      0        0        0     0     0
+2HXRy3VuZF control    39      0        0        0     0     0
+86VsjebLcD pumped      8      6        6        7     7     7
+86VsjebLcD copy        0      0        0        0     0     0
+86VsjebLcD control    39      0        0        0     0     0
+BfHei4cKfq pumped      7      7        7        7     7     7
+BfHei4cKfq copy       11      1        1        2     2     2
+BfHei4cKfq control    25      0        0        0     0     0
+9ZrCRuattV pumped      4      0        0        4     4     4
+9ZrCRuattV copy       49      0        0        4     4     4
+9ZrCRuattV control     5      0        0        0     0     0
+Dv1SU2THvD pumped      2      2        2        2     2     2
+Dv1SU2THvD copy       13      1        1        1     1     1
+Dv1SU2THvD control     5      0        0        0     0     0
+
+ALL pumped   pairs  239  direct strong   68 (28%)  <=2 hops  213 (89%)  <=4 hops  219 (92%)
+ALL copy     pairs  486  direct strong   13 (3%)  <=2 hops  201 (41%)  <=4 hops  209 (43%)
+ALL control  pairs  411  direct strong    0 (0%)  <=2 hops    0 (0%)  <=4 hops    0 (0%)
+whales with >=1 pumped creator linked (<=2 hops strong): 13/15; direct strong: 8/15
+hubs excluded: 5643
+
+whale-whale links (strong, <=2 hops):
+  Fm6Y1BbR - HyWoWt9x: 1 shared co-signers/funders  ev Joj8Rw5N87UcJ96tfqsPKNm3D9ivGqYEVB9k9CT6kJn3hYNEpV8dHaNqcvEp19z2YeMcJzfoe3Av1k9bu3zXFMB / 43gugao3XcSAmBzH4KBLhfM7HFrmjuAt611VJuhES1QuF6BtM2jj7sBJjfgZj2tkeQmSsUkeRsNiAv9HUTQTdc7X
+  CzDqKnh2 - GLjbT9Ds: 412 shared co-signers/funders  ev VwSPpjaYw7hSH36exUH9i5XFnAiuz722qE4yMvWXot6mkgHFjoPxDiKYrRwbfc83c7kciNgn7FvLSLsxa8Wr5uU / 1gfMNmd2q9qtnH5QoyKAJKp1jiwwCswovotnzs7LYrQUiG8z8z5QN8FdMPQMCxxJqRyo2Hp7mt64ittCC1FfqPu
+  CzDqKnh2 - Gb2bkWYc: direct  ev 5kNNMioq62rwuG3aBZYkNQTKPfiYvsQZtR82wtgbWdfdkhFMPxHVWMNQZiMAyBXxSCM9JsDV54H9sqL2J1YkDN8B
+  CzDqKnh2 - 6Jq9E6Xp: 22 shared co-signers/funders  ev 3ecQcjZQDifVxvKPPDESqCCfb3tmtcaMqFbV3kCDJqVR7FSHM8c65QdgABHewgwfebgUoqDHkRFEzW9nPZAaYsLb / 3AuGVxG47cVWrrcqPrzhwYnZSaofLrLPjAmwm5tgVBiwsNu2YVRSe2McPo37yt6Ef2g7zZRD3Fry3fM3pmR4fG6m
+  GLjbT9Ds - Gb2bkWYc: 63 shared co-signers/funders  ev 5Xyb8Qvx36ymbBawgPPeA84sRtvb1x4WhdWBY6rEn9LTFNr5L5zUghruRwbdC3Lz4sngTkEZaoqmV1tRDUjiLbyC / K6ubiwnqyW4Sh3BzPnnStvMzH2u1zjmmHtfhfhiBnmtnXUzeCx5RTFYCyQrWEagyZnkPQzm4qE7h1YxGJTTeVMg
+  GLjbT9Ds - 6Jq9E6Xp: 23 shared co-signers/funders  ev 2zabpPTow4xTdE71mDB4EMHu9wfqRYQWyqZqWoDRyjfaeDoheYZxQ9Qu7Bi5KB1Qk5fibdDwcCkCe4v2NFAew5vV / 242t7HtY8Qswqsem7uyfF16bY5x3gvGgbCHHXw1nEKJWAXbeaS4xhEw6wxWJuWNL8WFXm3qnMEQiFRSK2Yp5ugek
+  Gb2bkWYc - 6Jq9E6Xp: 1 shared co-signers/funders  ev 5KzouKYKbHBQZLqnBPACcczcGmfCKXL8rmcDa9BpD4fJyxyshqgczeqXndAtEkBEe9Y4mhNZRdPhWMPmLyD17C7x / 3AuGVxG47cVWrrcqPrzhwYnZSaofLrLPjAmwm5tgVBiwsNu2YVRSe2McPo37yt6Ef2g7zZRD3Fry3fM3pmR4fG6m
+  6Z91Dgiz - 2HXRy3Vu: 11 shared co-signers/funders  ev 3cTHavaN76DtmqdaDyWMw7N1sHkyXrMYv6R4iSe7q9r13tNnFbksJNqU5fAKoJi6tj4Lkv1aJ3TxuxakXHoAiFwN / JbC6ViLsytKWa9aePAwPmPqmbusEHjqCpG77teDje9fyBQc9dP24kBPpZSKPHNEZc2mCmJwmWoNaPE55KPGt75e
+  FNpiJG6o - 86VsjebL: 1 shared co-signers/funders  ev 2um94ftjjvQRHuwrQGjzKo21fBSmsu5Gg8mUx4VHsisicSt1yAiz1EWTk1mshA5v7CkenQMim4NKWFnZf98DCGzb / 4QPzMWqgNt99MK4WZHznhgwjphWVniSb7MQjbyqtfc5vrKrGfbX2q3G4UZ6z1eU2Mfw9JVJ5i81U9vBJq5SCRzm4
+whale groups (connected through whale-creator / whale-whale links):
+  ENa7CSPK
+  FhQt6Np3
+  Fm6Y1BbR, HyWoWt9x
+  CzDqKnh2, GLjbT9Ds, Gb2bkWYc, 6Jq9E6Xp
+  6Z91Dgiz, 2HXRy3Vu
+  FNpiJG6o, 86VsjebL
+  BfHei4cK
+  9ZrCRuat
+  Dv1SU2TH

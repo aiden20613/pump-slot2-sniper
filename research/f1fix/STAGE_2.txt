@@ -1,0 +1,32 @@
+F1 FIX - STAGE 2 (QUICK: seed 1 only, 26 Nov -> 2 Dec 12:57 UTC, nightly retrain, live rule: tiers + purple + max 5)   SIMULATED
+
+Baseline V0 = live F1, reproduced exactly (same scores/cutoff as the live bot today).
+
+26 Nov -> 2 Dec (6.5 days), seed 1, sorted by max drawdown:
+variant                       SOL/day  maxDD   buys/day  rug%  rug% of 2x buys
+V4w rugs weighted 3x           +0.22   -0.39     296      0.5      0
+V4t rug target x2              +0.30   -0.49     306      2.8      7
+V1F new inputs + factory hist  +1.16   -0.69     309     24.2     32
+V1  new bait inputs            +0.67   -0.99     301     23.5     27
+V0  F1 as live                 +0.21   -1.25     302     25.3     28
+
+Per day SOL (seed 1):
+day     V0     V1    V1F   V4t   V4w
+11-26  +0.17  +0.30  +0.59  +0.63  +0.25
+11-27  -0.18  +0.33  +0.21  +0.16  -0.02
+11-28  +0.09  +0.28  +0.11  +0.91  +0.89
+11-29  +0.96  +1.16  +2.23  +0.24  +0.08
+11-30  +0.90  +1.49  +1.73  +0.03  +0.43
+12-01  -0.03  +0.68  +1.44  +0.17  +0.05
+12-02  -0.52  +0.16  +1.28  -0.17  -0.25   (00:00-12:57; inputs were designed after seeing this day -> not clean)
+
+Today's REAL rugged coins (35 scored, 00:00-12:57): how many each variant would still buy / still at 2x size
+V0 35 / 16 | V1 29 / 14 | V1F 28 / 18 | V4t 3 / 2 | V4w 1 / 0
+(but V1 also drops 12 of 68 real non-rug coins, V4 drops 35-42 of 68)
+
+What this means, plainly:
+- V1/V1F (new inputs) make more money and cut drawdown a bit, but the 2x tier still rugs ~30%. They fix part of it, not all.
+- V4 (punish rugs in training) nearly removes rugs - BUT it does it by switching to a different kind of coin: quiet coins
+  (median 1-2 SOL in the curve vs 20 for F1), most end on the 2-min timer. Not the same strategy; profit is thin and 5 big
+  outliers carry much of it. Needs the clean TUNE/TEST check before trusting it.
+- One seed, 6.5 days: NOT a verdict. Next: seeds 2-4, TUNE 30 Oct-16 Nov + TEST 17-25 Nov (clean), hourly V2/V3, chart.

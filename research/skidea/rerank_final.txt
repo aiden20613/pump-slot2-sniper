@@ -1,0 +1,80 @@
+2 Dec copy-spray coins (>= 4 SOL in curve at entry). 2/1/.5 = bought at that tier, + = purple 2nd buy too,
+x = picked but skipped by the rule, c = max-5 cap, - = not picked. ret = +30/-20/120 s. SIMULATED.
+time     name           ret    0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15  16  17  18  19  20  21  22  23
+00:50:59 GROKAMI       +68%    -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -
+00:51:22 GROKAMI       -56%   2+  1+  1+  2+  2+  1+  1+  2+  2+  1+  1+  2+  1+  1+  2+  1+  1+  1+  2+  1+  2+  1+  1+  2+
+00:51:22 GROKAMI       -31%    -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -
+00:51:44 GROKAMI       -23%    x   x   x   x   x   x   x   x   x   x   x   x   -   x   x   x   -   x   x   x   x   x   x   x
+00:52:10 GROKAMI       -23%    -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -
+00:52:32 GROKAMI       +29%    -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -
+01:04:10 value coin    -23%    -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -
+01:05:01 value coin    -71%    1  1+  .5   1   1  1+  .5   1   1  1+  .5   1   1  1+   1   1   1  1+   1   1   1  1+  .5   1
+01:05:28 value coin    +45%    x   x   -   x   x   x   -   x   x   x   -   x   x   x   x   x   x   x   x   x   x   x   -   x
+01:06:28 value coin    -33%    -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -
+01:06:48 value coin    +32%    -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -
+01:13:51 value coin    -71%    -   1  .5   -   -   1  .5   -   -   1  .5   -   x   1   1  .5   x   1   1  .5   -   1  .5   -
+01:14:26 value coin    +40%    -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   1   -   -   -   1   -   -   -   -
+01:14:49 value coin    -29%    x   x   1   1   x   x   1   1   x   x   1   1   x   x   1   1   x   x   1   1   x   x   1   1
+01:15:44 value coin    +12%    1   -   1   1   1   -   1   1   1   -   1   1   -  .5   1   1   -  .5   1   1   x   -   1   1
+01:20:47 Pumpmas       -65%   1+  1+  1+  1+  1+  1+  1+  1+  1+  1+  1+  1+  1+  1+  1+  1+  1+  1+  1+  1+  1+  1+  1+  1+
+01:24:43 Pumpmas       -63%   1+  1+   - .5+  1+  1+   - .5+  1+  1+   - .5+   -  1+   -   -   -  1+   -   -   x  1+   -   x
+01:32:19 Groktimus     -28%    -   x   -   x   -   x   -   x   -   x   -   x   -   x   x   -   -   x   x   -   -   x   -   x
+01:33:01 Groktimus     -39%    -   x   x   x   -   x   x   x   -   x   x   x   x   x   x   x   x   x   x   x   -   x   x   x
+01:33:39 Groktimus     -67%    x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x
+01:36:59 Groktimus     -34%    -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -
+01:37:36 Groktimus     -67%    -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -
+01:38:08 Groktimus     -67%    -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -
+01:41:00 Groktimus     -67%    -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -
+03:59:53 Groktimus     +87%    x   x   x   x   x   x   x   x   x   x   x   x   -   x   x   x   -   x   x   x   x   x   x   x
+04:35:06 Groktimus     -67%    x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x
+04:35:23 Groktimus     -62%    -   x   -   -   -   x   -   -   -   x   -   -   x   x   -   -   x   x   -   -   -   x   -   -
+04:51:33 Groktimus    +125%    x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x
+13:30:41 Pumpmas       -62%   2+  2+  2+  2+  2+  2+  2+  2+  2+  2+  2+  2+  2+  2+  2+  2+  2+  2+  2+  2+  2+  2+  2+  2+
+14:04:49 Pumpmas       +22%   1+  1+   -  1+  1+  1+   -  1+  1+  1+   -  1+   -  1+  1+  1+   -  1+  1+  1+   x  1+   -  1+
+14:20:28 GROKTIMUS     +29%    -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -
+15:52:10 greedy coin   -61%    -   -   -   -   -   -   -   -   -   -   -   -   x   -   -   -   x   -   -   -   -   -   -   -
+15:52:26 greedy coin   -58%    x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x
+15:52:36 greedy coin   -56%    -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -
+15:52:38 greedy coin   -62%    x   -   -   -   x   -   -   -   x   -   -   -   x   -   -   -   x   -   -   -   x   -   -   -
+15:52:53 greedy coin   -59%    -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -
+15:52:57 greedy coin   +44%    -   -   -   -   -   -   -   -   -   -   -   -   x   -   -   -   x   -   -   -   -   -   -   -
+15:54:26 greedy coin   -60%    x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x   x
+15:54:39 greedy coin   +29%    -   -   x   -   -   -   x   -   -   -   x   -   x   -   -   -   x   -   -   -   -   -   x   -
+15:54:53 greedy coin   -61%    -   x   x   -   -   x   x   -   -   x   x   -   x   x   x   x   x   x   x   x   -   x   x   -
+15:55:11 greedy coin   +29%    -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -
+15:55:32 greedy coin   -58%    -   -   -   -   -   -   -   -   -   -   -   -   -   x   -   -   -   x   -   -   -   -   -   -
+15:56:49 greedy coin   +28%    -   x   -   -   -   x   -   -   -   x   -   -   -   -   -   x   -   -   -   x   -   x   -   -
+15:57:33 greedy coin   -62%    -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -
+15:57:37 greedy coin   +26%    -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -
+17:12:14 TikTok | Off  -29%    -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -
+17:14:22 TikTok | Off  -27%    -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -
+17:15:59 TikTok | Off +750%    -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -
+17:22:46 TikTok | Off  -28%   1+  1+  2+  1+  1+  1+  2+  1+  1+  1+  2+  1+  1+  2+  2+  1+  1+  2+  2+  1+  1+  1+  2+  1+
+17:23:17 TikTok | Off  -28%   1+  1+  2+  1+  1+  1+  2+  1+  1+  1+  2+  1+  1+  2+  2+   1  1+  2+  2+   1  1+  1+  2+  1+
+17:23:38 TikTok | Off  -28%   1+  1+   1  1+  1+  1+   1  1+  1+  1+   1  1+   -  1+   1   1   -  1+   1   1   x  1+   1  1+
+17:24:14 TikTok | Off  -28%   1+  1+   1   1  1+  1+   1   1  1+  1+   1   1  1+  1+   1   1  1+  1+   1   1  1+  1+   1   1
+columns / losing copies (ret < -20%) bought, at 2x | winners bought:
+  0 V1F|f0.2 s1           losers  9/36, at 2x  2 | winners 2/16
+  1 V1F|f0.2 s2           losers 10/36, at 2x  1 | winners 1/16
+  2 V1F|f0.2 s3           losers 10/36, at 2x  3 | winners 1/16
+  3 V1F|f0.2 s4           losers 10/36, at 2x  2 | winners 2/16
+  4 V1F|f0.2+dq10 s1      losers  9/36, at 2x  2 | winners 2/16
+  5 V1F|f0.2+dq10 s2      losers 10/36, at 2x  1 | winners 1/16
+  6 V1F|f0.2+dq10 s3      losers 10/36, at 2x  3 | winners 1/16
+  7 V1F|f0.2+dq10 s4      losers 10/36, at 2x  2 | winners 2/16
+  8 V1F|f0.2+dq15 s1      losers  9/36, at 2x  2 | winners 2/16
+  9 V1F|f0.2+dq15 s2      losers 10/36, at 2x  1 | winners 1/16
+ 10 V1F|f0.2+dq15 s3      losers 10/36, at 2x  3 | winners 1/16
+ 11 V1F|f0.2+dq15 s4      losers 10/36, at 2x  2 | winners 2/16
+ 12 V1F_L3|f0.2+dq15 s1   losers  7/36, at 2x  1 | winners 0/16
+ 13 V1F_L3|f0.2+dq15 s2   losers 10/36, at 2x  3 | winners 2/16
+ 14 V1F_L3|f0.2+dq15 s3   losers 10/36, at 2x  4 | winners 2/16
+ 15 V1F_L3|f0.2+dq15 s4   losers 10/36, at 2x  1 | winners 3/16
+ 16 V1F_L3|f0.2 s1        losers  7/36, at 2x  1 | winners 0/16
+ 17 V1F_L3|f0.2 s2        losers 10/36, at 2x  3 | winners 2/16
+ 18 V1F_L3|f0.2 s3        losers 10/36, at 2x  4 | winners 2/16
+ 19 V1F_L3|f0.2 s4        losers 10/36, at 2x  1 | winners 3/16
+ 20 V1F|f0.2+ag_V1F_L3 s1 losers  7/36, at 2x  2 | winners 0/16
+ 21 V1F|f0.2+ag_V1F_L3 s2 losers 10/36, at 2x  1 | winners 1/16
+ 22 V1F|f0.2+ag_V1F_L3 s3 losers 10/36, at 2x  3 | winners 1/16
+ 23 V1F|f0.2+ag_V1F_L3 s4 losers  9/36, at 2x  2 | winners 2/16

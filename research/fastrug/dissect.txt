@@ -1,0 +1,52 @@
+REAL live legs per day: legs, rug legs %, by class (legs) and SOL of rug legs   [2 Dec = 00:00-12:00 UTC, labelled from relay]
+day     legs  rug% oldFac  solo other  rugSOL  oldSOL soloSOL  othSOL     net
+11-24    368  16.0     42     1    16  -1.836  -1.336  -0.023  -0.478  +0.445
+11-25    348  19.0     53     2    11  -1.964  -1.582  -0.044  -0.337  +0.559
+11-26    423  20.3     64     7    15  -2.478  -1.838  -0.257  -0.383  +0.326
+11-27    401  24.7     73     1    25  -3.229  -2.347  -0.036  -0.846  -0.114
+11-28    188  35.1     59     1     6  -1.818  -1.635  -0.020  -0.163  -0.155
+11-29    339  21.8     62     1    11  -2.325  -1.958  -0.021  -0.346  +1.088
+11-30    302  28.5     60    13    13  -2.798  -2.092  -0.189  -0.517  +0.888
+12-01    156  28.2     33     2     9  -1.357  -0.989  -0.083  -0.285  +0.154
+12-02    112  34.8     17     4    18  -1.207  -0.574  -0.076  -0.557  -0.626
+
+2 Dec 00-12 UTC: 112 legs on 87 coins, rug legs 39 (35%) on 29 coins, rug SOL -1.207, all -0.626
+rug legs by detailed type (labels.py): F2 11, D 9, ? 7, F1 6, S 6
+rug legs by leg: leg1 29 (-0.984), leg2 10 (-0.223)
+live fac_p of rugged coins (shadow): median 0.07; share >= 0.2: 28%, >= 0.3: 10%
+rug coins: creator buy median 3.46 SOL, SOL in curve at slot 1 median 20.2; non-rug coins: dev 0.00, curve 19.9
+
+names of 2 Dec rugged coins (legs, SOL, class/type, fac_p):
+  ball sack chin          1 -0.056 other rug/S p=0.06
+  buffett coin            2 -0.115 old factory/F1 p=0.25
+  buffettpad              1 -0.029 other rug/D p=0.05
+  buttonn token           1 -0.052 old factory/F2 p=0.07
+  crewbot                 2 -0.037 other rug/D p=0.06
+  gambling token          3 -0.104 other rug/S p=0.06
+  gonesen huang           1 -0.025 other rug/S p=0.07
+  grokami                 1 -0.030 old factory/F1 p=0.14
+  groktimus               2 -0.043 old factory/F2 p=0.24
+  inu tape wall           1 -0.056 other rug/S p=0.08
+  mas                     8 -0.144 other rug/None p=0.05
+  pumpmas                 2 -0.041 other rug/D p=0.02
+  the star dog            1 -0.028 old factory/F1 p=0.25
+  this will flip bonk     1 -0.055 other rug/S p=0.07
+  value coin              2 -0.045 old factory/F1 p=0.21
+  vamp the vampcoin       1 -0.049 old factory/F2 p=0.03
+  warren buffett legacy   1 -0.028 old factory/F1 p=0.13
+  warren currency         6 -0.232 old factory/F2 p=0.41
+  warren currency         2 -0.042 old factory/F2 p=0.01
+
+MARKET busy launches (>= 8 SOL at slot 1): rug %, old factory %, solo fast dump %, other rug %
+            busy   rug   fac   v2  other
+day                                     
+2026-11-23  3976  18.2  12.0  2.0    4.1
+2026-11-24  4567  19.6  14.0  1.9    3.8
+2026-11-25  4211  18.2  13.7  1.2    3.3
+2026-11-26  4186  19.0  14.6  1.9    2.6
+2026-11-27  4287  19.0  14.3  1.3    3.4
+2026-11-28  4006  19.0  15.4  1.2    2.5
+2026-11-29  3721  16.5  11.1  2.6    2.8
+2026-11-30  4363  18.2  12.9  2.8    2.5
+2026-12-01  4438  14.6   9.4  2.8    2.4
+2026-12-02  1098  13.2   8.7  1.5    3.0

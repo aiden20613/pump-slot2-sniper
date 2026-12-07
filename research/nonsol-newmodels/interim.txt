@@ -1,0 +1,30 @@
+NON-SOL x NEWEST SOL FAMILIES - INTERIM (seed 1, SOL-trained models applied as-is; 5 Dec ~09:10 UTC). PAPER ONLY, nothing live changed.
+
+SOL/day at 0.05 a buy, established quotes only, max 5 open, live exit. TUNE 10-30..11-16 | TEST 11-17..11-24 | EXT 11-25..11-29.
+variant (SOL-trained, as-is)        buys/d TEST  TUNE/d  DD      TEST/d  DD      EXT/d   DD      %/buy TEST
+facgate FIX25 (line 0.025)               9       +0.011  -0.14   -0.002  -0.10   +0.017  -0.04   +0.3
+facgate AFIX_G5 (wide gate + 0.025)      6       +0.005  -0.14   +0.005  -0.04   +0.003  -0.03   +2.3
+facgate RECUT_G5 (wide gate, q98 clean) 64       -0.023  -0.88   -0.042  -0.38   -0.029  -0.17   -0.6
+facgate FILT_G5                         73       -0.014  -0.74   -0.051  -0.50   -0.038  -0.21   -0.7
+traps B / B+D_FS (+7 wallet-PnL)       103       -0.055  -1.22   -0.075  -0.65   -0.071  -0.40   -0.7
+V1F base q98 (= traps D at flat size)  102       -0.014  -0.60   -0.122  -1.02   -0.056  -0.31   -1.7
+non-SOL BASE C q98 (nonsol-exits)      102       +0.037  -0.37   -0.045  -0.49   -0.064  -0.39   -0.2
+non-SOL BASE B q98 (nonsol-exits)       98       +0.046  -0.51   -0.046  -0.62   -0.017  -0.23   -0.2
+(G5 = detector P>=0.2 | bundle share>=0.5 | trap buyer | >=3 wallet-overlap launches in 1 h | same name >=10x in 6 h)
+
+So far: nothing makes money on non-SOL. The fixed-line variants (FIX25 / AFIX_G5) are ~0 because they buy only 5-10 coins/day;
+every q98 variant loses on TEST/EXT, same as BASE. Still to come: non-SOL-trained (B-style) and pooled (C-style) versions,
+facspec specialist, rwfix D, seed 2, leak control, chart.
+
+FACTORY ON NON-SOL (our labels, same rules as research/factory): rare.
+ factory-labelled launches per 1,000: SOL 20-45 / non-SOL 3-10 per day in Nov (TEST: SOL 2.95% of launches, non-SOL 0.82%).
+ Rug rate: SOL 4.4% / non-SOL 1.2% of launches (TEST). Trap-wallet early buyer: SOL 1.9% / non-SOL 0.03%.
+ But the wide gate still flags 23-35% of non-SOL launches (name copies, wallet overlap and bundles are common there too).
+
+VALIDATION SO FAR
+ - Relay decoder (one causal pass, SOL + non-SOL): on SOL launches of 11-20 our slot 0-1 trades = production factory cache 100%
+   (40,561 rows, every column), rug trades 100% (48,687), early-buyer own results 99.99% (= research/traps).
+ - SOL-trained V1F walk-forward reproduces facgate's stored ALL seed-1 scores on 11-20 (max diff 6e-17); detector P = facgate
+   det_s1 exactly on 11-20 and 11-24.
+ - New pump.fun trade layout (+8 bytes) seen from ~11-27 (partly) and all of 11-28/29: those non-SOL trades use the engine's
+   k-fallback (same as nonsol-exits). Data stops at 11-29.

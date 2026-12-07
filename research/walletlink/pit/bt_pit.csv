@@ -1,0 +1,22 @@
+variant,period,buys,pnl,drop,ratio,per_buy_pct,win
+a live rule,30 Nov-4 Dec,1798,3.091,0.681,4.54,5.7,25.8
+a live rule,5-6 Dec (OOS),323,-0.276,0.524,-0.53,-2.8,23.2
+a live rule,all 7 days,2121,2.815,0.681,4.13,4.4,25.4
+b linked copies only,30 Nov-4 Dec,896,2.246,0.498,4.51,8.4,34.9
+b linked copies only,5-6 Dec (OOS),161,0.115,0.201,0.57,2.4,36.0
+b linked copies only,all 7 days,1057,2.361,0.498,4.74,7.4,35.1
+c skip copies linked to another cluster,30 Nov-4 Dec,1518,3.628,0.616,5.89,8.0,26.6
+c skip copies linked to another cluster,5-6 Dec (OOS),269,-0.189,0.566,-0.33,-2.3,20.4
+c skip copies linked to another cluster,all 7 days,1787,3.439,0.616,5.58,6.4,25.7
+c2 linked to the trigger whale cluster only,30 Nov-4 Dec,611,2.814,0.302,9.33,15.4,41.6
+c2 linked to the trigger whale cluster only,5-6 Dec (OOS),107,0.203,0.113,1.8,6.3,35.5
+c2 linked to the trigger whale cluster only,all 7 days,718,3.017,0.302,10.0,14.0,40.7
+d cluster trigger (no dev match),30 Nov-4 Dec,847,2.183,0.45,4.85,8.6,36.6
+d cluster trigger (no dev match),5-6 Dec (OOS),176,-0.039,0.257,-0.15,-0.7,29.0
+d cluster trigger (no dev match),all 7 days,1023,2.143,0.45,4.76,7.0,35.3
+e = b at 0.05 SOL,30 Nov-4 Dec,896,4.102,0.754,5.44,9.2,34.9
+e = b at 0.05 SOL,5-6 Dec (OOS),161,0.256,0.308,0.83,3.2,36.0
+e = b at 0.05 SOL,all 7 days,1057,4.358,0.754,5.78,8.2,35.1
+f = c2 at 0.06 SOL,30 Nov-4 Dec,611,5.995,0.588,10.19,16.4,41.6
+f = c2 at 0.06 SOL,5-6 Dec (OOS),107,0.47,0.222,2.12,7.3,35.5
+f = c2 at 0.06 SOL,all 7 days,718,6.464,0.588,10.99,15.0,40.7

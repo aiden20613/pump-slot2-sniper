@@ -1,0 +1,130 @@
+WHALE-RIDE TEST  (30 Nov - 4 Dec 2026, pump-feed recordings; 5 Dec only partial, no outcome table yet)
+No V1F/F1 model score is used anywhere. Inputs: folded name / creator-buy (dev_sol) wave history, whale buys seen
+in the recordings (point-in-time), stored slot-2 outcome ret under live exits (+30% / -20% / 120 s).
+
+WHAT COUNTS AS A WHALE
+  One buy >= 15 SOL, in the first 180 s, AFTER our slot-2 buy slot, by a wallet that is not the creator.
+  (Big buys inside the create slots are the dev's own bundle - you can't ride those; 1,295 coins had one, not counted.)
+
+1) HOW OFTEN DOES A WHALE SHOW UP
+```
+day      launches  whale coins  whale %  Gb2b  ENa7  avg ret (whale coins)  rug% (whale coins)  avg ret (all)
+30 Nov     16869       176       1.04      0     4        +1.575                   2               -0.051
+01 Dec     18311       108       0.59      0    14        +1.744                   2               -0.059
+02 Dec     14584       112       0.77      0    25        +1.681                   2               -0.053
+03 Dec     15394        80       0.52      0    18        +1.106                   0               -0.061
+04 Dec     14775       136       0.92     29    35        +1.783                   0               -0.057
+```
+  612 whale coins out of 79,933 launches. If you are already in when the whale buys, you win 87% of the time,
+  average +161% (85% exit by take-profit). Whale buy comes a median 24 s after create (middle half 12-55 s),
+  when the curve is at about 52 SOL (vsr).
+  552 of the 612 whale coins (90%) belong to a name wave (same folded name >= 3 times).
+  Waves have 5x more whales than one-off names (1.07% vs 0.21% of coins).
+
+  Top waves by whale coins:
+```
+wave (folded name)     copies  whale copies  rug%  avg ret  main whale wallets
+Warren Currency          403        75        39   -0.028   ENa7 x74
+Retarded Super Inu       113        46        39   +0.091   FhQt6N x33, CzDqKn x13
+Groktimus                207        26        33   -0.077   ENa7 x20
+Hehe Cat                  67        19        52   -0.115   CzDqKn x15, Gb2b x4
+FomoFamily | Offical T   173        18        10   +0.121   Fm6Y1B x10, HyWoWt x8
+Tesla                     58        15        36   +0.223   GLjbT9 x15
+Snibbu The Crab           31        13        29   +0.127   FhQt6N x13
+Claude | Official         76        11        18   +0.153   HyWoWt x5, Gb2b x5
+Quantum Inu              157        11        25   -0.099   Gb2b x9
+Pois                      20         6         0   +0.185   Gb2b x6
+```
+  Top whale wallets (count of coins):
+```
+wallet        coins  waves  median buy  median delay  curve before  avg our ret  days active
+ENa7 (known)    96     3     24.7 SOL      22 s          52 SOL        +1.13     30 Nov-4 Dec
+FhQt6Np3au      55     4     19.75         15            53            +1.16     30,1,3,4
+Fm6Y1BbRAd      49    14     35.0          34            42            +2.44     every day
+CzDqKnh2D3      42     5     19.75         25.5          53            +0.85     2,3 Dec
+HyWoWt9xkP      34    13     66.0          12.5          35            +4.49     every day
+GLjbT9DsHx      30     4     29.6          24            52            +1.47     30 Nov only
+Gb2b (known)    29     6     19.75         11            53            +0.84     4 Dec only
+6Z91Dgiz9E      20    20     24.7          50            39            +1.10     every day
+```
+  Note: many whales use the exact same buy sizes (19.75 / 24.69 SOL) - likely one operator with several wallets.
+  Each whale wallet sticks to only a few waves and is often active only 1-2 days.
+
+2) STRATEGY RESULTS (point-in-time: the whale buy must already have happened before this copy's slot 2)
+  Rule "name N, M": buy a new copy if its folded name had >= N copies in the last M minutes and one of them already got a whale.
+  "known": the whale wallet had already made >= 2 whale buys before.  "dev": group by exact creator buy instead of name.
+  P&L per buy = size*(ret+0.006) - 0.0006, max 5 open at once, live exits.
+```
+rule (0.05 SOL)          buys  wins  rugs  whale came  P&L SOL  max drawdown  winning days
+dev N1 M60                1798   463   478    17%       +5.87      0.98           3/5
+dev N1 M30                1276   369   406    21%       +5.32      0.86           4/5
+name N1 M60 known         1017   289   275    23%       +4.00      0.82           4/5
+name N2 M60 known          979   278   266    23%       +3.92      0.72           4/5
+name N2 M60               1499   401   301    17%       +3.83      1.00           4/5
+name N3 M30 known          735   222   201    23%       +2.64      0.49           4/5
+name N1 M180              2204   517   459    14%       +1.71      2.13           3/5
+CONTROL: same waves, NO whale condition:
+name N1 M60 (no whale)   19858  3529  1452     2%      -57.8      59.4           0/5
+dev N1 M60 (no whale)    18603  2783   945     2%      -45.9      46.0           0/5
+```
+  The whale condition is what makes it work: without it, buying every copy of a wave loses heavily.
+  Longer memory (180 min) is clearly worse - the whale has to be recent.
+  Exit "hold until the whale buys (or -20% / 120 s), sell on the whale buy" is NOT better than live exits
+  (e.g. name N1 M60 known: +3.91 vs +4.00 SOL, bigger drawdown 1.48). Keep the live exits.
+
+  Per day, best two families:
+```
+                 dev N1 M60                              name N1 M60 known
+day      buys  wins  rugs  P&L@0.05  P&L@0.1  maxDD@0.05 | buys  wins  rugs  P&L@0.05  P&L@0.1  maxDD@0.05
+30 Nov    479   131   110   +3.474   +7.235    0.716    |  213    73    51   +2.260   +4.648    0.352
+01 Dec    313    72    55   -0.009   +0.171    0.399    |  222    54    39   +0.733   +1.600    0.356
+02 Dec    358   104    77   +1.063   +2.341    0.446    |  217    65    52   +0.456   +1.043    0.338
+03 Dec    282    62    93   -0.585   -1.000    0.734    |  123    30    43   -0.467   -0.860    0.496
+04 Dec    366    94   143   +1.927   +4.075    0.473    |  242    67    90   +1.012   +2.169    0.396
+TOTAL    1798   463   478   +5.871  +12.821    0.976    | 1017   289   275   +3.995   +8.601    0.821
+max drawdown over the 5 days @0.1 SOL: dev N1 M60 1.75 SOL, name N1 M60 known 1.48 SOL
+```
+  (At 0.1 SOL the P&L is slightly more than 2x because the fixed 0.0006 fee per buy matters less.)
+
+  Profit is concentrated: in dev N1 M60, 5 waves (Retarded Super Inu, NVIDIA AI, Google | Official Team,
+  Warren Buffett, FIGHT) make +4.19 of the +5.87 SOL. Without them: +1.68 SOL over the other 1,569 buys.
+  Most buys lose small (only ~26% win); a few whale hits (+80% to +400%) pay for everything.
+
+COMPARISON WITH OUR LIVE BOTS (data-live + data-live-fp, closed real trades, chain net SOL, mixed sizes)
+  - On the 612 whale coins our bots traded 80 and made +11.84 SOL - they already catch the best whale coins.
+    All their 1,185 coins in the window: -1.44 SOL.
+  - Of the 1,798 dev N1 M60 buys, our bots also traded 242 (they made +0.87 SOL on those).
+    Of the 1,017 name N1 M60 known buys, our bots traded 172 (+0.79 SOL). So most whale-ride buys are new coins
+    our bots skip.
+
+3) TIMING / TODAY
+  In waves with a whale (180 waves), the first whale buy comes a median of 181 min after the wave starts
+  (middle half 3 min to 24 h), after a median of 7 copies. Only 21 waves had the whale already on copy #1.
+  So you usually lose a few copies before the whale "shows" the wave, then the next copies are worth buying.
+  3 Dec: rule fired on 77 waves, 282 buys, -0.585 SOL (worst: Warren Currency 55 buys -0.25, Anthropic Team -0.19,
+         BuffettCoin -0.16; best FIGHT +0.20).
+  4 Dec: 49 waves, 366 buys, +1.927 SOL (best: Anthropic official +0.43, Google Team +0.34, FIGHT +0.32,
+         MrBeast +0.32, CocaCola +0.31, Pois +0.23; worst: Official GTA VI -0.17, Quantum Inu -0.11).
+  5 Dec 00:00-07:33 UTC (no outcomes yet, whales only): 32 coins got a whale buy. ENa7 x5 (all Warren Currency,
+  first at 03:02), FhQt6N x3, BwWK17 x3, 6BfhK1 x3. Gb2b: none so far today. Waves with whales today:
+  Warren Currency (5 whale coins / 15 copies), Practical Quantum Safe Bitcoin (3/14), f1lx, FIGHT, GTA 6 Intel, kfc.
+
+CAVEATS
+  - Only 5 days. Whale wallets change fast (Gb2b only appeared on 4 Dec; GLjbT9 only on 30 Nov). This can stop any day.
+  - 30 Nov alone gives 59% of the best rule's profit; 3 Dec was a losing day for every good variant.
+  - Returns come from the stored slot-2 replay (+30/-20/120 s). Real fills, priority fees and failed buys are not
+    modelled beyond the 0.006/0.0006 formula. Live slippage on a coin where a 20 SOL whale lands may differ.
+  - Recordings only cover the first 180 s; trades after graduation are not in them.
+  - "Whale" = >=15 SOL single buy; the 5 Dec list uses a rougher filter (curve > 32 SOL before the buy).
+  - Many rule buys per day (120-480 at 0.05 SOL). Needs a bot that can buy that often.
+
+WHAT A LIVE VERSION NEEDS
+  1. A live whale watcher: for every pump trade, flag buys >= 15 SOL by a non-creator after slot 2; store
+     (folded name, dev_sol, wallet, time).
+  2. A wave table in memory: copies per folded name / per exact dev_sol over the last 30-60 min.
+  3. At each new launch's slot 2: buy 0.05 SOL if the name (or dev_sol) has a whale in the last 60 min
+     (optionally only from wallets with >= 2 earlier whale buys). Live exits +30/-20/120 s. Max 5 open.
+  4. Start paper-only for a few days, check that whales are still active, then go live small.
+
+FILES: research/whale/scan.py, analyze.py, today.py, plot.py, waves_name.csv, variants.csv,
+       pnl_whale.png (cumulative P&L at 0.05 SOL of dev N1 M60, name N1 M60 known, name N2 M60)

@@ -1,0 +1,8 @@
+V1F BASE s1 2026-11-20: rows 27172/27172 matched 27172, max |diff| 5.55e-17
+V1F BASE s1 2026-12-01: rows 35180/35180 matched 35180, max |diff| 0.00e+00
+paper base s1 2026-11-20: rows 13407/13407 matched 13407, max |diff| score 5.55e-17 cut 1.52e-17
+paper copy s1 2026-11-10: rows 14091/14091 matched 14091, max |diff| score 1.11e-16 cut 8.67e-18
+paper ens s1 2026-11-20: rows 13407/13407 matched 13407, max |diff| score 6.66e-16 cut 4.30e-16
+paper ens s1 2026-12-02: rows 14584/14584 matched 14584, max |diff| score 9.16e-14 cut 9.55e-15
+paper shape s3 2026-11-05: rows 15153/15153 matched 15153, max |diff| score 2.78e-17 cut 3.47e-18
+paper template s2 2026-11-28: rows 13882/13882 matched 13882, max |diff| score 1.11e-16 cut 1.04e-17

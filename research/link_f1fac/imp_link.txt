@@ -1,0 +1,4 @@
+LK 136 link share 3.8%  top: lk_b_glaunch 1.16% (#15), lk_rug 0.44% (#48), lk_capp 0.41% (#55), lk_bapp_max 0.36% (#70), lk_gsize 0.28% (#83)
+LX 135 link share 5.7%  top: lkx_bfac_max 1.98% (#8), lkx_cfac 0.60% (#30), lk_capp 0.53% (#36), lkx_gfac_sh 0.37% (#65), lk_b_glaunch 0.33% (#71)
+LT 7 link share 1.1%  top: lk_gsize 0.41% (#39), lk_capp 0.31% (#55), lk_bapp_max 0.23% (#76), lk_ret 0.19% (#93)
+F1L link share 3.9% lk_ret 1.26% (#13), lk_bapp_max 0.54% (#31), lk_b_glaunch 0.37% (#43), lk_gsize 0.36% (#48)

@@ -1,0 +1,6 @@
+model,var,label,verdict
+copy,copy+LL,copy+LITE,"best link variant copy+LITE: DD better on 1/4 seeds, profit 115% -> FAIL"
+ens,ens+LL,ens+LITE,"best link variant ens+LITE: DD better on 1/4 seeds, profit 108% -> FAIL"
+template,template+LL,template+LITE,"best link variant template+LITE: DD better on 2/4 seeds, profit 137% -> FAIL"
+shape,shape+L,shape+LINK,"best link variant shape+LINK: DD better on 2/4 seeds, profit 130% -> FAIL"
+base,base+LL,base+LITE,"best link variant base+LITE: DD better on 4/4 seeds, profit 164% -> PASS"

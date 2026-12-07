@@ -1,0 +1,57 @@
+# c2 parity (target-whalec2 whale-replay --links vs research/walletlink/pit/pit_bt_ext.py selC2), 2026-12-06T23:43:44Z
+# P1 = backtest's inputs in the link file; P2 = sidecar's live inputs (point in time); P3 = P2 + fetch-delay approximation
+
+== P1_bt: replay decisions 106574; backtest launches 104339 (2026-11-30 00:00:02 .. 2026-12-06 22:37:23)
+universe: 104339/104339 backtest launches decided by the replay
+rule a (live rule): backtest 2767, replay 2576, both 2564, only backtest 203, only replay 12; match 92.66% of backtest signals, Jaccard 92.26%
+c2: backtest 894, replay 894, both 894, only backtest 0, only replay 0; match 100.00% of backtest signals, Jaccard 100.00%
+c2 mismatches: 0
+max 5 open: backtest c2 894 buys, P&L +3.342 SOL at 0.03, max drop 0.302 | replay c2 894 buys, P&L +3.342 SOL at 0.03, max drop 0.302 | same buys 894
+  30 Nov-4 Dec: c2 signals backtest 611 replay 611 both 611 (100.00%)
+  5 Dec-6 Dec: c2 signals backtest 283 replay 283 both 283 (100.00%)
+link check time (replay, us): p50 6.33 p99 23.48 max 78.8 (n 2669)
+
+== P2_live: replay decisions 106589; backtest launches 104339 (2026-11-30 00:00:02 .. 2026-12-06 22:37:23)
+universe: 104339/104339 backtest launches decided by the replay
+rule a (live rule): backtest 2767, replay 2576, both 2564, only backtest 203, only replay 12; match 92.66% of backtest signals, Jaccard 92.26%
+c2: backtest 894, replay 894, both 894, only backtest 0, only replay 0; match 100.00% of backtest signals, Jaccard 100.00%
+c2 mismatches: 0
+max 5 open: backtest c2 894 buys, P&L +3.342 SOL at 0.03, max drop 0.302 | replay c2 894 buys, P&L +3.342 SOL at 0.03, max drop 0.302 | same buys 894
+  30 Nov-4 Dec: c2 signals backtest 611 replay 611 both 611 (100.00%)
+  5 Dec-6 Dec: c2 signals backtest 283 replay 283 both 283 (100.00%)
+link check time (replay, us): p50 5.57 p99 18.39 max 36.2 (n 2670)
+
+== P3_lag: replay decisions 106603; backtest launches 104339 (2026-11-30 00:00:02 .. 2026-12-06 22:37:23)
+universe: 104339/104339 backtest launches decided by the replay
+rule a (live rule): backtest 2767, replay 2576, both 2564, only backtest 203, only replay 12; match 92.66% of backtest signals, Jaccard 92.26%
+c2: backtest 894, replay 876, both 876, only backtest 18, only replay 0; match 97.99% of backtest signals, Jaccard 97.99%
+c2 mismatches: 18
+  5UTFKq3FjT 2026-11-30 12:20:09 bt=True rp=False via=None participants differ (replay 12, backtest 10, only replay 2, only backtest 0)
+  FJ4RtiaK94 2026-11-30 12:24:13 bt=True rp=False via=None participants differ (replay 13, backtest 11, only replay 2, only backtest 0)
+  BQmvbPMNjk 2026-11-30 12:25:37 bt=True rp=False via=None participants differ (replay 13, backtest 11, only replay 2, only backtest 0)
+  Bo3fpQEcQu 2026-11-30 12:28:07 bt=True rp=False via=None participants differ (replay 13, backtest 11, only replay 2, only backtest 0)
+  2D7Pn1PV4h 2026-11-30 12:30:05 bt=True rp=False via=None participants differ (replay 12, backtest 10, only replay 2, only backtest 0)
+  4SqpzjoYQx 2026-11-30 12:31:15 bt=True rp=False via=None participants differ (replay 13, backtest 11, only replay 2, only backtest 0)
+  FF8AnAfBTg 2026-11-30 12:33:22 bt=True rp=False via=None participants differ (replay 13, backtest 11, only replay 2, only backtest 0)
+  AV3iPE3J6B 2026-11-30 16:38:32 bt=True rp=False via=None same participants + triggers: cluster (link file) differs
+  CE4iKVAWfo 2026-11-30 16:40:24 bt=True rp=False via=None same participants + triggers: cluster (link file) differs
+  7rwvvXVRJP 2026-12-02 13:39:31 bt=True rp=False via=None same participants + triggers: cluster (link file) differs
+  J47bWHt6N4 2026-12-04 06:17:11 bt=True rp=False via=None participants differ (replay 11, backtest 9, only replay 2, only backtest 0)
+  Ey2B9jKqrR 2026-12-04 06:20:15 bt=True rp=False via=None participants differ (replay 16, backtest 14, only replay 2, only backtest 0)
+  CaSRspcYh8 2026-12-04 06:22:05 bt=True rp=False via=None participants differ (replay 17, backtest 15, only replay 2, only backtest 0)
+  DqRbkWekYG 2026-12-04 06:26:37 bt=True rp=False via=None participants differ (replay 12, backtest 10, only replay 2, only backtest 0)
+  5DUtpQPjiQ 2026-12-04 06:28:22 bt=True rp=False via=None participants differ (replay 12, backtest 10, only replay 2, only backtest 0)
+  9nshM53AAj 2026-12-05 12:10:46 bt=True rp=False via=None same participants + triggers: cluster (link file) differs
+  3sGrzMAckQ 2026-12-05 12:27:29 bt=True rp=False via=None same participants + triggers: cluster (link file) differs
+  8ceunHgjkU 2026-12-05 12:42:42 bt=True rp=False via=None same participants + triggers: cluster (link file) differs
+max 5 open: backtest c2 894 buys, P&L +3.342 SOL at 0.03, max drop 0.302 | replay c2 876 buys, P&L +3.446 SOL at 0.03, max drop 0.302 | same buys 876
+  30 Nov-4 Dec: c2 signals backtest 611 replay 596 both 596 (97.55%)
+  5 Dec-6 Dec: c2 signals backtest 283 replay 280 both 280 (98.94%)
+link check time (replay, us): p50 5.71 p99 18.78 max 60.1 (n 2671)
+
+# real trades (research/live/whalec2/real_trades.py)
+real trades 655, backtest c2 keeps 252 (net +0.606 SOL)
+rp_P2_live: replay rule-a signal on 655/655 real trades; c2 keeps 252 (net +0.606 SOL, wins 91); same as backtest c2 252, only replay 0, only backtest 0
+rp_P1_bt: replay rule-a signal on 655/655 real trades; c2 keeps 252 (net +0.606 SOL, wins 91); same as backtest c2 252, only replay 0, only backtest 0
+rp_P3_lag: replay rule-a signal on 655/655 real trades; c2 keeps 249 (net +0.589 SOL, wins 89); same as backtest c2 249, only replay 0, only backtest 3
+participants 30 Nov-5 Dec, replay vs backtest: {'n': 92611, 'same': 90466, 'rp_superset': 2142, 'bt_superset': 3}

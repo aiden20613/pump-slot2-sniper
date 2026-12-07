@@ -1,0 +1,43 @@
+=== V1F (live rule: q98 dynamic line or fixed 0.025, tiers 0.0425x[.5,1,1,1,2], max 5 open, no pause), seeds [1]
+SOL/day (mean of seeds) | max DD mean / worst seed
+variant                      TUNE                  TEST                   NEW              2-6 Dec*
+V1F          +0.753 -0.47/-0.47  +0.876 -0.57/-0.57  +0.689 -0.52/-0.52  +0.113 -1.46/-1.46
+V1F+LINK     +0.839 -0.44/-0.44  +0.719 -0.84/-0.84  +0.824 -0.54/-0.54  +0.175 -1.13/-1.13
+V1F+LITE     +0.818 -0.43/-0.43  +0.914 -0.76/-0.76  +0.701 -0.57/-0.57  +0.282 -1.65/-1.65
+FIX25        +0.712 -0.45/-0.45  +0.777 -0.56/-0.56  +1.004 -0.58/-0.58  +0.361 -1.05/-1.05
+FIX25+LINK   +0.798 -0.41/-0.41  +0.798 -0.58/-0.58  +1.111 -0.65/-0.65  +0.249 -0.88/-0.88
+FIX25+LITE   +0.786 -0.41/-0.41  +0.846 -0.54/-0.54  +1.202 -0.52/-0.52  +0.375 -1.38/-1.38
+PASS RULE vs V1F (dynamic line, = live):
+  V1F+LINK   : DD better TUNE+TEST on 0/1 seeds (s1:n), profit 101% -> 1-seed only: 0/1
+  V1F+LITE   : DD better TUNE+TEST on 0/1 seeds (s1:n), profit 107% -> 1-seed only: 0/1
+  FIX25      : DD better TUNE+TEST on 1/1 seeds (s1:Y), profit 92% -> 1-seed only: 1/1
+  FIX25+LINK : DD better TUNE+TEST on 0/1 seeds (s1:n), profit 100% -> 1-seed only: 0/1
+  FIX25+LITE : DD better TUNE+TEST on 1/1 seeds (s1:Y), profit 101% -> 1-seed only: 1/1
+PASS RULE vs FIX25 (fixed 0.025 line alone):
+  FIX25+LINK : DD better on 0/1 seeds (s1:n), profit 109% -> 1-seed only: 0/1
+  FIX25+LITE : DD better on 1/1 seeds (s1:Y), profit 110% -> 1-seed only: 1/1
+max DD per seed: V1F / V1F+LINK / V1F+LITE
+seed                    TUNE                    TEST                     NEW                2-6 Dec*
+s1         -0.47 -0.44 -0.43       -0.57 -0.84 -0.76       -0.52 -0.54 -0.57       -1.46 -1.13 -1.65
+max DD per seed: FIX25 / FIX25+LINK / FIX25+LITE
+seed                    TUNE                    TEST                     NEW                2-6 Dec*
+s1         -0.45 -0.41 -0.41       -0.56 -0.58 -0.54       -0.58 -0.65 -0.52       -1.05 -0.88 -1.38
+buys/day | rug% (ret<-40%) | factory-family% (hindsight label, to 3 Dec)
+variant                 TUNE             TEST              NEW         2-6 Dec*
+V1F           313 12.8  28.8   313 18.4  35.5   311 24.2  53.8   293 25.0  44.6
+V1F+LINK      320 12.7  27.6   307 19.7  36.5   314 23.9  54.2   287 24.4  44.7
+V1F+LITE      310 12.8  28.3   308 18.8  35.4   297 25.0  55.0   297 24.7  44.3
+FIX25         259 13.6  29.5   219 20.2  38.9   390 23.8  53.9   193 29.8  46.9
+FIX25+LINK    267 13.2  28.3   235 21.1  39.8   391 23.2  52.7   196 30.4  46.4
+FIX25+LITE    262 13.7  29.6   230 20.0  37.9   396 23.5  54.2   204 29.7  45.8
+SOL per day 2-6 Dec (mean of seeds):
+variant      12-02   12-03   12-04   12-05   12-06   total
+V1F          +0.49   +0.06   +0.22   +0.04   -0.25  +0.57
+V1F+LINK     +0.15   +0.69   -0.11   +0.24   -0.10  +0.87
+V1F+LITE     +0.57   +0.49   -0.19   +0.43   +0.11  +1.41
+FIX25        +0.60   +0.35   +0.40   +0.28   +0.17  +1.80
+FIX25+LINK   +0.32   +0.59   +0.26   +0.05   +0.03  +1.25
+FIX25+LITE   +0.79   +0.68   -0.21   +0.38   +0.24  +1.88
+link inputs gain share V1F+LINK (TUNE models, n=18): all link 2.9% | lk_ret 1.07% (#12), lk_bapp_max 0.34% (#52), lk_gsize 0.33% (#54), lk_capp 0.26% (#64), lk_b_glaunch 0.19% (#85)
+link inputs gain share V1F+LITE (TUNE models, n=18): all link 2.3% | lk_ret 1.24% (#10), lk_gsize 0.48% (#39), lk_bapp_max 0.35% (#54), lk_capp 0.27% (#64)
+

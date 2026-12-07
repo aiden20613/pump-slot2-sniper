@@ -1,0 +1,18 @@
+no models (--no-models): scores null, no buys
+warm state v2 to 1796169600: 516513 creators, 329713 names, 330610 wallets, shape windows: 5008 wallets seen, 5011 with results, copy keys 8003, theme words 7127, weather 1285, fp groups k_ix/k_full/k_lay 167/383/1016, launches in flight 40 (0.3s, RSS 293 MB)
+/root/pump-feed/data/frames/2026-12-02/relay-00.ndjson.gz: 186792 lines in 2.0s, 857 decisions so far, tracked 12; creates in scope 857 out 2464, finalized 885 (gap 0), holes 0, RSS 227 MB
+/root/pump-feed/data/frames/2026-12-02/relay-01.ndjson.gz: 171667 lines in 1.7s, 1496 decisions so far, tracked 12; creates in scope 1496 out 4252, finalized 1524 (gap 0), holes 0, RSS 228 MB
+/root/pump-feed/data/frames/2026-12-02/relay-02.ndjson.gz: 133438 lines in 1.4s, 2143 decisions so far, tracked 11; creates in scope 2143 out 5762, finalized 2172 (gap 0), holes 0, RSS 228 MB
+/root/pump-feed/data/frames/2026-12-02/relay-03.ndjson.gz: 109098 lines in 1.1s, 2523 decisions so far, tracked 14; creates in scope 2523 out 7144, finalized 2549 (gap 0), holes 0, RSS 228 MB
+/root/pump-feed/data/frames/2026-12-02/relay-04.ndjson.gz: 98504 lines in 1.1s, 2881 decisions so far, tracked 13; creates in scope 2881 out 8840, finalized 2908 (gap 0), holes 0, RSS 228 MB
+/root/pump-feed/data/frames/2026-12-02/relay-05.ndjson.gz: 84816 lines in 0.9s, 3212 decisions so far, tracked 14; creates in scope 3212 out 10316, finalized 3238 (gap 0), holes 0, RSS 230 MB
+/root/pump-feed/data/frames/2026-12-02/relay-06.ndjson.gz: 119473 lines in 1.1s, 3528 decisions so far, tracked 17; creates in scope 3528 out 11892, finalized 3551 (gap 0), holes 0, RSS 230 MB
+/root/pump-feed/data/frames/2026-12-02/relay-07.ndjson.gz: 113182 lines in 1.1s, 3774 decisions so far, tracked 15; creates in scope 3774 out 13444, finalized 3799 (gap 0), holes 0, RSS 230 MB
+/root/pump-feed/data/frames/2026-12-02/relay-08.ndjson.gz: 116030 lines in 1.1s, 4066 decisions so far, tracked 22; creates in scope 4066 out 14924, finalized 4084 (gap 0), holes 0, RSS 230 MB
+/root/pump-feed/data/frames/2026-12-02/relay-09.ndjson.gz: 132733 lines in 1.1s, 4502 decisions so far, tracked 10; creates in scope 4502 out 16278, finalized 4532 (gap 0), holes 0, RSS 230 MB
+/root/pump-feed/data/frames/2026-12-02/relay-10.ndjson.gz: 108496 lines in 1.0s, 4882 decisions so far, tracked 19; creates in scope 4882 out 17644, finalized 4903 (gap 0), holes 0, RSS 230 MB
+/root/pump-feed/data/frames/2026-12-02/relay-11.ndjson.gz: 120120 lines in 1.0s, 5416 decisions so far, tracked 26; creates in scope 5416 out 18923, finalized 5430 (gap 0), holes 0, RSS 230 MB
+replay: 1494349 lines (6216 MB) in 14.5s = 102896 lines/s; launches 5416 in scope (18923 out), 5416 decisions (0 immediate), 5430 finalized (0 gap), buys base 0 template 0 shape 0 copy 0 ens 0 fp 0 (weather-paused decisions 0, paused buys [0, 0, 0, 0, 0, 0]), late slot-0/1 trades 0, orphans used 0, holes 0, key moves 0, no quote mint 0; fp: decisions without the create tx 3, group keys moved after the decision (k_ix, k_full, k_lay) [3, 3, 1]
+decision processing µs (line read -> decided, last 5416 decisions): p50 1.9 p90 4.0 p99 12.3 max 32.0
+speculative features+scores (when a slot-0/1 trade arrives, off the decision path): p50 10.6 p99 44.5 µs; decisions that had to update at the trigger: 5 (5 by patching counts + rescoring)
+net SOL at 0.1: base +0.000 (0 trades), template +0.000 (0 trades), shape +0.000 (0 trades), copy +0.000 (0 trades), ens +0.000 (0 trades), fp +0.000 (0 trades); paused buys would have made [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] SOL; peak RSS 305 MB

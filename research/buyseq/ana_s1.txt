@@ -1,0 +1,57 @@
+(1) BUYSEQ buys at slot 2 (late=False) vs later slots (late=True), all periods, per seed average
+                   buys  mean_ret     rug      tp  entry_vs_slot2  med_slot      sol
+var      late                                                                       
+BS1      False  11155.0    0.0441  0.1875  0.3015          1.0000       2.0  28.3987
+BS10_q98 False   9843.0    0.0465  0.1924  0.3067          1.0000       2.0  25.8743
+         True    1361.0    0.0098  0.2226  0.2866          0.9906       5.0  -0.1172
+BS25_pk  False   5373.0    0.0660  0.2062  0.3365          1.0000       2.0  17.8861
+         True    5643.0    0.0190  0.1792  0.2578          1.0381       9.0   0.4168
+BS25_q97 False  12977.0    0.0423  0.1823  0.2948          1.0000       2.0  31.9327
+         True    3309.0    0.0040  0.1738  0.2463          1.0502      10.0  -0.7639
+BS25_q98 False   9129.0    0.0483  0.1948  0.3100          1.0000       2.0  25.1166
+         True    2020.0    0.0088  0.2203  0.2792          1.0399       8.0  -0.8093
+BS25_q99 False   4794.0    0.0680  0.2086  0.3427          1.0000       2.0  16.2309
+         True    1036.0    0.0424  0.2625  0.3600          1.0228       6.0   0.7482
+BS5_q98  False  10268.0    0.0456  0.1915  0.3058          1.0000       2.0  26.8009
+         True    1011.0    0.0092  0.2295  0.2908          0.9907       4.0  -0.3059
+MIX      False  10672.0    0.0440  0.1701  0.3004          1.0000       2.0  23.8010
+         True    1218.0   -0.0052  0.3227  0.2931          1.0171       8.0  -1.1483
+
+(2) SAME coins: bought by BASE at slot 2 AND by BUYSEQ later (BUYSEQ waited for more slots): entry price and result
+           coins  entry_vs_slot2  ret_late  ret_slot2  rug_late  rug_slot2
+var                                                                       
+BS10_q98   272.0          0.9946   -0.0003    -0.0080    0.2647     0.2574
+BS25_pk   1889.0          1.0117    0.0284     0.0433    0.1768     0.1636
+BS25_q97   355.0          1.0191   -0.0174     0.0192    0.2113     0.1859
+BS25_q98   391.0          1.0113    0.0129     0.0327    0.2455     0.2225
+BS25_q99   452.0          1.0070    0.0673     0.0694    0.2544     0.2478
+BS5_q98    215.0          0.9978    0.0221     0.0169    0.2558     0.2465
+MIX        250.0          1.0164   -0.0188     0.0116    0.3560     0.3240
+
+late buys of coins BASE did NOT buy:                n  mean_ret     rug  entry_vs_slot2
+var                                               
+BS10_q98  1089.0    0.0123  0.2121          0.9896
+BS25_pk   3754.0    0.0143  0.1803          1.0513
+BS25_q97  2954.0    0.0066  0.1693          1.0540
+BS25_q98  1629.0    0.0078  0.2142          1.0468
+BS25_q99   584.0    0.0231  0.2688          1.0350
+BS5_q98    796.0    0.0057  0.2224          0.9888
+MIX        968.0   -0.0017  0.3140          1.0173
+
+(3) feature importance (gain share, mean over 1 seed(s) x 36 nightly models) top 15
+f
+v1f_s          43.1
+v1f_m           8.5
+sell_sh         4.4
+curve           3.8
+known_mret      2.6
+dp              2.6
+dev_buy         2.5
+maxbuy          1.9
+mb              1.9
+sell_sol        1.7
+x_dev_sol       1.6
+p_p1            1.5
+pmin_p1         1.5
+x_s_rsr_sol     1.4
+maxsell         1.3

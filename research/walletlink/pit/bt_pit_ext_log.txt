@@ -1,0 +1,58 @@
+whales known 243 with history 243 capped (20k) histories 11 strong edges 113554
+cluster wallets that are launch participants 897 program-owned (dropped) 0 rpc {'calls': 9, 'cached': 0, 'err': 0, 'r429': 0}
+active cluster wallets at end 102287 groups (roots over whales) 155
+                                    variant             period  buys    pnl  drop  ratio  per_buy_pct  win
+                                a live rule       30 Nov-4 Dec  1798  3.091 0.681   4.54          5.7 25.8
+                                a live rule 5 Dec-now (unseen)   924 -0.199 1.110  -0.18         -0.7 25.4
+                                a live rule           all days  2722  2.893 1.110   2.61          3.5 25.6
+                       b linked copies only       30 Nov-4 Dec   896  2.246 0.498   4.51          8.4 34.9
+                       b linked copies only 5 Dec-now (unseen)   411  0.572 0.323   1.77          4.6 36.0
+                       b linked copies only           all days  1307  2.818 0.498   5.66          7.2 35.3
+    c skip copies linked to another cluster       30 Nov-4 Dec  1518  3.628 0.616   5.89          8.0 26.6
+    c skip copies linked to another cluster 5 Dec-now (unseen)   797 -0.244 1.102  -0.22         -1.0 23.7
+    c skip copies linked to another cluster           all days  2315  3.383 1.102   3.07          4.9 25.6
+c2 linked to the trigger whale cluster only       30 Nov-4 Dec   611  2.814 0.302   9.33         15.4 41.6
+c2 linked to the trigger whale cluster only 5 Dec-now (unseen)   283  0.528 0.300   1.76          6.2 36.0
+c2 linked to the trigger whale cluster only           all days   894  3.342 0.302  11.08         12.5 39.8
+           d cluster trigger (no dev match)       30 Nov-4 Dec   847  2.183 0.450   4.85          8.6 36.6
+           d cluster trigger (no dev match) 5 Dec-now (unseen)   358  0.247 0.300   0.82          2.3 32.1
+           d cluster trigger (no dev match)           all days  1205  2.430 0.450   5.40          6.7 35.3
+                          e = b at 0.05 SOL       30 Nov-4 Dec   896  4.102 0.754   5.44          9.2 34.9
+                          e = b at 0.05 SOL 5 Dec-now (unseen)   411  1.118 0.506   2.21          5.4 36.0
+                          e = b at 0.05 SOL           all days  1307  5.220 0.754   6.93          8.0 35.3
+                         f = c2 at 0.06 SOL       30 Nov-4 Dec   611  5.995 0.588  10.19         16.4 41.6
+                         f = c2 at 0.06 SOL 5 Dec-now (unseen)   283  1.226 0.575   2.13          7.2 36.0
+                         f = c2 at 0.06 SOL           all days   894  7.221 0.588  12.28         13.5 39.8
+day                                          2026-11-30  2026-12-01  2026-12-02  2026-12-03  2026-12-04  2026-12-05  2026-12-06
+variant                                                                                                                        
+a live rule                                       1.969      -0.080       0.552      -0.418       1.069      -0.295       0.097
+b linked copies only                              1.292       0.145       0.428      -0.275       0.656      -0.059       0.631
+c skip copies linked to another cluster           2.338      -0.162       0.485      -0.200       1.167      -0.196      -0.048
+c2 linked to the trigger whale cluster only       1.661       0.066       0.361      -0.056       0.782       0.040       0.488
+d cluster trigger (no dev match)                  1.510      -0.186       0.222      -0.119       0.756      -0.202       0.449
+e = b at 0.05 SOL                                 2.240       0.281       0.778      -0.393       1.195      -0.046       1.164
+f = c2 at 0.06 SOL                                3.435       0.174       0.782      -0.068       1.672       0.134       1.091
+IS launches 79933 linked 2774 (3.47%) whale% linked 12.44 not linked 0.346 whale coins linked at create 56.4 n 612
+OOS launches 24406 linked 1026 (4.20%) whale% linked 12.48 not linked 0.595 whale coins linked at create 47.9 n 267
+link age at create (s): p10 16029 median 190944; share older than 5 min 99.3%, 30 min 97.5%, 2 h 93.2%
+kinds of the linking edge: [('cosign', 2087), ('self', 1605), ('sol_out', 61), ('rent_to', 43), ('sol_in', 4)]
+Satoshi Fake News 5-6 Dec copies 60 whale coins 5 mean ret 0.049
+  a: bought 34  sum P&L at 0.03 -0.126
+  b: bought 0  sum P&L at 0.03 +0.000
+  c: bought 34  sum P&L at 0.03 -0.126
+  c2: bought 0  sum P&L at 0.03 +0.000
+  d: bought 0  sum P&L at 0.03 +0.000
+            ts    dev4    ret whale trig  linked via trig_same_cluster
+0   1796488721  0.1185 -0.045              False                  None
+1   1796488940  0.1185 -0.241              False                  None
+2   1796489064  0.1185 -0.319              False                  None
+3   1796489149  0.1185 -0.273              False                  None
+4   1796489312  0.1185 -0.275              False                  None
+5   1796489457  0.1185 -0.279              False                  None
+6   1796489654  0.1185 -0.173              False                  None
+7   1796489793  0.1185 -0.232              False                  None
+8   1796490100  0.1185 -0.322              False                  None
+9   1796490322  0.1185 -0.555              False                  None
+10  1796490748  0.1185 -0.279              False                  None
+11  1796498818  0.1185 -0.322              False                  None
+rpc {'calls': 9, 'cached': 0, 'err': 0, 'r429': 0}

@@ -1,0 +1,30 @@
+replay: 82040 decisions, 607 first-whale events, 1890 buy signals (all hours read)
+
+1) UNIVERSE: backtest launches 79933, decided by the replay 79933 (100.000%)
+   ts equal: 79933/79933
+   trig_slot equal: 79933/79933
+   dev_sol equal: 79933/79933
+   replay decisions inside the window but not in T: 0
+
+2) WHALES: backtest whale launches 612, replay 554, same launch + same time 554; only backtest 58, only replay 0, both but time differs 0
+
+3) BUY SIGNALS (before max open): backtest 1834, replay 1846, both 1834, only backtest 0, only replay 12
+   match on the backtest's signals: 100.00%   (all 79933 launches agree: 99.985%)
+   mismatches (12):
+     C6GVyQGkACnCrXdgXVNjHPpbbQiuJ26igHXVTN7Apump t0 1795996885 2026-11-30 00:01:25 dev4 0.0501 bt False replay True: warm-up: replay knows 29 Nov launches/whales, T starts 30 Nov 00:00
+     856HvuA5DqanXkQHcihXowg3q3H1SjoeeDB63NXtpump t0 1795996890 2026-11-30 00:01:30 dev4 0.0501 bt False replay True: warm-up: replay knows 29 Nov launches/whales, T starts 30 Nov 00:00
+     4PCQjhrHp5RkCDvi9TQzfN7eX5ApTTwjEdMRgp4Xpump t0 1795996894 2026-11-30 00:01:34 dev4 2.0 bt False replay True: warm-up: replay knows 29 Nov launches/whales, T starts 30 Nov 00:00
+     F1YpE35kJqS7bK9HhbNQdihYQcffaw4AHfHvdbDopump t0 1795996983 2026-11-30 00:03:03 dev4 0.0501 bt False replay True: warm-up: replay knows 29 Nov launches/whales, T starts 30 Nov 00:00
+     4qEBxkA8kkN2hGrR1QtkcZ2Pt8B8k8HTWLqxo4cNpump t0 1795997022 2026-11-30 00:03:42 dev4 0.0501 bt False replay True: warm-up: replay knows 29 Nov launches/whales, T starts 30 Nov 00:00
+     3c2ZCXbey4NcFNr26W8GRNAvYEW8ZPwaGrebsBp1pump t0 1795997109 2026-11-30 00:05:09 dev4 5.0 bt False replay True: warm-up: replay knows 29 Nov launches/whales, T starts 30 Nov 00:00
+     2JnGMkGhJVCc87VyHFmar5GYjivL3E8fXN752tKypump t0 1795997291 2026-11-30 00:08:11 dev4 0.0501 bt False replay True: warm-up: replay knows 29 Nov launches/whales, T starts 30 Nov 00:00
+     dr2DnuXweoJnSi3DhNF6nEqTMEsfADapLxjRJkHpump t0 1795997331 2026-11-30 00:08:51 dev4 5.0 bt False replay True: warm-up: replay knows 29 Nov launches/whales, T starts 30 Nov 00:00
+     BUTEjtjKsknBNpacuwga6wW8Q5qrphuSoHLgQWpRpump t0 1795997343 2026-11-30 00:09:03 dev4 0.0501 bt False replay True: warm-up: replay knows 29 Nov launches/whales, T starts 30 Nov 00:00
+     Er82mfs7tXAQoDbWssA43QoFNAZ7TWQw4GMdAG2jpump t0 1795997771 2026-11-30 00:16:11 dev4 2.0 bt False replay True: warm-up: replay knows 29 Nov launches/whales, T starts 30 Nov 00:00
+     5FyZjWgGaDtqW4gnEbFRmqT8EzSgJG6zaCdnVUqbpump t0 1795997942 2026-11-30 00:19:02 dev4 2.0 bt False replay True: warm-up: replay knows 29 Nov launches/whales, T starts 30 Nov 00:00
+     D3URsFTDSQBekEUVsjHygYZSKtv58Srr4uMjZr6Spump t0 1795998190 2026-11-30 00:23:10 dev4 5.0 bt False replay True: warm-up: replay knows 29 Nov launches/whales, T starts 30 Nov 00:00
+
+4) MAX 5 OPEN: backtest buys 1798, replay 1810, both 1798, only backtest 0, only replay 12; match 100.00%
+   P&L at 0.05: backtest +5.871 SOL, replay +5.796 SOL;  at 0.03: +3.091 / +3.043
+
+   whales only in the backtest: 58, of them on launches with dev4 0/NaN (never indexed, never used by the rule): 58

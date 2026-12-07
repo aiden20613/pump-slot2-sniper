@@ -1,0 +1,21 @@
+overlap of BOUGHT coins (after max-5 cap), mean over 4 seeds: n/day, avg ret %, rug % (ret<-40%)
+--- BASE vs L
+TUNE  both  244/d  +5.6% rug 13.2 | only BASE   71/d  +1.1% rug 11.5 | only L   72/d  +2.3% rug 11.8
+TEST  both  244/d  +5.6% rug 19.1 | only BASE   66/d  +3.2% rug 16.8 | only L   66/d  +1.6% rug 19.6
+NEW   both  244/d  +4.8% rug 24.6 | only BASE   61/d  +3.9% rug 25.7 | only L   70/d  +4.9% rug 24.8
+D2_6  both  226/d  +2.5% rug 24.7 | only BASE   62/d  -0.8% rug 22.2 | only L   59/d  +3.6% rug 21.3
+--- BASE vs LL
+TUNE  both  245/d  +5.7% rug 13.0 | only BASE   70/d  +0.7% rug 12.1 | only LL   67/d  +2.5% rug 11.5
+TEST  both  249/d  +5.9% rug 18.5 | only BASE   61/d  +1.8% rug 18.8 | only LL   57/d  +2.2% rug 17.4
+NEW   both  242/d  +5.0% rug 24.6 | only BASE   63/d  +3.2% rug 25.6 | only LL   59/d  +5.6% rug 23.8
+D2_6  both  230/d  +2.0% rug 24.9 | only BASE   57/d  +0.5% rug 21.2 | only LL   61/d  +0.5% rug 25.8
+--- BASE vs LL@25
+TUNE  both  212/d  +6.2% rug 13.7 | only BASE  103/d  +1.4% rug 10.9 | only LL@25   47/d  +3.5% rug 12.8
+TEST  both  198/d  +7.0% rug 20.2 | only BASE  112/d  +1.7% rug 15.7 | only LL@25   29/d  +6.3% rug 19.2
+NEW   both  259/d  +5.3% rug 24.8 | only BASE   46/d  +0.7% rug 24.8 | only LL@25  130/d  +6.4% rug 21.2
+D2_6  both  172/d  +3.3% rug 29.3 | only BASE  116/d  -0.6% rug 16.6 | only LL@25   32/d  +3.4% rug 31.2
+--- BASE@25 vs LL@25
+TUNE  both  202/d  +6.5% rug 13.9 | only BASE@25   54/d  +1.6% rug 13.9 | only LL@25   57/d  +3.0% rug 12.5
+TEST  both  184/d  +7.8% rug 19.7 | only BASE@25   38/d  +4.3% rug 21.9 | only LL@25   43/d  +3.5% rug 22.0
+NEW   both  319/d  +5.6% rug 23.6 | only BASE@25   72/d  +4.2% rug 25.8 | only LL@25   70/d  +6.0% rug 24.0
+D2_6  both  158/d  +3.7% rug 29.4 | only BASE@25   39/d  -0.7% rug 27.3 | only LL@25   45/d  +2.1% rug 30.4

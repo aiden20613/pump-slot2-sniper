@@ -1,0 +1,12 @@
+fplink STAGE 2 (4 seeds, FP vs FP+LINK, live fp rule with crash pause). LINK-lite still running (~15 min).
+
+SOL/day (mean of 4 seeds) | worst drop: mean / worst seed
+              TUNE                 TEST                 NEW (26 Nov-1 Dec)   2-6 Dec (partly seen)
+FP        +0.593 -0.73/-0.87   +0.377 -0.65/-0.87   +0.252 -0.76/-0.90   +0.078 -0.68/-0.74
+FP+LINK   +0.619 -0.56/-0.61   +0.389 -0.72/-1.00   +0.369 -0.42/-0.46   +0.026 -0.73/-0.78
+
+Where FP+LINK wins: TUNE (smaller drop on 3 of 4 seeds) and NEW (drop about halved on all 4 seeds, -0.42 vs -0.76; +0.37 vs +0.25 SOL/day). Profit over TUNE+TEST is 104% of FP.
+Where it loses: TEST. Seed 2's drop is -1.00 vs -0.43, and the drop is bigger on 2 of 4 seeds. On 2-6 Dec it makes less (+0.03 vs +0.08 SOL/day) with a slightly bigger drop.
+Pass rule (smaller drop in BOTH TUNE and TEST on >= 3 of 4 seeds, at >= 90% profit): only 2 of 4 seeds -> FAIL.
+Rugs: ~1 point fewer on 2-6 Dec (19.7% vs 21.0%), the same elsewhere. Factory-family share of buys is unchanged (labels only go to 3 Dec).
+Check: the rebuilt FP gives exactly paper1's with-pause numbers (+0.593 / +0.377 / +0.252).

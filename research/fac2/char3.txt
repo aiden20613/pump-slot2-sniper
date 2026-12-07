@@ -1,0 +1,35 @@
+bwam coins 354
+grp         NEW low-peak fast  old factory  other rug
+day                                                  
+2026-11-20                 12            0         15
+2026-11-21                  9            0         14
+2026-11-22                 11            0          6
+2026-11-23                 21            0         13
+2026-11-24                 23            0         20
+2026-11-25                 14            0          6
+2026-11-26                 17            0         11
+2026-11-27                 11            2          9
+2026-11-28                  7            0          6
+2026-11-29                  5            0          5
+2026-11-30                 25            0         21
+2026-12-01                 34            0         37
+bwam t_dump {'count': 354.0, 'mean': 5.6, 'std': 8.5, 'min': 0.0, '25%': 2.0, '50%': 3.0, '75%': 6.0, 'max': 86.0}
+bwam peak {0.1: 62.4, 0.25: 63.4, 0.5: 66.2, 0.75: 73.0, 0.9: 80.0}
+bwam role {'b0': 217, 'creator': 137} buy amounts {15.0: 314, 12.0: 30, 10.0: 3, 25.0: 3, 5.0: 1, 13.0: 1, 35.0: 1, 20.0: 1}
+bwam dev_sol when creator {15.0: 122, 12.0: 12, 5.0: 1, 20.0: 1, 10.0: 1}
+bwam top_share {0.1: 0.9292007862606633, 0.5: 1.0} n_sellers 1.0 ret -0.502161600476538 picks 3
+T<= 4s buy>=1: per day 20-25  51.2  26-28  40.0  29-1  80.7  | bwam covered 60%  NEW(peak rule) covered 69%  share of other rugs 27%  picks 45 (ret -0.47)  peak med 63
+T<= 4s buy>=3: per day 20-25  50.2  26-28  40.0  29-1  79.0  | bwam covered 60%  NEW(peak rule) covered 68%  share of other rugs 26%  picks 42 (ret -0.47)  peak med 64
+T<= 4s buy>=5: per day 20-25  44.2  26-28  36.3  29-1  70.0  | bwam covered 60%  NEW(peak rule) covered 61%  share of other rugs 23%  picks 25 (ret -0.48)  peak med 64
+T<= 6s buy>=1: per day 20-25  60.7  26-28  50.0  29-1  98.0  | bwam covered 73%  NEW(peak rule) covered 81%  share of other rugs 32%  picks 47 (ret -0.46)  peak med 64
+T<= 6s buy>=3: per day 20-25  59.3  26-28  50.0  29-1  96.3  | bwam covered 73%  NEW(peak rule) covered 80%  share of other rugs 32%  picks 44 (ret -0.46)  peak med 64
+T<= 6s buy>=5: per day 20-25  53.0  26-28  45.3  29-1  85.3  | bwam covered 73%  NEW(peak rule) covered 71%  share of other rugs 29%  picks 26 (ret -0.48)  peak med 64
+T<= 8s buy>=1: per day 20-25  67.8  26-28  56.7  29-1 110.7  | bwam covered 82%  NEW(peak rule) covered 81%  share of other rugs 37%  picks 49 (ret -0.46)  peak med 64
+T<= 8s buy>=3: per day 20-25  65.8  26-28  56.7  29-1 108.7  | bwam covered 82%  NEW(peak rule) covered 80%  share of other rugs 36%  picks 45 (ret -0.46)  peak med 64
+T<= 8s buy>=5: per day 20-25  58.8  26-28  50.0  29-1  97.7  | bwam covered 82%  NEW(peak rule) covered 71%  share of other rugs 32%  picks 26 (ret -0.48)  peak med 64
+T<=10s buy>=1: per day 20-25  71.8  26-28  60.7  29-1 117.0  | bwam covered 86%  NEW(peak rule) covered 81%  share of other rugs 39%  picks 50 (ret -0.47)  peak med 64
+T<=10s buy>=3: per day 20-25  69.5  26-28  60.7  29-1 115.0  | bwam covered 86%  NEW(peak rule) covered 80%  share of other rugs 38%  picks 46 (ret -0.47)  peak med 64
+T<=10s buy>=5: per day 20-25  62.3  26-28  53.0  29-1 103.3  | bwam covered 86%  NEW(peak rule) covered 71%  share of other rugs 34%  picks 27 (ret -0.48)  peak med 64
+T<=15s buy>=1: per day 20-25  79.0  26-28  69.0  29-1 129.0  | bwam covered 91%  NEW(peak rule) covered 81%  share of other rugs 43%  picks 56 (ret -0.49)  peak med 64
+T<=15s buy>=3: per day 20-25  76.3  26-28  69.0  29-1 126.7  | bwam covered 91%  NEW(peak rule) covered 80%  share of other rugs 42%  picks 52 (ret -0.49)  peak med 64
+T<=15s buy>=5: per day 20-25  67.5  26-28  58.0  29-1 114.7  | bwam covered 91%  NEW(peak rule) covered 71%  share of other rugs 37%  picks 31 (ret -0.52)  peak med 64

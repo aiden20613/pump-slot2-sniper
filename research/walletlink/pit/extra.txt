@@ -1,0 +1,31 @@
+== linking edge kind of linked launches (IS / OOS) ==
+day    kind   
+False  cosign     1533
+       rent_to      23
+       self       1183
+       sol_in        2
+       sol_out      33
+True   cosign      225
+       rent_to       9
+       self        264
+       sol_in        1
+       sol_out      12
+b linked copies only: buys by link kind {'cosign': 1035, 'self': 14, 'rent_to': 7, 'sol_out': 1}  P&L by kind {'cosign': 2.335, 'rent_to': -0.003, 'self': 0.038, 'sol_out': -0.008}
+c2 linked to the trigger whale cluster only: buys by link kind {'cosign': 706, 'rent_to': 7, 'self': 5}  P&L by kind {'cosign': 2.965, 'rent_to': -0.003, 'self': 0.054}
+== live whale bot, real trades 2026-12-05 10:16:51.902010202 .. 2026-12-06 02:39:30.228116989 UTC ==
+buys 246  net -0.024 SOL  worst drop 0.438  win 24%  by day {'12-05': -0.114, '12-06': 0.09}
+live Satoshi Fake News buys 34  net -0.107  lost 32/34
+backtest a live rule                                   same window: buys  253  P&L -0.203  drop 0.524  | live buys also picked 245/246 (their real net -0.024)
+backtest b linked copies only                          same window: buys  127  P&L +0.085  drop 0.201  | live buys also picked 126/246 (their real net +0.151)
+backtest c skip copies linked to another cluster       same window: buys  202  P&L -0.101  drop 0.566  | live buys also picked 195/246 (their real net +0.062)
+backtest c2 linked to the trigger whale cluster only   same window: buys   76  P&L +0.187  drop 0.113  | live buys also picked 76/246 (their real net +0.236)
+backtest d cluster trigger (no dev match)              same window: buys  119  P&L -0.043  drop 0.257  | live buys also picked 76/246 (their real net +0.236)
+same coins live vs stored ret: n 245  mean live ret -0.003  mean stored -0.008  (live net/buy -0.0001)
+== stream-only index: multi-user pump txs 45591, create txs 253132 (100% with >1 signer) ==
+IS linked  linked  2774 (3.47%)  whale% linked 12.44  not 0.346  whale coins linked 56.4%  overlap with RPC-linked 2774
+IS ls1     linked  1340 (1.68%)  whale% linked 3.06  not 0.727  whale coins linked 6.7%  overlap with RPC-linked 1340
+IS ls2     linked  2190 (2.74%)  whale% linked 10.82  not 0.482  whale coins linked 38.7%  overlap with RPC-linked 2189
+OOS linked  linked   511 (3.68%)  whale% linked 10.18  not 0.546  whale coins linked 41.6%  overlap with RPC-linked 511
+OOS ls1     linked   269 (1.94%)  whale% linked 0.37  not 0.910  whale coins linked 0.8%  overlap with RPC-linked 269
+OOS ls2     linked   424 (3.05%)  whale% linked 9.43  not 0.631  whale coins linked 32.0%  overlap with RPC-linked 398
+index size: wallets in co-signer graph 234698  edges 400257

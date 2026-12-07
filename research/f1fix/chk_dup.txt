@@ -1,0 +1,54 @@
+/root/skadoosh-pump/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1632: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  return spearmanr(a, b)[0]
+/root/skadoosh-pump/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1632: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  return spearmanr(a, b)[0]
+/root/skadoosh-pump/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1632: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  return spearmanr(a, b)[0]
+/root/skadoosh-pump/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1632: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  return spearmanr(a, b)[0]
+/root/skadoosh-pump/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1632: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  return spearmanr(a, b)[0]
+/root/skadoosh-pump/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1632: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  return spearmanr(a, b)[0]
+/root/skadoosh-pump/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1632: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  return spearmanr(a, b)[0]
+/root/skadoosh-pump/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1632: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  return spearmanr(a, b)[0]
+/root/skadoosh-pump/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1632: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  return spearmanr(a, b)[0]
+/root/skadoosh-pump/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1632: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  return spearmanr(a, b)[0]
+/root/skadoosh-pump/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1632: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  return spearmanr(a, b)[0]
+/root/skadoosh-pump/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1632: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  return spearmanr(a, b)[0]
+/root/skadoosh-pump/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1632: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  return spearmanr(a, b)[0]
+/root/skadoosh-pump/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1632: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  return spearmanr(a, b)[0]
+/root/skadoosh-pump/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1632: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  return spearmanr(a, b)[0]
+/root/skadoosh-pump/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1632: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  return spearmanr(a, b)[0]
+/root/skadoosh-pump/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1632: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  return spearmanr(a, b)[0]
+/root/skadoosh-pump/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1632: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+  return spearmanr(a, b)[0]
+nb_dev_share     nonnull 0.83  closest old input max_buy rho 0.83
+nb_dev_rnd       nonnull 1.00  closest old input dev_sol rho 0.49
+nb_dev_rndraw    nonnull 1.00  closest old input dev_sol rho 0.41
+nb_top_share     nonnull 0.68  closest old input s_trades rho 0.88
+nb_hhi           nonnull 0.68  closest old input s_trades rho 0.90
+nb_top_nc_sol    nonnull 0.56  closest old input max_buy rho 0.93
+nb_top_nc_share  nonnull 0.56  closest old input n_buyers01 rho 0.86
+nb_nc_ge1        nonnull 0.68  closest old input s_buy_sol rho 0.87
+nb_big1          nonnull 1.00  closest old input tpl_crash_6h rho 0.16
+nb_rnd_nc        nonnull 0.68  closest old input max_buy rho 0.51
+nb_n_w           nonnull 0.68  closest old input s_trades rho 0.95
+dv_n60           nonnull 0.34  closest old input k_lay_n1h rho 0.71
+dv_n6h           nonnull 0.34  closest old input k_lay_n6h rho 0.76
+dv_rug6h         nonnull 0.34  closest old input k_lay_crash6h rho 0.54
+dv_rugsh6h       nonnull 0.26  closest old input k_lay_crash6h rho 0.59
+dv_since_rug     nonnull 0.14  closest old input cp_crash_1h rho 0.43
+tb_n6h           nonnull 0.20  closest old input tpl_n_6h rho 0.38
+tb_rugsh6h       nonnull 0.14  closest old input k_full_crash6h rho 0.47

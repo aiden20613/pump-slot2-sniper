@@ -1,0 +1,8 @@
+2 Dec 00:00 -> 12:08 UTC
+F1 picks wanted 103, bought coins 90 (118 legs), decoded 103
+bought coins: rugs 30, old factory 16, v2 2, other rugs 12
+  SOL: rugs -1.264 (old factory -0.784, v2 -0.076), all -0.634
+  rugged buys entry mcap median 81 SOL, peak median 87, dump after 14 s
+  old factory  n  16 entry mc    81 peak    86 dump   28s live fac_p median 0.22
+  v2           n   2 entry mc    50 peak    51 dump    3s live fac_p median 0.03
+  other rug    n  12 entry mc    81 peak    91 dump   11s live fac_p median 0.06

@@ -1,0 +1,6 @@
+model,var,label,verdict
+copy,copy+LL,copy+LITE,"best link variant copy+LITE: DD better on 1/3 seeds, profit 112% -> 3-seed only: 1/3"
+ens,ens+LL,ens+LITE,"best link variant ens+LITE: DD better on 1/3 seeds, profit 108% -> 3-seed only: 1/3"
+template,template+LL,template+LITE,"best link variant template+LITE: DD better on 2/3 seeds, profit 137% -> 3-seed only: 2/3"
+shape,shape+L,shape+LINK,"best link variant shape+LINK: DD better on 2/3 seeds, profit 136% -> 3-seed only: 2/3"
+base,base+LL,base+LITE,"best link variant base+LITE: DD better on 3/3 seeds, profit 187% -> 3-seed only: 3/3"

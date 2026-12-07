@@ -1,0 +1,7 @@
+picks with stored ret 17791 no path 82
+|sim-stored| <= 1e-06: 99.48%
+|sim-stored| <= 0.001: 99.51%
+|sim-stored| <= 0.01: 99.53%
+mean stored 0.031242008643228143 mean sim 0.03155317372382025 hold vs secs exact 99.52785116069923
+{'2026-10-31': 1, '2026-11-01': 1, '2026-11-05': 1, '2026-10-30': 2}
+mean diff on mismatches 0.028836773788369137 n 5

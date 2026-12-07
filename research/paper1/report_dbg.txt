@@ -1,0 +1,31 @@
+MAIN: NO weather pause (= live) - 1 seed (1), flat 0.05 SOL, max 5 open. SOL/day = mean of seeds.
+```
+# model       TUNE   TEST    NEW   2Dec  3Dec*  DD T+T  worst buy/d  rug% P/|DD|   wDay pass wallet
+1 fp        +0.613 +0.444 +0.436 -0.124 +0.807  -0.939 -0.939   320  15.9  17.88 -0.594  1/1   3.75
+2 ens       +0.268 +0.206 +0.103   +nan   +nan  -1.057 -1.057   157  22.0   6.91 -0.604  1/1   4.23
+```
+REFERENCE: WITH weather pause (theta 0.054) - 1 seed (1), flat 0.05 SOL, max 5 open. SOL/day = mean of seeds.
+```
+# model       TUNE   TEST    NEW   2Dec  3Dec*  DD T+T  worst buy/d  rug% P/|DD|   wDay pass wallet
+1 ens       +0.302 +0.222 +0.174   +nan   +nan  -0.615 -0.615   116  18.9  13.79 -0.327  1/1   2.46
+2 fp        +0.595 +0.335 +0.347 +0.135 +0.754  -0.866 -0.866   253  14.2  17.44 -0.511  1/1   3.47
+```
+TUNE/TEST/NEW = SOL/day; 2Dec/3Dec = SOL that day (3Dec* = so far today, paper-bot inputs). DD T+T = max drawdown over
+TUNE+TEST (mean of seeds), worst = worst seed. P/|DD| = profit / |max DD| over TUNE+TEST+NEW. wDay = worst day (worst seed,
+TUNE..NEW). pass = seeds profitable in BOTH TUNE and TEST. wallet = 4 x worst-seed max DD over TUNE+TEST+NEW (SOL).
+Ranked by worst-seed DD over TUNE+TEST, then profit.
+
+Max DD per period, NO pause (mean / worst seed):
+```
+model             TUNE         TEST          NEW         2Dec
+fp        -0.939/-0.94 -0.819/-0.82 -0.504/-0.50 -0.506/-0.51
+ens       -0.430/-0.43 -1.057/-1.06 -0.665/-0.67    nan/  nan
+```
+Paper bot (REFERENCE ONLY, not evidence) since 25 Nov 00:00 UTC, scaled to 0.05 SOL with the same cost formula, paper has
+the pause and NO max-5 cap; backtest = seed 1, with pause + cap, same window:
+```
+model     paper buys     SOL     DD  rug% | bt buys     SOL     DD  rug%
+fp              1793   +3.22  -0.59  19.6 |    1465   +2.74  -0.53  18.2
+ens              786   +2.46  -0.46  25.2 |     582   +1.75  -0.46  25.9
+```
+paper trades up to 2026-12-03 15:14:28 UTC

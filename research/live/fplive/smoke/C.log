@@ -1,0 +1,525 @@
+aiden-live configuration (/root/.hermes/cache/scratch/fpsmoke/C.env; secrets shown only as set/unset):
+LIVE_MODEL=fp
+LIVE_RULE=q98
+SIZE_SOL=0.05
+SIZE_MODE=flat
+SIZE_TIER_EDGES=0.0065,0.0155,0.0292,0.0549
+SIZE_TIER_MULT=0.5,1,1,1,2
+TAKE_PROFIT=1.3
+STOP_LOSS=0.8
+TIME_LIMIT_S=120.0
+BUY_SLIPPAGE_BPS=5000
+TP_SELL_SLIPPAGE_BPS=1500
+RETRY_SELL_SLIPPAGE_BPS=2000
+SL_SELL_ANY_PRICE=1
+CU_LIMIT=130000
+CU_PRICE_MICROLAMPORTS=100000
+TIP_LAMPORTS=10000
+SELL_TIP_LAMPORTS=10000
+HEDGE=1
+MAX_OPEN_POSITIONS=5
+MIN_BALANCE_SOL=0.1
+MAX_SESSION_LOSS_SOL=1.0
+TOO_LATE_SLOTS=4
+SESSION_HOURS=0.0
+RESEND_S=8.0
+SELL_GIVE_UP=30
+RECOUNT_GIVE_UP=3
+VAULT_SWITCH_GIVE_UP=3
+WEATHER_PAUSE=1
+WEATHER_THETA=
+RUG_MEMORY_MIN=0
+RUG_MODEL=0
+RUG_MODEL_THRESHOLD=0.3
+FAC_MODEL=0
+FAC_MODEL_THRESHOLD=0.3
+STACK_FP=0
+STACK_FP_SIZE_SOL=0.0425
+F1FIX_MODEL=0
+F1FIX_FIXED_CUT=0.0
+LIVE_SEND=0
+RPC_URL=
+SENDER_URL=https://sender.helius-rpc.com/fast?swqos_only=true
+RPC_MAX_RPS=2.0
+BLOCKHASH_EVERY_MS=1000
+BALANCE_EVERY_MS=2000
+STATUS_EVERY_MS=250
+DRY_RUN_MAX_SIM_PER_SEC=0.5
+DRY_PROBES=1
+DRY_MAX_PROBE_POSITIONS=3
+DRY_PROBE_EVERY_N=20
+DRY_FRESH_SHADOW_PAYER=5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9
+JUP_SELL=1
+JUP_API=https://lite-api.jup.ag/swap/v1
+JUP_SLIPPAGE_BPS=3000
+JUP_ANY_PRICE=1
+JUP_GIVE_UP_S=60.0
+JUP_PRIORITY_LAMPORTS=100000
+HELIUS_API_KEY=unset
+WALLET_KEY_FILE=/root/aiden-bot/secrets/live-fp-wallet.json
+WALLET_PUBKEY_EXPECTED=5yDibmKHwvPeT5hryJTha9Fm4nv8PjKTKVRTxqXjWBZE
+MODELS_DIR=/root/aiden-bot/models
+F1_MODELS_DIR=/root/aiden-bot/models-live
+FEED_SOCKET=/root/pump-feed/data/feed.sock
+FRAMES_DIR=/root/pump-feed/data/frames
+DATA_DIR=research/live/fplive/smoke/C
+KILL_FILE=research/live/fplive/smoke/C/KILL
+PAUSE_FILE=research/live/fplive/smoke/C/PAUSED
+SESSION_FILE=research/live/fplive/smoke/C/SESSION
+RELOAD_FILE=research/live/fplive/smoke/C/RELOAD
+STATE_FILE=research/live/fplive/smoke/C/state.json
+POSITIONS_FILE=research/live/fplive/smoke/C/positions.json
+TRADES_LOG=research/live/fplive/smoke/C/trades.jsonl
+SIMS_LOG=research/live/fplive/smoke/C/sims.jsonl
+DECISIONS_LOG=research/live/fplive/smoke/C/decisions.jsonl
+ALERTS_LOG=research/live/fplive/smoke/C/alerts.jsonl
+ENGINE_STATUS_FILE=research/live/fplive/smoke/C/engine.json
+CONTROL_DIR=research/live/fplive/smoke/C/control
+CONTROL_LOG=research/live/fplive/smoke/C/control.jsonl
+(settings fingerprint 7ef5697d81714be5)
+aiden-live: wallet 5yDibmKHwvPeT5hryJTha9Fm4nv8PjKTKVRTxqXjWBZE ; model fp rule q98 size 0.05 SOL; LIVE_SEND=0 ; RPC https://api.mainnet-beta.solana.com ; Sender https://sender.helius-rpc.com/fast?swqos_only=true ; settings fingerprint 7ef5697d81714be5
+DRY RUN: no sender thread exists; every transaction is built, signed and simulated, never sent
+models from /root/aiden-bot/models (last day 2026-12-02): fp cutoff 0.022641, cutoff_q99 0.047379
+warm state v2 to 1796256000 (0.6s, RSS 309 MB)
+21:52:24 aiden-live started: wallet 5yDibmKHwvPeT5hryJTha9Fm4nv8PjKTKVRTxqXjWBZE ; DRY RUN (LIVE_SEND is not 1 (dry run); no sender thread (started without LIVE_SEND=1); HELIUS_API_KEY unset in .env; no valid session: not read yet; wallet not funded (balance 0 or unknown))
+connected to pump-feed (/root/pump-feed/data/feed.sock)
+catch-up from 1796256000: 3353461 lines in 38.5s, 13707 decisions, up to recv 1796334782358395; RSS 232 MB
+21:53:02 live on /root/pump-feed/data/feed.sock
+21:53:02 fresh stand-in payer 5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9: its pump volume accumulator does not exist (a fresh wallet, as ours)
+caught up with the socket (2137 lines already replayed skipped)
+21:54:44 DRY PROBE BUY unpixeled mickey (E9JN5pCW…) score -0.0315 < (probe) cut 0.0226: 0.05 SOL, min 877719107579 tokens (+ hedge), signed 210 µs after the decision's line
+21:54:44 DRY PROBE FILL unpixeled mickey: 1755438215159 tokens at 2.809e-5 (end of slot 2, as the backtest)
+21:54:45 sim own-buy unpixeled mickey: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:54:45 sim own-hedge unpixeled mickey: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:54:46 sim shadow-buy unpixeled mickey: ok: would succeed (pass, 93191 CU)
+21:54:46 sim shadow-hedge unpixeled mickey: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 46422 CU)
+21:55:04 RUG Quantum Resistant Rock / ROCK (2qCSpcE2…) -66.4% at +9 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+21:55:09 RUG Quantum Resistant Rock / ROCK (GoPm99cu…) -50.3% at +9 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+21:55:17 RUG Quantum Resistant Rock / ROCK (74brJaSR…) -68.7% at +2 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+21:56:38 DRY PROBE BUY Official Myron Gaines Coin (8t9uK7gZ…) score -0.0221 < (probe) cut 0.0226: 0.05 SOL, min 877535031573 tokens (+ hedge), signed 192 µs after the decision's line
+21:56:38 sim own-buy Official Myron Gaines Coin: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:56:39 DRY PROBE FILL Official Myron Gaines Coin: 1755070063147 tokens at 2.809e-5 (end of slot 2, as the backtest)
+21:56:39 sim own-hedge Official Myron Gaines Coin: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:56:39 sim shadow-buy-fresh Official Myron Gaines Coin: ok: would succeed (pass, 88615 CU)
+21:56:40 sim shadow-hedge Official Myron Gaines Coin: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 44869 CU)
+21:56:43 DRY SELL unpixeled mickey (time limit, x1.000)
+21:56:43 DRY PROBE SOLD unpixeled mickey (time limit): -0.0015 SOL (-2.9%)
+21:56:43 sim own-sell unpixeled mickey: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:56:43 SIM FAIL shadow-sell unpixeled mickey (E9JN5pCW…): 2006 ConstraintSeeds: PDA mismatch
+21:57:33 RUG OP_CAT / OPCAT (7iHitDXR…) -43.1% at +1 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+21:57:34 DRY PROBE BUY test (5cffGsRV…) score -0.1016 < (probe) cut 0.0226: 0.05 SOL, min 501174604097 tokens (+ hedge), signed 203 µs after the decision's line
+21:57:34 DRY PROBE FILL test: 999867913144 tokens at 4.933e-5 (end of slot 2, as the backtest)
+21:57:34 sim own-buy test: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:57:35 sim own-hedge test: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:57:36 sim shadow-buy test: ok: would succeed (pass, 93129 CU)
+21:57:36 sim shadow-hedge test: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 46422 CU)
+21:57:37 DRY SELL test (stop loss, x0.778)
+21:57:37 DRY PROBE SOLD test (stop loss): -0.0122 SOL (-24.4%)
+21:57:37 sim own-sell test: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:57:38 sim shadow-sell test: 3012 the stand-in holder keeps its tokens outside its canonical token account (not our layout) (info, 10377 CU)
+21:58:19 DRY PROBE BUY STENKS (8h3r4Efi…) score -0.0248 < (probe) cut 0.0226: 0.05 SOL, min 877485482100 tokens (+ hedge), signed 218 µs after the decision's line
+21:58:19 sim own-buy STENKS: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:58:19 DRY PROBE FILL STENKS: 1754970964200 tokens at 2.809e-5 (end of slot 2, as the backtest)
+21:58:19 sim own-hedge STENKS: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:58:20 sim shadow-buy-fresh STENKS: ok: would succeed (pass, 97639 CU)
+21:58:20 sim shadow-hedge STENKS: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 53869 CU)
+21:58:36 RUG CAMO / CAMO (4Bamh57D…) -40.2% at +110 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+21:58:38 DRY SELL Official Myron Gaines Coin (time limit, x0.995)
+21:58:38 DRY PROBE SOLD Official Myron Gaines Coin (time limit): -0.0017 SOL (-3.4%)
+21:58:38 sim own-sell Official Myron Gaines Coin: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:59:14 DRY PROBE BUY OFFCHAIN COINS DOES NOT HAVE RWD (62iXHHfN…) score -0.0745 < (probe) cut 0.0226: 0.05 SOL, min 825755145715 tokens (+ hedge), signed 169 µs after the decision's line
+21:59:14 DRY PROBE FILL OFFCHAIN COINS DOES NOT HAVE RWD: 1651510291431 tokens at 2.985e-5 (end of slot 2, as the backtest)
+21:59:14 sim own-buy OFFCHAIN COINS DOES NOT HAVE RWD: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:59:15 sim own-hedge OFFCHAIN COINS DOES NOT HAVE RWD: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+21:59:15 sim shadow-buy OFFCHAIN COINS DOES NOT HAVE RWD: ok: would succeed (pass, 94712 CU)
+21:59:16 sim shadow-hedge OFFCHAIN COINS DOES NOT HAVE RWD: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 47923 CU)
+21:59:16 RUG Tima the Jobless Uncle / TIMA (3K7HgYBP…) -42.6% at +3 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+21:59:59 DRY BUY Doomo The Bear (9vbDWvpP…) score 0.0377 >= 0.0226: 0.05 SOL, min 304901133718 tokens (+ hedge), signed 182 µs after the decision's line
+21:59:59 sim own-buy Doomo The Bear: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:00:00 DRY FILL Doomo The Bear: 606571220774 tokens at 8.133e-5 (end of slot 2, as the backtest)
+22:00:00 sim own-hedge Doomo The Bear: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:00:00 sim shadow-buy-fresh Doomo The Bear: ok: would succeed (pass, 100646 CU)
+22:00:01 sim shadow-hedge Doomo The Bear: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 56870 CU)
+22:00:01 DRY SELL Doomo The Bear (take profit, x1.324)
+22:00:01 DRY SOLD Doomo The Bear (take profit): +0.0144 SOL (+28.7%)
+22:00:02 sim own-sell Doomo The Bear: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:00:02 sim shadow-sell Doomo The Bear: ok: would succeed (pass, 60069 CU)
+22:00:11 DRY PROBE BUY Stop AI From Evolving (8cH35a8R…) score -0.1060 < (probe) cut 0.0226: 0.05 SOL, min 304021690632 tokens (+ hedge), signed 181 µs after the decision's line
+22:00:11 sim own-buy Stop AI From Evolving: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:00:11 DRY PROBE FILL Stop AI From Evolving: 543524672200 tokens at 9.077e-5 (end of slot 2, as the backtest)
+22:00:11 sim own-hedge Stop AI From Evolving: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:00:12 sim shadow-buy Stop AI From Evolving: ok: would succeed (pass, 85609 CU)
+22:00:13 sim shadow-hedge Stop AI From Evolving: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 41922 CU)
+22:00:17 DRY SELL Stop AI From Evolving (stop loss, x0.680)
+22:00:17 DRY PROBE SOLD Stop AI From Evolving (stop loss): -0.0170 SOL (-33.9%)
+22:00:17 sim own-sell Stop AI From Evolving: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:00:17 RUG Stop AI From Evolving / SAFE (8cH35a8R…) -70.5% at +7 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+22:00:17 sim shadow-sell Stop AI From Evolving: 6023 NotEnoughTokensToSell (stand-in holder's balance; layout OK) (info, 26924 CU)
+22:00:18 DRY SELL STENKS (time limit, x1.000)
+22:00:18 DRY PROBE SOLD STENKS (time limit): -0.0015 SOL (-2.9%)
+22:00:18 sim own-sell STENKS: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:00:18 sim shadow-sell STENKS: ok: would succeed (pass, 61451 CU)
+22:00:57 DRY PROBE BUY Meowl (BxJdBJwL…) score 0.0015 < (probe) cut 0.0226: 0.05 SOL, min 349060794196 tokens, signed 232 µs after the decision's line
+22:00:57 sim own-buy Meowl: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:00:57 DRY PROBE FILL Meowl: 657106976255 tokens at 7.508e-5 (end of slot 2, as the backtest)
+22:00:58 sim shadow-buy-fresh Meowl: ok: would succeed (pass, 95035 CU)
+22:00:59 DRY SELL Meowl (take profit, x1.322)
+22:00:59 DRY PROBE SOLD Meowl (take profit): +0.0142 SOL (+28.5%)
+22:00:59 sim own-sell Meowl: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:00:59 sim shadow-sell Meowl: 3012 the stand-in holder keeps its tokens outside its canonical token account (not our layout) (info, 10377 CU)
+22:01:14 DRY SELL OFFCHAIN COINS DOES NOT HAVE RWD (time limit, x0.937)
+22:01:14 DRY PROBE SOLD OFFCHAIN COINS DOES NOT HAVE RWD (time limit): -0.0045 SOL (-9.1%)
+22:01:14 sim own-sell OFFCHAIN COINS DOES NOT HAVE RWD: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:01:59 DRY PROBE BUY Nace AI (4vLkE6CG…) score -0.1402 < (probe) cut 0.0226: 0.05 SOL, min 646546144369 tokens (+ hedge), signed 172 µs after the decision's line
+22:01:59 sim own-buy Nace AI: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:01:59 DRY PROBE FILL Nace AI: 1293092288739 tokens at 3.814e-5 (end of slot 2, as the backtest)
+22:01:59 sim own-hedge Nace AI: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:02:00 sim shadow-buy Nace AI: ok: would succeed (pass, 91734 CU)
+22:02:00 DRY SELL Nace AI (stop loss, x0.792)
+22:02:00 DRY PROBE SOLD Nace AI (stop loss): -0.0115 SOL (-23.0%)
+22:02:00 sim shadow-hedge Nace AI: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 47922 CU)
+22:02:01 sim own-sell Nace AI: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:02:02 sim shadow-sell Nace AI: ok: would succeed (pass, 54189 CU)
+22:02:36 DRY BUY Axolotl Inu (Dtr92MEz…) score 0.0432 >= 0.0226: 0.05 SOL, min 284727705327 tokens (+ hedge), signed 220 µs after the decision's line
+22:02:36 sim own-buy Axolotl Inu: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:02:36 DRY FILL Axolotl Inu: 567756019967 tokens at 8.690e-5 (end of slot 2, as the backtest)
+22:02:36 sim own-hedge Axolotl Inu: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:02:37 sim shadow-buy-fresh Axolotl Inu: ok: would succeed (pass, 99155 CU)
+22:02:38 sim shadow-hedge Axolotl Inu: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 55370 CU)
+22:02:44 DRY SELL Axolotl Inu (take profit, x1.335)
+22:02:44 DRY SOLD Axolotl Inu (take profit): +0.0149 SOL (+29.8%)
+22:02:45 sim own-sell Axolotl Inu: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:02:45 sim shadow-sell Axolotl Inu: ok: would succeed (pass, 61800 CU)
+22:02:55 DRY PROBE BUY Anthropic | Official Team (egpDXiJA…) score -0.0930 < (probe) cut 0.0226: 0.05 SOL, min 708446705984 tokens (+ hedge), signed 184 µs after the decision's line
+22:02:55 sim own-buy Anthropic | Official Team: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:02:56 DRY PROBE FILL Anthropic | Official Team: 1416893411969 tokens at 3.480e-5 (end of slot 2, as the backtest)
+22:02:56 sim own-hedge Anthropic | Official Team: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:02:56 sim shadow-buy Anthropic | Official Team: ok: would succeed (pass, 94674 CU)
+22:02:57 sim shadow-hedge Anthropic | Official Team: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 47922 CU)
+22:03:33 DRY BUY Axolotl Inu (G3bEm8uA…) score 0.0412 >= 0.0226: 0.05 SOL, min 284727705327 tokens (+ hedge), signed 235 µs after the decision's line
+22:03:33 sim own-buy Axolotl Inu: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:03:33 DRY FILL Axolotl Inu: 569455410654 tokens at 8.664e-5 (end of slot 2, as the backtest)
+22:03:34 sim own-hedge Axolotl Inu: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:03:34 sim shadow-buy-fresh Axolotl Inu: ok: would succeed (pass, 99181 CU)
+22:03:35 sim shadow-hedge Axolotl Inu: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 52370 CU)
+22:03:39 DRY SELL Axolotl Inu (take profit, x1.316)
+22:03:39 DRY SOLD Axolotl Inu (take profit): +0.0140 SOL (+28.0%)
+22:03:39 sim own-sell Axolotl Inu: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:03:40 sim shadow-sell Axolotl Inu: ok: would succeed (pass, 60098 CU)
+22:03:48 DRY PROBE BUY OFFCHAIN COINS DOES NOT HAVE RWD (2NhjiQsj…) score -0.0761 < (probe) cut 0.0226: 0.05 SOL, min 825755145715 tokens (+ hedge), signed 195 µs after the decision's line
+22:03:48 sim own-buy OFFCHAIN COINS DOES NOT HAVE RWD: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:03:48 DRY PROBE FILL OFFCHAIN COINS DOES NOT HAVE RWD: 1651510291431 tokens at 2.985e-5 (end of slot 2, as the backtest)
+22:03:48 sim own-hedge OFFCHAIN COINS DOES NOT HAVE RWD: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:03:49 sim shadow-buy OFFCHAIN COINS DOES NOT HAVE RWD: ok: would succeed (pass, 96126 CU)
+22:03:49 sim shadow-hedge OFFCHAIN COINS DOES NOT HAVE RWD: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 52423 CU)
+22:04:55 DRY SELL Anthropic | Official Team (time limit, x0.817)
+22:04:55 DRY PROBE SOLD Anthropic | Official Team (time limit): -0.0103 SOL (-20.7%)
+22:04:55 sim own-sell Anthropic | Official Team: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:04:55 sim shadow-sell Anthropic | Official Team: ok: would succeed (pass, 58610 CU)
+22:04:56 DRY PROBE BUY THE BITCOIN BULL (23TD9AQS…) score -0.0307 < (probe) cut 0.0226: 0.05 SOL, min 320859597269 tokens (+ hedge), signed 229 µs after the decision's line
+22:04:56 sim own-buy THE BITCOIN BULL: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:04:56 DRY PROBE FILL THE BITCOIN BULL: 639369822378 tokens at 7.716e-5 (end of slot 2, as the backtest)
+22:04:56 sim own-hedge THE BITCOIN BULL: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:04:57 sim shadow-buy-fresh THE BITCOIN BULL: ok: would succeed (pass, 97639 CU)
+22:04:57 sim shadow-hedge THE BITCOIN BULL: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 53869 CU)
+22:05:02 DRY SELL THE BITCOIN BULL (take profit, x1.302)
+22:05:02 DRY PROBE SOLD THE BITCOIN BULL (take profit): +0.0133 SOL (+26.6%)
+22:05:02 sim own-sell THE BITCOIN BULL: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:05:03 sim shadow-sell THE BITCOIN BULL: ok: would succeed (pass, 61660 CU)
+22:05:47 DRY SELL OFFCHAIN COINS DOES NOT HAVE RWD (time limit, x0.937)
+22:05:47 DRY PROBE SOLD OFFCHAIN COINS DOES NOT HAVE RWD (time limit): -0.0045 SOL (-9.1%)
+22:05:47 sim own-sell OFFCHAIN COINS DOES NOT HAVE RWD: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:05:49 DRY PROBE BUY NOT A SINGLE PERSON DID GET BTC (HxExyx39…) score -0.0897 < (probe) cut 0.0226: 0.05 SOL, min 825755145715 tokens (+ hedge), signed 204 µs after the decision's line
+22:05:49 sim own-buy NOT A SINGLE PERSON DID GET BTC: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:05:49 DRY PROBE FILL NOT A SINGLE PERSON DID GET BTC: 1651510291431 tokens at 2.985e-5 (end of slot 2, as the backtest)
+22:05:49 sim own-hedge NOT A SINGLE PERSON DID GET BTC: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:05:50 sim shadow-buy NOT A SINGLE PERSON DID GET BTC: ok: would succeed (pass, 97592 CU)
+22:05:50 sim shadow-hedge NOT A SINGLE PERSON DID GET BTC: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 52423 CU)
+22:06:30 DRY BUY Cryptography (BorrBn9R…) score 0.0917 >= 0.0226: 0.05 SOL, min 284727705327 tokens (+ hedge), signed 152 µs after the decision's line
+22:06:30 sim own-buy Cryptography: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:06:31 DRY FILL Cryptography: 567041370291 tokens at 8.701e-5 (end of slot 2, as the backtest)
+22:06:31 sim own-hedge Cryptography: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:06:31 sim shadow-buy-fresh Cryptography: ok: would succeed (pass, 91611 CU)
+22:06:32 sim shadow-hedge Cryptography: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 47870 CU)
+22:06:34 DRY SELL Cryptography (take profit, x1.311)
+22:06:34 DRY SOLD Cryptography (take profit): +0.0137 SOL (+27.5%)
+22:06:34 sim own-sell Cryptography: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:06:34 sim shadow-sell Cryptography: ok: would succeed (pass, 55624 CU)
+22:06:43 DRY PROBE BUY Anthropic | Official Team (o1nst2q5…) score -0.1007 < (probe) cut 0.0226: 0.05 SOL, min 743194502582 tokens (+ hedge), signed 191 µs after the decision's line
+22:06:43 sim own-buy Anthropic | Official Team: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:06:44 DRY PROBE FILL Anthropic | Official Team: 1477451385648 tokens at 3.337e-5 (end of slot 2, as the backtest)
+22:06:44 sim own-hedge Anthropic | Official Team: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:06:45 sim shadow-buy Anthropic | Official Team: insufficient funds at instruction 3 (expected point: accounts OK) (pass, 75122 CU)
+22:06:46 sim shadow-hedge Anthropic | Official Team: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 47922 CU)
+22:07:48 DRY SELL NOT A SINGLE PERSON DID GET BTC (time limit, x0.937)
+22:07:48 DRY PROBE SOLD NOT A SINGLE PERSON DID GET BTC (time limit): -0.0045 SOL (-9.1%)
+22:07:48 sim own-sell NOT A SINGLE PERSON DID GET BTC: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:07:48 DRY PROBE BUY test token dev wallet in github (9DWh79mm…) score -0.0353 < (probe) cut 0.0226: 0.05 SOL, min 881676252201 tokens (+ hedge), signed 194 µs after the decision's line
+22:07:49 sim own-buy test token dev wallet in github: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:07:49 DRY PROBE FILL test token dev wallet in github: 1763352504402 tokens at 2.796e-5 (end of slot 2, as the backtest)
+22:07:49 sim own-hedge test token dev wallet in github: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:07:50 sim shadow-buy-fresh test token dev wallet in github: ok: would succeed (pass, 90518 CU)
+22:07:50 sim shadow-hedge test token dev wallet in github: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 44869 CU)
+22:08:43 DRY SELL Anthropic | Official Team (time limit, x0.853)
+22:08:43 DRY PROBE SOLD Anthropic | Official Team (time limit): -0.0086 SOL (-17.2%)
+22:08:43 sim own-sell Anthropic | Official Team: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:08:43 sim shadow-sell Anthropic | Official Team: ok: would succeed (pass, 57076 CU)
+22:09:40 DRY PROBE BUY Universal Paper (GfcVuQwB…) score -0.0711 < (probe) cut 0.0226: 0.05 SOL, min 756863105526 tokens (+ hedge), signed 183 µs after the decision's line
+22:09:40 sim own-buy Universal Paper: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:09:40 DRY PROBE FILL Universal Paper: 1513726211053 tokens at 3.257e-5 (end of slot 2, as the backtest)
+22:09:41 sim own-hedge Universal Paper: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:09:41 sim shadow-buy Universal Paper: ok: would succeed (pass, 88612 CU)
+22:09:42 sim shadow-hedge Universal Paper: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 43422 CU)
+22:09:48 DRY SELL test token dev wallet in github (time limit, x1.000)
+22:09:48 DRY PROBE SOLD test token dev wallet in github (time limit): -0.0015 SOL (-2.9%)
+22:09:48 sim own-sell test token dev wallet in github: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:10:57 DRY BUY Cryptography Coin (4q3ahbt1…) score 0.1162 >= 0.0226: 0.05 SOL, min 283666180448 tokens (+ hedge), signed 240 µs after the decision's line
+22:10:57 sim own-buy Cryptography Coin: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:10:57 DRY FILL Cryptography Coin: 567332360896 tokens at 8.696e-5 (end of slot 2, as the backtest)
+22:10:57 sim own-hedge Cryptography Coin: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:10:58 sim shadow-buy-fresh Cryptography Coin: ok: would succeed (pass, 96102 CU)
+22:10:58 sim shadow-hedge Cryptography Coin: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 47870 CU)
+22:11:00 DRY SELL Cryptography Coin (take profit, x1.302)
+22:11:00 DRY SOLD Cryptography Coin (take profit): +0.0133 SOL (+26.6%)
+22:11:00 sim own-sell Cryptography Coin: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:11:00 sim shadow-sell Cryptography Coin: ok: would succeed (pass, 60213 CU)
+22:11:39 DRY PROBE BUY Cryptography Coin (DWbUEYVe…) score -0.2290 < (probe) cut 0.0226: 0.05 SOL, min 612442921762 tokens (+ hedge), signed 325 µs after the decision's line
+22:11:39 sim own-buy Cryptography Coin: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:11:39 DRY PROBE FILL Cryptography Coin: 1224885843525 tokens at 4.026e-5 (end of slot 2, as the backtest)
+22:11:39 sim own-hedge Cryptography Coin: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:11:40 DRY SELL Universal Paper (time limit, x0.871)
+22:11:40 DRY PROBE SOLD Universal Paper (time limit): -0.0077 SOL (-15.4%)
+22:11:40 sim shadow-buy Cryptography Coin: insufficient funds at instruction 3 (expected point: accounts OK) (pass, 81788 CU)
+22:11:41 sim shadow-hedge Cryptography Coin: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 52423 CU)
+22:11:41 sim own-sell Universal Paper: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:11:42 sim shadow-sell Universal Paper: 3012 the stand-in holder keeps its tokens outside its canonical token account (not our layout) (info, 10377 CU)
+22:12:06 DRY BUY Santa Inu (DVbEPjo7…) score 0.0668 >= 0.0226: 0.05 SOL, min 354048190436 tokens (+ hedge), signed 968 µs after the decision's line
+22:12:06 sim own-buy Santa Inu: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:12:07 DRY FILL Santa Inu: 701246042233 tokens at 7.035e-5 (end of slot 2, as the backtest)
+22:12:07 sim own-hedge Santa Inu: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:12:07 sim shadow-buy-fresh Santa Inu: ok: would succeed (pass, 97654 CU)
+22:12:08 sim shadow-hedge Santa Inu: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 44870 CU)
+22:12:09 DRY SELL Cryptography Coin (stop loss, x0.694)
+22:12:09 DRY PROBE SOLD Cryptography Coin (stop loss): -0.0163 SOL (-32.6%)
+22:12:10 sim own-sell Cryptography Coin: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:12:16 DRY SELL Santa Inu (take profit, x1.320)
+22:12:16 DRY SOLD Santa Inu (take profit): +0.0142 SOL (+28.4%)
+22:12:16 sim own-sell Santa Inu: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:12:17 sim shadow-sell Santa Inu: ok: would succeed (pass, 61709 CU)
+22:12:30 DRY PROBE BUY Quantum Coin (DvVmE5fa…) score -0.2359 < (probe) cut 0.0226: 0.05 SOL, min 521899851128 tokens (+ hedge), signed 153 µs after the decision's line
+22:12:30 sim own-buy Quantum Coin: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:12:30 DRY PROBE FILL Quantum Coin: 1043799702257 tokens at 4.725e-5 (end of slot 2, as the backtest)
+22:12:30 sim own-hedge Quantum Coin: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:12:31 sim shadow-buy Quantum Coin: insufficient funds at instruction 3 (expected point: accounts OK) (pass, 75760 CU)
+22:12:31 sim shadow-hedge Quantum Coin: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 44923 CU)
+22:12:39 DRY SELL Quantum Coin (stop loss, x0.752)
+22:12:39 DRY PROBE SOLD Quantum Coin (stop loss): -0.0135 SOL (-26.9%)
+22:12:39 sim own-sell Quantum Coin: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:12:39 sim shadow-sell Quantum Coin: ok: would succeed (pass, 57537 CU)
+22:13:28 DRY PROBE BUY Empty Burger (4T34eAHV…) score -0.0267 < (probe) cut 0.0226: 0.05 SOL, min 880534038917 tokens (+ hedge), signed 183 µs after the decision's line
+22:13:28 sim own-buy Empty Burger: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:13:28 DRY PROBE FILL Empty Burger: 1761068077834 tokens at 2.800e-5 (end of slot 2, as the backtest)
+22:13:28 sim own-hedge Empty Burger: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:13:29 sim shadow-buy-fresh Empty Burger: ok: would succeed (pass, 93110 CU)
+22:13:29 sim shadow-hedge Empty Burger: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 47870 CU)
+22:14:13 RUG waddabgs / Cdwa (2eTsHnxY…) -61.2% at +1 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+22:14:34 RUG Win And Help Win / PVE (cvHkQabK…) -52.9% at +4 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+22:14:41 DRY PROBE BUY Win And Help Win (2rVJoTpH…) score -0.0831 < (probe) cut 0.0226: 0.05 SOL, min 266868288127 tokens (+ hedge), signed 171 µs after the decision's line
+22:14:41 sim own-buy Win And Help Win: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:14:42 DRY PROBE FILL Win And Help Win: 531785922898 tokens at 9.278e-5 (end of slot 2, as the backtest)
+22:14:42 sim own-hedge Win And Help Win: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:14:42 sim shadow-buy Win And Help Win: ok: would succeed (pass, 105236 CU)
+22:14:43 sim shadow-hedge Win And Help Win: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 61422 CU)
+22:14:49 DRY SELL Win And Help Win (take profit, x1.412)
+22:14:49 DRY PROBE SOLD Win And Help Win (take profit): +0.0187 SOL (+37.3%)
+22:14:49 sim own-sell Win And Help Win: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:14:50 sim shadow-sell Win And Help Win: ok: would succeed (pass, 58691 CU)
+22:15:25 RUG famous dead people / DEAD (8ZJ7vE8R…) -40.4% at +12 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+22:15:27 DRY SELL Empty Burger (time limit, x1.002)
+22:15:27 DRY PROBE SOLD Empty Burger (time limit): -0.0014 SOL (-2.8%)
+22:15:27 sim own-sell Empty Burger: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:15:27 sim shadow-sell Empty Burger: ok: would succeed (pass, 55707 CU)
+22:15:32 DRY PROBE BUY Grim The Genie (2RUnh11X…) score -0.0402 < (probe) cut 0.0226: 0.05 SOL, min 803663049495 tokens (+ hedge), signed 141 µs after the decision's line
+22:15:32 sim own-buy Grim The Genie: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:15:32 DRY PROBE FILL Grim The Genie: 1607326098991 tokens at 3.068e-5 (end of slot 2, as the backtest)
+22:15:33 sim own-hedge Grim The Genie: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:15:33 sim shadow-buy-fresh Grim The Genie: ok: would succeed (pass, 88691 CU)
+22:15:34 sim shadow-hedge Grim The Genie: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 44869 CU)
+22:16:19 DRY PROBE BUY SOLANA TEAM DEPLOYED A TEST (8PygM542…) score -0.0401 < (probe) cut 0.0226: 0.05 SOL, min 881670451837 tokens (+ hedge), signed 409 µs after the decision's line
+22:16:19 sim own-buy SOLANA TEAM DEPLOYED A TEST: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:16:20 DRY PROBE FILL SOLANA TEAM DEPLOYED A TEST: 1763340903675 tokens at 2.796e-5 (end of slot 2, as the backtest)
+22:16:20 sim own-hedge SOLANA TEAM DEPLOYED A TEST: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:16:20 sim shadow-buy SOLANA TEAM DEPLOYED A TEST: ok: would succeed (pass, 90214 CU)
+22:16:21 sim shadow-hedge SOLANA TEAM DEPLOYED A TEST: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 44923 CU)
+22:16:32 RUG whatever happens / HAPPENS (5K6x2eeB…) -41.7% at +1 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+22:17:01 DRY BUY Rise (Ci1hkG9M…) score 0.0287 >= 0.0226: 0.05 SOL, min 311940078402 tokens (+ hedge), signed 164 µs after the decision's line
+22:17:01 sim own-buy Rise: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:17:02 DRY FILL Rise: 623514108113 tokens at 7.912e-5 (end of slot 2, as the backtest)
+22:17:02 sim own-hedge Rise: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:17:02 sim shadow-buy-fresh Rise: ok: would succeed (pass, 91491 CU)
+22:17:03 sim shadow-hedge Rise: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 44869 CU)
+22:17:08 DRY PROBE BUY JERMEY ACTIVE RESPONDED TO TOLY (EbJAfZgP…) score -0.0375 < (probe) cut 0.0226: 0.05 SOL, min 881676252201 tokens (+ hedge), signed 266 µs after the decision's line
+22:17:09 sim own-buy JERMEY ACTIVE RESPONDED TO TOLY: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:17:09 DRY PROBE FILL JERMEY ACTIVE RESPONDED TO TOLY: 1763352504402 tokens at 2.796e-5 (end of slot 2, as the backtest)
+22:17:09 sim own-hedge JERMEY ACTIVE RESPONDED TO TOLY: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:17:10 sim shadow-buy JERMEY ACTIVE RESPONDED TO TOLY: ok: would succeed (pass, 93672 CU)
+22:17:10 sim shadow-hedge JERMEY ACTIVE RESPONDED TO TOLY: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 47922 CU)
+22:17:32 DRY SELL Grim The Genie (time limit, x0.990)
+22:17:32 DRY PROBE SOLD Grim The Genie (time limit): -0.0019 SOL (-3.9%)
+22:17:32 sim own-sell Grim The Genie: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:17:32 sim shadow-sell Grim The Genie: ok: would succeed (pass, 52618 CU)
+22:17:40 DRY PROBE BUY CHECK SOLSCAN IF YOU HAVE BRAIN (84d3y2qv…) score -0.0761 < (probe) cut 0.0226: 0.05 SOL, min 825755145715 tokens (+ hedge), signed 179 µs after the decision's line
+22:17:40 sim own-buy CHECK SOLSCAN IF YOU HAVE BRAIN: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:17:40 DRY PROBE FILL CHECK SOLSCAN IF YOU HAVE BRAIN: 1651510291431 tokens at 2.985e-5 (end of slot 2, as the backtest)
+22:17:40 sim own-hedge CHECK SOLSCAN IF YOU HAVE BRAIN: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:17:41 sim shadow-buy-fresh CHECK SOLSCAN IF YOU HAVE BRAIN: ok: would succeed (pass, 100496 CU)
+22:17:42 sim shadow-hedge CHECK SOLSCAN IF YOU HAVE BRAIN: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 49370 CU)
+22:18:10 DRY SELL Rise (take profit, x1.332)
+22:18:10 DRY SOLD Rise (take profit): +0.0148 SOL (+29.5%)
+22:18:10 sim own-sell Rise: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:18:11 sim shadow-sell Rise: ok: would succeed (pass, 55804 CU)
+22:18:19 DRY SELL SOLANA TEAM DEPLOYED A TEST (time limit, x1.000)
+22:18:19 DRY PROBE SOLD SOLANA TEAM DEPLOYED A TEST (time limit): -0.0015 SOL (-2.9%)
+22:18:19 sim own-sell SOLANA TEAM DEPLOYED A TEST: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:18:19 sim shadow-sell SOLANA TEAM DEPLOYED A TEST: ok: would succeed (pass, 57165 CU)
+22:18:37 DRY PROBE BUY 5MON (9gwSnBng…) score -0.0305 < (probe) cut 0.0226: 0.05 SOL, min 881097636901 tokens (+ hedge), signed 205 µs after the decision's line
+22:18:37 sim own-buy 5MON: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:18:38 DRY PROBE FILL 5MON: 1762195273803 tokens at 2.798e-5 (end of slot 2, as the backtest)
+22:18:38 sim own-hedge 5MON: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:18:38 sim shadow-buy 5MON: ok: would succeed (pass, 80847 CU)
+22:18:39 sim shadow-hedge 5MON: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 44922 CU)
+22:19:08 DRY SELL JERMEY ACTIVE RESPONDED TO TOLY (time limit, x1.000)
+22:19:08 DRY PROBE SOLD JERMEY ACTIVE RESPONDED TO TOLY (time limit): -0.0015 SOL (-2.9%)
+22:19:08 sim own-sell JERMEY ACTIVE RESPONDED TO TOLY: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:19:39 DRY SELL CHECK SOLSCAN IF YOU HAVE BRAIN (time limit, x0.937)
+22:19:39 DRY PROBE SOLD CHECK SOLSCAN IF YOU HAVE BRAIN (time limit): -0.0045 SOL (-9.1%)
+22:19:39 sim own-sell CHECK SOLSCAN IF YOU HAVE BRAIN: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:20:18 RUG Useless Shitty Dollar 1 / USD1 (2FMeHxLg…) -46.6% at +5 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+22:20:37 DRY SELL 5MON (time limit, x1.000)
+22:20:37 DRY PROBE SOLD 5MON (time limit): -0.0015 SOL (-2.9%)
+22:20:37 sim own-sell 5MON: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:20:37 sim shadow-sell 5MON: ok: would succeed (pass, 57029 CU)
+22:20:46 DRY PROBE BUY Wolf Fit (AiogZev6…) score -0.0329 < (probe) cut 0.0226: 0.05 SOL, min 880005878152 tokens (+ hedge), signed 230 µs after the decision's line
+22:20:46 DRY PROBE FILL Wolf Fit: 1760011756304 tokens at 2.801e-5 (end of slot 2, as the backtest)
+22:20:46 sim own-buy Wolf Fit: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:20:46 sim own-hedge Wolf Fit: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:20:47 sim shadow-buy-fresh Wolf Fit: ok: would succeed (pass, 97527 CU)
+22:20:48 sim shadow-hedge Wolf Fit: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 53869 CU)
+22:21:45 RUG Worthless Coin / WORTHLESS (Gk5ZJLqk…) -41.2% at +21 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+22:22:31 DRY PROBE BUY Maxcoin (3hPcTaUY…) score -0.0799 < (probe) cut 0.0226: 0.05 SOL, min 799768938277 tokens (+ hedge), signed 299 µs after the decision's line
+22:22:31 sim own-buy Maxcoin: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:22:31 sim own-hedge Maxcoin: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:22:31 DRY PROBE FILL Maxcoin: 1599537876555 tokens at 3.082e-5 (end of slot 2, as the backtest)
+22:22:32 sim shadow-buy Maxcoin: insufficient funds at instruction 3 (expected point: accounts OK) (pass, 90622 CU)
+22:22:33 sim shadow-hedge Maxcoin: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 53923 CU)
+22:22:45 DRY SELL Wolf Fit (time limit, x1.000)
+22:22:45 DRY PROBE SOLD Wolf Fit (time limit): -0.0015 SOL (-2.9%)
+22:22:45 sim own-sell Wolf Fit: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:22:45 sim shadow-sell Wolf Fit: ok: would succeed (pass, 55626 CU)
+22:24:30 DRY SELL Maxcoin (time limit, x0.907)
+22:24:30 DRY PROBE SOLD Maxcoin (time limit): -0.0060 SOL (-11.9%)
+22:24:30 sim own-sell Maxcoin: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:24:52 DRY PROBE BUY Quantum Clause  (DhcASTqT…) score -0.0308 < (probe) cut 0.0226: 0.05 SOL, min 867374020397 tokens (+ hedge), signed 198 µs after the decision's line
+22:24:53 DRY PROBE FILL Quantum Clause : 1734748040795 tokens at 2.842e-5 (end of slot 2, as the backtest)
+22:24:53 sim own-buy Quantum Clause : unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:24:53 sim own-hedge Quantum Clause : unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:24:54 sim shadow-buy-fresh Quantum Clause : ok: would succeed (pass, 100693 CU)
+22:24:54 sim shadow-hedge Quantum Clause : 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 55369 CU)
+22:26:32 DRY PROBE BUY Warren Buffett (2hoGj2cy…) score -0.0211 < (probe) cut 0.0226: 0.05 SOL, min 880502822416 tokens (+ hedge), signed 311 µs after the decision's line
+22:26:32 sim own-buy Warren Buffett: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:26:33 DRY PROBE FILL Warren Buffett: 1761005644833 tokens at 2.800e-5 (end of slot 2, as the backtest)
+22:26:33 sim own-hedge Warren Buffett: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:26:34 sim shadow-buy Warren Buffett: ok: would succeed (pass, 91683 CU)
+22:26:34 sim shadow-hedge Warren Buffett: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 47922 CU)
+22:26:52 DRY SELL Quantum Clause  (time limit, x1.020)
+22:26:52 DRY PROBE SOLD Quantum Clause  (time limit): -0.0005 SOL (-1.0%)
+22:26:52 sim own-sell Quantum Clause : unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:26:52 sim shadow-sell Quantum Clause : ok: would succeed (pass, 64706 CU)
+22:28:03 DRY BUY Spiral (9GC7pRB8…) score 0.0419 >= 0.0226: 0.05 SOL, min 313874780408 tokens (+ hedge), signed 196 µs after the decision's line
+22:28:03 sim own-buy Spiral: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:28:03 DRY FILL Spiral: 626026009980 tokens at 7.881e-5 (end of slot 2, as the backtest)
+22:28:03 sim own-hedge Spiral: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:28:04 sim shadow-buy-fresh Spiral: ok: would succeed (pass, 96096 CU)
+22:28:05 sim shadow-hedge Spiral: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 52369 CU)
+22:28:13 DRY PROBE BUY Nan the Polar Bear (2bh63LZ9…) score -0.1097 < (probe) cut 0.0226: 0.05 SOL, min 636822425907 tokens (+ hedge), signed 212 µs after the decision's line
+22:28:13 sim own-buy Nan the Polar Bear: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:28:13 DRY PROBE FILL Nan the Polar Bear: 1273644851815 tokens at 3.872e-5 (end of slot 2, as the backtest)
+22:28:13 sim own-hedge Nan the Polar Bear: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:28:14 sim shadow-buy Nan the Polar Bear: ok: would succeed (pass, 95153 CU)
+22:28:15 sim shadow-hedge Nan the Polar Bear: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 46423 CU)
+22:28:16 DRY SELL Nan the Polar Bear (stop loss, x0.735)
+22:28:16 DRY PROBE SOLD Nan the Polar Bear (stop loss): -0.0143 SOL (-28.6%)
+22:28:16 sim own-sell Nan the Polar Bear: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:28:17 sim shadow-sell Nan the Polar Bear: 3012 the stand-in holder keeps its tokens outside its canonical token account (not our layout) (info, 10378 CU)
+22:28:21 DRY SELL Spiral (stop loss, x0.366)
+22:28:21 DRY SOLD Spiral (stop loss): -0.0322 SOL (-64.5%)
+22:28:21 sim own-sell Spiral: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:28:21 RUG Spiral / Spiral (9GC7pRB8…) -65.0% at +19 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+22:28:21 sim shadow-sell Spiral: ok: would succeed (pass, 58489 CU)
+22:28:32 DRY SELL Warren Buffett (time limit, x1.005)
+22:28:32 DRY PROBE SOLD Warren Buffett (time limit): -0.0012 SOL (-2.4%)
+22:28:32 sim own-sell Warren Buffett: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:28:32 sim shadow-sell Warren Buffett: ok: would succeed (pass, 55451 CU)
+22:29:32 RUG AM3RICAN PSYCH0 / PSYCHO (52jYDYKT…) -44.1% at +1 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+22:29:33 DRY PROBE BUY Floki Santa (3hEZ5JZo…) score -0.0138 < (probe) cut 0.0226: 0.05 SOL, min 875904242637 tokens (+ hedge), signed 187 µs after the decision's line
+22:29:33 sim own-buy Floki Santa: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:29:34 DRY PROBE FILL Floki Santa: 1751808485274 tokens at 2.814e-5 (end of slot 2, as the backtest)
+22:29:34 sim own-hedge Floki Santa: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:29:35 sim shadow-buy-fresh Floki Santa: ok: would succeed (pass, 98149 CU)
+22:29:35 sim shadow-hedge Floki Santa: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 50869 CU)
+22:30:00 DRY BUY FIGHT (4BzV72nz…) score 0.0349 >= 0.0226: 0.05 SOL, min 294718020869 tokens (+ hedge), signed 211 µs after the decision's line
+22:30:00 sim own-buy FIGHT: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:30:00 DRY FILL FIGHT: 586087328270 tokens at 8.418e-5 (end of slot 2, as the backtest)
+22:30:01 sim own-hedge FIGHT: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:30:01 sim shadow-buy FIGHT: ok: would succeed (pass, 88456 CU)
+22:30:02 sim shadow-hedge FIGHT: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 44922 CU)
+22:31:33 DRY SELL Floki Santa (time limit, x1.000)
+22:31:33 DRY PROBE SOLD Floki Santa (time limit): -0.0015 SOL (-2.9%)
+22:31:33 sim own-sell Floki Santa: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:31:33 sim shadow-sell Floki Santa: ok: would succeed (pass, 60488 CU)
+22:31:53 DRY PROBE BUY BullWifGyatt (7CtgHvWz…) score -0.0844 < (probe) cut 0.0226: 0.05 SOL, min 711113054226 tokens (+ hedge), signed 272 µs after the decision's line
+22:31:53 sim own-buy BullWifGyatt: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:31:53 DRY PROBE FILL BullWifGyatt: 1422226108452 tokens at 3.467e-5 (end of slot 2, as the backtest)
+22:31:54 sim own-hedge BullWifGyatt: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:31:54 sim shadow-buy-fresh BullWifGyatt: ok: would succeed (pass, 106535 CU)
+22:31:55 sim shadow-hedge BullWifGyatt: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 55369 CU)
+22:32:00 DRY SELL FIGHT (time limit, x1.012)
+22:32:00 DRY SOLD FIGHT (time limit): -0.0008 SOL (-1.6%)
+22:32:00 sim own-sell FIGHT: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:32:01 sim shadow-sell FIGHT: ok: would succeed (pass, 55595 CU)
+22:33:53 DRY SELL BullWifGyatt (time limit, x0.806)
+22:33:53 DRY PROBE SOLD BullWifGyatt (time limit): -0.0108 SOL (-21.7%)
+22:33:53 sim own-sell BullWifGyatt: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:33:57 DRY PROBE BUY Quantum Solana (AWvhTuVt…) score -0.0977 < (probe) cut 0.0226: 0.05 SOL, min 419841593647 tokens (+ hedge), signed 148 µs after the decision's line
+22:33:57 sim own-buy Quantum Solana: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:33:58 DRY PROBE FILL Quantum Solana: 777491135973 tokens at 6.345e-5 (end of slot 2, as the backtest)
+22:33:58 sim own-hedge Quantum Solana: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:33:58 sim shadow-buy Quantum Solana: ok: would succeed (pass, 85452 CU)
+22:33:59 sim shadow-hedge Quantum Solana: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 49422 CU)
+22:33:59 DRY SELL Quantum Solana (take profit, x1.311)
+22:33:59 DRY PROBE SOLD Quantum Solana (take profit): +0.0137 SOL (+27.5%)
+22:33:59 sim own-sell Quantum Solana: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:34:00 sim shadow-sell Quantum Solana: 6023 NotEnoughTokensToSell (stand-in holder's balance; layout OK) (info, 34731 CU)
+22:35:07 RUG It Only Gets Worse / WORSE (EwYEUHWU…) -47.6% at +4 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+22:35:21 DRY BUY It Only Gets Worse (7nrMnNUa…) score 0.0717 >= 0.0226: 0.05 SOL, min 282974099868 tokens (+ hedge), signed 147 µs after the decision's line
+22:35:21 sim own-buy It Only Gets Worse: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:35:21 DRY FILL It Only Gets Worse: 565948199737 tokens at 8.718e-5 (end of slot 2, as the backtest)
+22:35:22 sim own-hedge It Only Gets Worse: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:35:22 sim shadow-buy-fresh It Only Gets Worse: ok: would succeed (pass, 97646 CU)
+22:35:23 sim shadow-hedge It Only Gets Worse: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 52370 CU)
+22:35:29 DRY PROBE BUY postq (EjtZC5a5…) score -0.0728 < (probe) cut 0.0226: 0.05 SOL, min 780396217826 tokens (+ hedge), signed 151 µs after the decision's line
+22:35:29 sim own-buy postq: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:35:29 DRY PROBE FILL postq: 1560792435653 tokens at 3.159e-5 (end of slot 2, as the backtest)
+22:35:29 DRY SELL It Only Gets Worse (take profit, x1.311)
+22:35:29 DRY SOLD It Only Gets Worse (take profit): +0.0137 SOL (+27.5%)
+22:35:30 sim own-hedge postq: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:35:30 sim shadow-buy postq: insufficient funds at instruction 3 (expected point: accounts OK) (pass, 72235 CU)
+22:35:31 sim shadow-hedge postq: 2006 ConstraintSeeds on the hedge (expected: the creator hasn't switched) (pass, 44922 CU)
+22:35:32 sim own-sell It Only Gets Worse: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:35:32 sim shadow-sell It Only Gets Worse: 6023 NotEnoughTokensToSell (stand-in holder's balance; layout OK) (info, 31768 CU)
+22:35:50 RUG It Only Gets Worse / WORSE (CnsyewMi…) -69.7% at +39 s: same name/symbol not blocked (RUG_MEMORY_MIN=0)
+22:35:55 DRY SELL postq (take profit, x1.326)
+22:35:55 DRY PROBE SOLD postq (take profit): +0.0144 SOL (+28.8%)
+22:35:55 sim own-sell postq: unfunded wallet: AccountNotFound (expected: the fee payer has no SOL yet) (pass, 0 CU)
+22:35:56 sim shadow-sell postq: ok: would succeed (pass, 52565 CU)
+C exit 124

@@ -1,0 +1,27 @@
+skidea (2 Dec 2026): ideas borrowed from skadoosh's strategy DESCRIPTIONS (README + paper state 'configs' text only; none of his
+data/code/models used), tested on the LIVE V1F rule. SIMULATED walk-forward, pump-feed relay recordings + our caches only.
+
+Pipeline
+  targets.py  every launch V1F trains on (hotfix/ext meta: 984,072 launches 9 Oct - 2 Dec 17:30 UTC) + create slot
+  xall.py     (= exits3/xall.py) TradeEvents for all of them, 1,302 relay files, 13 min at 7 procs (cache/tr DELETED after: 2.5 GB;
+              rerun run_x.sh). 19 known-corrupt relay hours -> those launches keep the stored target.
+  sim_l3.py   per launch: ret2 (slot-2 fill, gate vs stored ret: 98.6% within 0.1 pt), ret3 (fill one slot later), seconds to
+              5/20/50 SOL in curve, peak (first 130 s). 90 s at 7 procs -> cache/sim
+  build_y.py  y3.npy (late-fill target) + nc.npy; target_change.txt
+  namecopy.py 26 I2 inputs (name/symbol/creator counts 1h/6h/24h, copies that already reached 20/50 SOL, fastest/median time
+              to 5/20/50 SOL of earlier copies, last copy's peak/ret), causal (milestones counted only once they happened,
+              last copy only after its +150 s reveal). Image copies skipped (hashes only from 28 Nov).
+  mkx.py      cache/X.npy = f1fix rows < 2 Dec + ext 2 Dec rows (DELETED after; 1 min to rebuild). wf.py V1F repro = f1fix exactly (max |ds| 0).
+  wf.py/sched.py  walk-forward V1F_L3 (I1), V1F_NC (I2), 4 seeds, ~45-70 s per training at 1 thread
+  deep.py     I5b deep-loss model P(ret<-0.4), factory-detector inputs + params, busy launches, nightly, 4 seeds (~14 min/seed)
+  eval.py     live rule + rules (I4 agree, I5a rolling factory top-X%, I5b rolling deep-loss top-X%), baseline = hotfix V1F|f0.2 exactly
+  report.py / final.py (final_tables.txt) / rerank.py (rerank_final.txt) / plot.py (pnl_skidea.png)
+No look-ahead: models train on days < D-1, cutoff = q98 of D-1 scores, rolling quantiles use only picks of [t-24h, t).
+
+Result (4 seeds; pass = DD better on >= 3/4 seeds in TUNE and TEST, profit >= 90%):
+  PASS veto + deep-loss top 10%: TUNE +0.97 DD -0.63 (3/4, 95%), TEST +0.91 DD -0.61 (3/4, 101%)  - marginal
+  PASS veto + deep-loss top 15%: TUNE +0.94 DD -0.55 (4/4, 92%), TEST +0.90 DD -0.59 (3/4, 101%)  - 15% added after seeing 10/20/30
+  BASE V1F + veto 0.2:          TUNE +1.02 DD -0.63,              TEST +0.89 DD -0.67
+  NEW 26 Nov-1 Dec and 2 Dec: deep-loss = BASE (no gain). All else fails (I1 2/4+2/4, I2 1/4+2/4, I4 TUNE <= 3/4 & TEST 2/4 or
+  TUNE 1/4, I5a worse than the fixed veto). No variant changes today's spray buys.
+I1 target change: corr 0.96 all launches / 0.99 on V1F picks; |diff| > 5 pt on 3.8% (busy 8.6%); 0.4% of picks flip win -> < -20%.

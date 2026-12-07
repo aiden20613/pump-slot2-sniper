@@ -1,0 +1,55 @@
+SOL/day and max DD per seed (s1..s4); vs V1F: better/equal/worse DD count over 4 seeds
+
+V1F
+  TUNE  sol/day +0.75 +0.79 +0.80 +0.77  mean +0.778 | DD -0.42 -0.42 -0.50 -0.48  worst -0.50 | better/eq/worse 0/4/0 | profit 100% | rug 12.9% buys/day 313 2x-legs 1130
+  TEST  sol/day +0.85 +0.82 +0.84 +0.84  mean +0.836 | DD -0.65 -0.56 -0.65 -0.56  worst -0.65 | better/eq/worse 0/4/0 | profit 100% | rug 18.6% buys/day 310 2x-legs 773
+  NEW   sol/day +0.72 +0.75 +0.68 +0.62  mean +0.693 | DD -0.52 -0.61 -0.77 -0.58  worst -0.77 | better/eq/worse 0/4/0 | profit 100% | rug 25.0% buys/day 305 2x-legs 529
+  D2-4  sol/day -0.01 +0.06 +0.21 +0.10  mean +0.093 | DD -1.15 -0.94 -1.21 -0.97  worst -1.21 | better/eq/worse 0/4/0 | profit 100% | rug 28.1% buys/day 313 2x-legs 222
+
+D_T10_40
+  TUNE  sol/day +0.75 +0.79 +0.79 +0.77  mean +0.776 | DD -0.42 -0.42 -0.50 -0.48  worst -0.50 | better/eq/worse 0/4/0 | profit 100% | rug 12.9% buys/day 313 2x-legs 1124
+  TEST  sol/day +0.84 +0.81 +0.83 +0.83  mean +0.828 | DD -0.66 -0.56 -0.62 -0.56  worst -0.66 | better/eq/worse 1/2/1 | profit 99% | rug 18.6% buys/day 310 2x-legs 742
+  NEW   sol/day +0.71 +0.67 +0.65 +0.57  mean +0.651 | DD -0.37 -0.52 -0.74 -0.52  worst -0.74 | better/eq/worse 4/0/0 | profit 94% | rug 25.0% buys/day 305 2x-legs 421
+  D2-4  sol/day +0.05 +0.09 +0.15 +0.13  mean +0.107 | DD -0.90 -0.81 -0.78 -0.70  worst -0.90 | better/eq/worse 4/0/0 | profit 116% | rug 28.1% buys/day 313 2x-legs 147
+
+D_L10_60
+  TUNE  sol/day +0.75 +0.78 +0.79 +0.77  mean +0.772 | DD -0.45 -0.41 -0.50 -0.48  worst -0.50 | better/eq/worse 1/2/1 | profit 99% | rug 12.9% buys/day 313 2x-legs 1081
+  TEST  sol/day +0.83 +0.80 +0.83 +0.83  mean +0.823 | DD -0.73 -0.53 -0.62 -0.58  worst -0.73 | better/eq/worse 2/0/2 | profit 98% | rug 18.6% buys/day 310 2x-legs 680
+  NEW   sol/day +0.66 +0.57 +0.57 +0.42  mean +0.553 | DD -0.35 -0.52 -0.64 -0.48  worst -0.64 | better/eq/worse 4/0/0 | profit 80% | rug 25.0% buys/day 305 2x-legs 286
+  D2-4  sol/day +0.07 +0.07 +0.11 +0.09  mean +0.083 | DD -0.83 -0.78 -0.80 -0.65  worst -0.83 | better/eq/worse 4/0/0 | profit 90% | rug 28.1% buys/day 313 2x-legs 96
+
+B
+  TUNE  sol/day +0.73 +0.74 +0.79 +0.76  mean +0.755 | DD -0.58 -0.53 -0.56 -0.49  worst -0.58 | better/eq/worse 0/0/4 | profit 97% | rug 12.8% buys/day 310 2x-legs 1066
+  TEST  sol/day +0.94 +0.95 +0.85 +0.83  mean +0.892 | DD -0.49 -0.62 -0.46 -0.53  worst -0.62 | better/eq/worse 3/0/1 | profit 107% | rug 18.0% buys/day 300 2x-legs 732
+  NEW   sol/day +0.75 +0.70 +0.59 +0.68  mean +0.680 | DD -0.70 -0.67 -1.10 -0.52  worst -1.10 | better/eq/worse 1/0/3 | profit 98% | rug 24.9% buys/day 306 2x-legs 513
+  D2-4  sol/day +0.34 +0.44 +0.26 +0.35  mean +0.349 | DD -1.01 -0.87 -0.90 -0.89  worst -1.01 | better/eq/worse 4/0/0 | profit 378% | rug 28.8% buys/day 314 2x-legs 234
+
+B+D_T10_40
+  TUNE  sol/day +0.73 +0.74 +0.79 +0.75  mean +0.750 | DD -0.58 -0.53 -0.56 -0.49  worst -0.58 | better/eq/worse 0/0/4 | profit 96% | rug 12.8% buys/day 310 2x-legs 1057
+  TEST  sol/day +0.92 +0.94 +0.83 +0.82  mean +0.878 | DD -0.49 -0.62 -0.46 -0.53  worst -0.62 | better/eq/worse 3/0/1 | profit 105% | rug 18.0% buys/day 300 2x-legs 711
+  NEW   sol/day +0.69 +0.62 +0.57 +0.62  mean +0.625 | DD -0.66 -0.69 -0.88 -0.47  worst -0.88 | better/eq/worse 1/0/3 | profit 90% | rug 24.9% buys/day 306 2x-legs 408
+  D2-4  sol/day +0.21 +0.34 +0.11 +0.27  mean +0.231 | DD -0.91 -0.82 -0.70 -0.76  worst -0.91 | better/eq/worse 4/0/0 | profit 250% | rug 28.8% buys/day 314 2x-legs 145
+
+A_T10_40
+  TUNE  sol/day +0.74 +0.77 +0.77 +0.77  mean +0.764 | DD -0.42 -0.41 -0.50 -0.48  worst -0.50 | better/eq/worse 1/3/0 | profit 98% | rug 12.8% buys/day 312 2x-legs 1124
+  TEST  sol/day +0.81 +0.81 +0.79 +0.79  mean +0.799 | DD -0.72 -0.56 -0.62 -0.58  worst -0.72 | better/eq/worse 1/1/2 | profit 96% | rug 18.2% buys/day 296 2x-legs 742
+  NEW   sol/day +0.65 +0.54 +0.56 +0.55  mean +0.576 | DD -0.50 -0.53 -0.58 -0.52  worst -0.58 | better/eq/worse 4/0/0 | profit 83% | rug 22.5% buys/day 254 2x-legs 421
+  D2-4  sol/day -0.15 -0.06 -0.08 +0.02  mean -0.067 | DD -1.11 -0.96 -0.95 -0.59  worst -1.11 | better/eq/worse 3/0/1 | profit -73% | rug 24.3% buys/day 253 2x-legs 147
+
+A_T5_50
+  TUNE  sol/day +0.76 +0.79 +0.80 +0.77  mean +0.779 | DD -0.42 -0.43 -0.50 -0.48  worst -0.50 | better/eq/worse 1/2/1 | profit 100% | rug 12.8% buys/day 313 2x-legs 1126
+  TEST  sol/day +0.81 +0.80 +0.80 +0.82  mean +0.807 | DD -0.71 -0.60 -0.67 -0.58  worst -0.71 | better/eq/worse 0/0/4 | profit 97% | rug 18.5% buys/day 305 2x-legs 764
+  NEW   sol/day +0.69 +0.60 +0.62 +0.54  mean +0.613 | DD -0.56 -0.77 -0.82 -0.76  worst -0.82 | better/eq/worse 0/0/4 | profit 89% | rug 23.7% buys/day 277 2x-legs 470
+  D2-4  sol/day -0.24 -0.18 -0.13 -0.15  mean -0.174 | DD -1.41 -1.09 -1.15 -1.18  worst -1.41 | better/eq/worse 1/0/3 | profit -188% | rug 26.8% buys/day 282 2x-legs 185
+
+A_L10_60
+  TUNE  sol/day +0.71 +0.74 +0.75 +0.74  mean +0.734 | DD -0.46 -0.40 -0.51 -0.50  worst -0.51 | better/eq/worse 1/0/3 | profit 94% | rug 12.3% buys/day 298 2x-legs 1081
+  TEST  sol/day +0.76 +0.75 +0.80 +0.77  mean +0.768 | DD -0.87 -0.57 -0.74 -0.62  worst -0.87 | better/eq/worse 0/0/4 | profit 92% | rug 17.2% buys/day 269 2x-legs 680
+  NEW   sol/day +0.41 +0.27 +0.28 +0.27  mean +0.308 | DD -0.43 -0.59 -0.60 -0.58  worst -0.60 | better/eq/worse 3/0/1 | profit 44% | rug 19.8% buys/day 196 2x-legs 286
+  D2-4  sol/day -0.09 -0.11 -0.13 -0.08  mean -0.100 | DD -0.79 -0.90 -0.88 -0.76  worst -0.90 | better/eq/worse 4/0/0 | profit -108% | rug 20.0% buys/day 205 2x-legs 96
+
+A+B_T10_40
+  TUNE  sol/day +0.71 +0.72 +0.77 +0.74  mean +0.734 | DD -0.58 -0.53 -0.56 -0.49  worst -0.58 | better/eq/worse 0/0/4 | profit 94% | rug 12.8% buys/day 308 2x-legs 1057
+  TEST  sol/day +0.90 +0.93 +0.81 +0.79  mean +0.858 | DD -0.49 -0.62 -0.47 -0.53  worst -0.62 | better/eq/worse 3/0/1 | profit 103% | rug 17.7% buys/day 291 2x-legs 711
+  NEW   sol/day +0.61 +0.51 +0.45 +0.50  mean +0.515 | DD -0.62 -0.59 -1.03 -0.59  worst -1.03 | better/eq/worse 1/0/3 | profit 74% | rug 22.8% buys/day 259 2x-legs 408
+  D2-4  sol/day -0.21 +0.02 -0.21 +0.10  mean -0.073 | DD -1.27 -0.94 -1.07 -0.73  worst -1.27 | better/eq/worse 3/0/1 | profit -79% | rug 25.0% buys/day 243 2x-legs 145

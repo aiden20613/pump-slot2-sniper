@@ -1,0 +1,136 @@
+LINK_ALL: wallet-link inputs added to V1F and the 5 paper models (copy, ens, template, shape, base). 7 Dec 2026.
+SIMULATED walk-forward. Each model keeps its own live/paper rule, retrained every night, 4 seeds, 30 Oct-6 Dec.
+Link inputs = the 19 point-in-time lk_* inputs from research/fplink (pump-feed recordings only, hub limit 30). LITE = the
+best 4 (lk_ret, lk_bapp_max, lk_gsize, lk_capp). No other model's score is used as an input.
+PASS RULE: smaller max DD than the model's own baseline in BOTH TUNE and TEST on >= 3 of 4 seeds, at >= 90% of the
+baseline's TUNE+TEST profit (summed over seeds).
+
+VERDICT
+  V1F+LINK          FAIL  0/4 seeds, profit 100%
+  V1F+LITE          FAIL  1/4 seeds, profit 103%
+  FIX25+LINK        FAIL  2/4 seeds, profit  95%   (fixed line 0.025 + all 19 link inputs)
+  FIX25+LITE        PASS  3/4 seeds, profit  99%   BUT the fixed 0.025 line alone (FIX25) also passes: 3/4 at 95%.
+                          Against FIX25, the lite inputs add only 2/4 seeds (105%) -> the pass comes from the fixed line.
+  copy  +LINK 0/4 (117%) FAIL   +LITE 1/4 (115%) FAIL
+  ens   +LINK 1/4  (97%) FAIL   +LITE 1/4 (108%) FAIL
+  template +LINK 1/4 (125%) FAIL  +LITE 2/4 (137%) FAIL
+  shape +LINK 2/4 (130%) FAIL   +LITE 1/4 (129%) FAIL
+  base  +LINK 2/4 (143%) FAIL   +LITE 4/4 (164%) PASS  (base is the weakest model; with LITE it is still behind copy/ens)
+
+WHERE LINK HELPS (read before the fails)
+- More profit almost everywhere in TUNE: every model +0.02..+0.13 SOL/day.
+- 2-6 Dec: V1F+LINK +0.465 SOL/day vs V1F +0.275, max DD -1.00 vs -1.22 (mean of 4 seeds); FIX25+LINK +0.455, DD -0.85.
+- NEW (26 Nov-1 Dec): V1F+LITE DD -0.56 vs -0.66 (worst seed -0.59 vs -0.90) at +0.774 vs +0.668 SOL/day.
+- Weak paper models gain most: shape, template, base make 125-164% of their profit with link inputs.
+WHERE IT HURTS
+- TEST (17-25 Nov) DD is the usual miss, as with fp: V1F+LINK TEST DD -0.66 vs -0.58 (worst -0.84 vs -0.62);
+  ens+LINK TEST -0.64/-0.88 vs -0.57/-0.62 and TEST profit drops 0.216 -> 0.126 SOL/day.
+- 2-6 Dec for copy/ens/template with all 19 inputs: less profit (ens +0.129 vs +0.309 SOL/day).
+
+=== V1F  (live rule: buy if score >= yesterday's q98 line, or >= fixed 0.025 'FIX25'; size 0.0425 x [.5,1,1,1,2] by margin
+     edges 0.0065/0.0155/0.0292/0.0549; max 5 open; +30/-20/120 s at slot 2; no crash pause; factory veto off)
+SOL/day (mean of 4 seeds) | max DD mean / worst seed
+variant            TUNE                 TEST                 NEW                 2-6 Dec*
+V1F (now)     +0.769 -0.46/-0.50   +0.836 -0.58/-0.62   +0.668 -0.66/-0.90   +0.275 -1.22/-1.46
+V1F+LINK      +0.793 -0.48/-0.55   +0.779 -0.66/-0.84   +0.757 -0.63/-0.80   +0.465 -1.00/-1.40
+V1F+LITE      +0.810 -0.43/-0.50   +0.826 -0.64/-0.76   +0.774 -0.56/-0.59   +0.364 -1.24/-1.65
+FIX25         +0.731 -0.42/-0.45   +0.782 -0.53/-0.56   +1.028 -0.71/-0.77   +0.332 -1.04/-1.16
+FIX25+LINK    +0.755 -0.43/-0.50   +0.745 -0.53/-0.61   +0.977 -0.74/-1.05   +0.455 -0.85/-1.01
+FIX25+LITE    +0.775 -0.41/-0.43   +0.800 -0.49/-0.54   +1.125 -0.60/-0.73   +0.450 -0.97/-1.38
+*2-6 Dec = partly seen (earlier studies looked at these days).
+
+Max DD per seed  V1F / +LINK / +LITE                       FIX25 / +LINK / +LITE
+seed  TUNE              TEST              NEW               | TUNE              TEST
+1     -0.47 -0.44 -0.43 -0.57 -0.84 -0.76 -0.52 -0.54 -0.57 | -0.45 -0.41 -0.41 -0.56 -0.58 -0.54
+2     -0.45 -0.47 -0.45 -0.57 -0.49 -0.72 -0.67 -0.80 -0.54 | -0.43 -0.42 -0.40 -0.51 -0.43 -0.45
+3     -0.50 -0.55 -0.35 -0.62 -0.70 -0.55 -0.90 -0.65 -0.59 | -0.38 -0.50 -0.41 -0.50 -0.61 -0.45
+4     -0.41 -0.45 -0.50 -0.56 -0.62 -0.55 -0.54 -0.51 -0.53 | -0.42 -0.39 -0.43 -0.54 -0.48 -0.50
+
+SOL per day 2-6 Dec (mean of 4 seeds)
+variant       2 Dec  3 Dec  4 Dec  5 Dec  6 Dec  total
+V1F (now)     +0.55  +0.18  +0.24  +0.25  +0.16  +1.38
+V1F+LINK      +0.60  +0.37  +0.42  +0.27  +0.66  +2.32
+V1F+LITE      +0.67  +0.29  +0.12  +0.32  +0.42  +1.82
+FIX25         +0.54  +0.33  +0.28  +0.23  +0.27  +1.66
+FIX25+LINK    +0.77  +0.45  +0.46  +0.14  +0.47  +2.28
+FIX25+LITE    +0.93  +0.54  +0.25  +0.22  +0.30  +2.25
+
+Buys/day | rugs % (ret < -40%) | factory-family % of buys (hindsight label, to 3 Dec)
+variant        TUNE            TEST            NEW             2-6 Dec
+V1F (now)     315 12.8 28.5   310 18.6 35.8   305 24.8 54.5   287 24.2 44.4
+V1F+LINK      316 12.9 27.9   310 19.2 35.9   314 24.6 54.6   285 24.0 45.1
+V1F+LITE      312 12.7 28.0   306 18.3 34.5   301 24.5 54.5   291 25.1 45.7
+FIX25+LITE    259 13.6 29.3   227 20.1 37.8   389 23.6 53.6   204 29.6 46.9
+-> rugs and factory share move <= 1 point: link inputs are not a rug filter for V1F either.
+Avg buy size unchanged (0.048 SOL all dynamic-line variants; 0.049 fixed line).
+Overlap (overlap_v1f.txt): V1F+LINK buys ~78% the same coins; the swapped ~70/day are where it wins or loses
+(TEST: only-V1F coins +3.2%/buy vs only-LINK +1.6%; 2-6 Dec: only-V1F -0.8% vs only-LINK +3.6%).
+Top link inputs (share of model gain, TUNE models): all 19 = 3.0%; lk_ret 1.15% (#11 of 165 inputs), lk_bapp_max 0.35%,
+lk_gsize 0.32%, lk_capp 0.26%, lk_b_glaunch 0.19%.
+
+=== PAPER MODELS  (paper1 rule: top 2% by yesterday's line; ens = top 1% on busy coins, mean of 5 boosters; flat 0.05 SOL;
+     max 5 open; crash pause ON = paper1's with-pause rows)
+SOL/day (mean of 4 seeds) | max DD mean / worst seed                                       pass  profit
+model+variant      TUNE                 TEST                 NEW                 2-6 Dec*
+copy           +0.321 -0.52/-0.55   +0.252 -0.54/-0.56   +0.161 -0.86/-0.97   +0.335 -0.47/-0.54
+copy+LINK      +0.416 -0.53/-0.63   +0.217 -0.66/-0.70   +0.187 -0.72/-1.06   +0.221 -0.44/-0.52   0/4   117%
+copy+LITE      +0.399 -0.50/-0.61   +0.230 -0.62/-0.76   +0.173 -0.68/-0.86   +0.345 -0.48/-0.54   1/4   115%
+ens            +0.296 -0.34/-0.34   +0.216 -0.57/-0.62   +0.153 -0.43/-0.46   +0.309 -0.28/-0.29
+ens+LINK       +0.328 -0.32/-0.36   +0.126 -0.64/-0.88   +0.189 -0.34/-0.40   +0.129 -0.42/-0.48   1/4    97%
+ens+LITE       +0.315 -0.34/-0.37   +0.246 -0.53/-0.56   +0.151 -0.47/-0.51   +0.222 -0.42/-0.51   1/4   108%
+template       +0.276 -0.73/-0.82   +0.191 -0.69/-0.79   +0.298 -0.40/-0.45   +0.190 -0.70/-0.82
+template+LINK  +0.386 -0.70/-0.81   +0.158 -0.65/-0.89   +0.306 -0.39/-0.44   +0.142 -0.80/-0.97   1/4   125%
+template+LITE  +0.403 -0.52/-0.63   +0.214 -0.73/-0.87   +0.358 -0.45/-0.64   +0.292 -0.46/-0.55   2/4   137%
+shape          +0.320 -0.54/-0.66   +0.161 -0.81/-1.02   +0.084 -0.65/-0.89   +0.238 -0.53/-0.58
+shape+LINK     +0.427 -0.51/-0.66   +0.185 -0.67/-0.93   +0.184 -0.58/-0.74   +0.239 -0.54/-0.71   2/4   130%
+shape+LITE     +0.414 -0.51/-0.59   +0.202 -0.83/-1.10   +0.287 -0.44/-0.53   +0.313 -0.44/-0.53   1/4   129%
+base           +0.156 -0.73/-0.84   +0.076 -0.84/-1.01   +0.122 -0.49/-0.56   +0.168 -0.50/-0.54
+base+LINK      +0.257 -0.77/-0.98   +0.039 -0.80/-0.97   -0.029 -0.74/-0.91   +0.211 -0.49/-0.55   2/4   143%
+base+LITE      +0.269 -0.59/-0.63   +0.099 -0.65/-0.71   +0.189 -0.48/-0.63   +0.211 -0.47/-0.62   4/4   164% PASS
+No crash pause (reference only): ens+LINK 3/4 (111%) and template+LITE 3/4 (175%) would pass; all others fail
+(report_final.txt, lower half). The paper rule has the pause, so these are not the verdict.
+
+SOL per day 2-6 Dec (mean of 4 seeds, pause ON), total 5 days:
+model      baseline  +LINK  +LITE
+copy         +1.68   +1.11  +1.72
+ens          +1.55   +0.64  +1.11
+template     +0.95   +0.71  +1.46
+shape        +1.19   +1.19  +1.57
+base         +0.84   +1.06  +1.05
+(per-day split per model in report_final.txt)
+
+Rugs % of buys (TUNE / TEST / NEW / 2-6 Dec), baseline -> +LITE:
+copy 12.1/16.6/23.8/20.0 -> 11.9/16.6/24.0/20.1    ens 16.3/22.2/28.0/27.1 -> 15.9/21.6/28.8/25.7
+template 10.8/15.3/18.2/21.6 -> 10.6/15.1/17.8/20.3  shape 12.1/16.9/22.0/19.3 -> 12.0/16.7/20.8/18.7
+base 9.7/13.5/13.8/18.4 -> 9.4/12.2/11.9/17.3
++LINK (all 19) RAISES rugs in NEW for template (18.2 -> 22.0) and base (13.8 -> 19.7); others within 1 point.
+
+Top link inputs per model (share of total gain, TUNE models; all-19 total):
+copy  5.7%: lk_ret 1.74 (#10), lk_bapp_max 0.76, lk_gsize 0.55, lk_capp 0.48
+ens   6.4%: lk_ret 2.12 (#7),  lk_bapp_max 0.84, lk_gsize 0.64, lk_capp 0.55
+template 7.3%: lk_ret 1.88 (#11), lk_bapp_max 1.02, lk_b_glaunch 0.88, lk_gsize 0.66
+shape 5.8%: lk_ret 1.70 (#11), lk_bapp_max 0.78, lk_gsize 0.56, lk_b_glaunch 0.50
+base  8.4%: lk_ret 2.10 (#11), lk_bapp_max 1.21, lk_b_glaunch 1.00, lk_gsize 0.75
+lk_ret = average result of the creator group's earlier, already-finished launches; it is the top link input everywhere.
+
+CHECKS (baseline rebuilt first)
+- V1F matrix: traps XL.npy (<= 3 Dec) + the nightly learner's own build (learner/f1fix_daily.py functions, on a copy of the
+  factory cache) for 4-6 Dec; nightly build vs XL on <= 3 Dec: 92 of 1,004,272 rows differ (nmf_n60/syf_n60, known).
+- Rebuilt V1F BASE scores = stored facgate ALL scores (max diff 6e-17); paper base/copy/ens/shape/template rebuilt scores =
+  stored paper1/stackfp scores (max diff 9e-14) on spot days (repro_check.txt).
+- Stored scores give exactly the stored numbers: V1F TUNE +0.769 -0.46/-0.50, TEST +0.836 -0.58/-0.62, NEW +0.668 -0.66/-0.90,
+  FIX25 TUNE +0.731 -0.42/-0.45 (= rwfix); paper with-pause rows = paper1 report (copy +0.321/+0.252/+0.161, T+T DD -0.544).
+- Baseline scores for 4-6 Dec (V1F) and 3-6 Dec (paper) are our rebuild; V1F seed-1 cut for 6 Dec -0.0043 vs live -0.0041.
+
+CAVEATS
+- Hub limit (30) and the LITE set were chosen on fp's TUNE; TUNE is slightly in the link variants' favour.
+- 2-6 Dec is partly seen. V1F's old "2-4 Dec" (+0.09) used a partial 4 Dec; here 4 Dec is the full day.
+- Simulated slot-2 outcomes (+30/-20/120 s), not real fills. Live trains ONE seed; seeds differ by up to ~0.3 SOL DD.
+- FIX25+LITE's pass is mostly the fixed line; it would need F1FIX_FIXED_CUT + a learner change (ask Aiden first).
+- base+LITE passes vs a weak baseline; its numbers stay below copy and ens (paper1 ranks base last).
+
+FILES (research/link_all/): prep_v1f.py, wf_v1f.py, wf_paper.py, ev.py, report.py, overlap.py, plot.py, repro.py,
+run_v1f.sh, run_paper.sh; report_final.txt (all tables incl. no-pause), report_v1s1/ps1/ps12.txt (early stages),
+runs_/daily_/picks_*_final, overlap_v1f.txt, best_final.csv, repro_check.txt, PROGRESS.md; cache/scores, cache/imp.
+Charts: pnl_v1f_link.png (per seed cumulative SOL + drop-from-high, 5 variants), pnl_models_link.png (each model vs its
+best link variant, mean of seeds + seed range).

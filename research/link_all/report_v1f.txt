@@ -1,0 +1,49 @@
+=== V1F (live rule: q98 dynamic line or fixed 0.025, tiers 0.0425x[.5,1,1,1,2], max 5 open, no pause), seeds [1, 2, 3, 4]
+SOL/day (mean of seeds) | max DD mean / worst seed
+variant                      TUNE                  TEST                   NEW              2-6 Dec*
+V1F          +0.769 -0.46/-0.50  +0.836 -0.58/-0.62  +0.668 -0.66/-0.90  +0.275 -1.22/-1.46
+V1F+LINK     +0.793 -0.48/-0.55  +0.779 -0.66/-0.84  +0.757 -0.63/-0.80  +0.465 -1.00/-1.40
+V1F+LITE     +0.810 -0.43/-0.50  +0.826 -0.64/-0.76  +0.774 -0.56/-0.59  +0.364 -1.24/-1.65
+FIX25        +0.731 -0.42/-0.45  +0.782 -0.53/-0.56  +1.028 -0.71/-0.77  +0.332 -1.04/-1.16
+FIX25+LINK   +0.755 -0.43/-0.50  +0.745 -0.53/-0.61  +0.977 -0.74/-1.05  +0.455 -0.85/-1.01
+FIX25+LITE   +0.775 -0.41/-0.43  +0.800 -0.49/-0.54  +1.125 -0.60/-0.73  +0.450 -0.97/-1.38
+PASS RULE vs V1F (dynamic line, = live):
+  V1F+LINK   : DD better TUNE+TEST on 0/4 seeds (s1:n s2:n s3:n s4:n), profit 100% -> FAIL
+  V1F+LITE   : DD better TUNE+TEST on 1/4 seeds (s1:n s2:n s3:Y s4:n), profit 103% -> FAIL
+  FIX25      : DD better TUNE+TEST on 3/4 seeds (s1:Y s2:Y s3:Y s4:n), profit 95% -> PASS
+  FIX25+LINK : DD better TUNE+TEST on 2/4 seeds (s1:n s2:Y s3:n s4:Y), profit 95% -> FAIL
+  FIX25+LITE : DD better TUNE+TEST on 3/4 seeds (s1:Y s2:Y s3:Y s4:n), profit 99% -> PASS
+PASS RULE vs FIX25 (fixed 0.025 line alone):
+  FIX25+LINK : DD better on 2/4 seeds (s1:n s2:Y s3:n s4:Y), profit 101% -> FAIL
+  FIX25+LITE : DD better on 2/4 seeds (s1:Y s2:Y s3:n s4:n), profit 105% -> FAIL
+max DD per seed: V1F / V1F+LINK / V1F+LITE
+seed                    TUNE                    TEST                     NEW                2-6 Dec*
+s1         -0.47 -0.44 -0.43       -0.57 -0.84 -0.76       -0.52 -0.54 -0.57       -1.46 -1.13 -1.65
+s2         -0.45 -0.47 -0.45       -0.57 -0.49 -0.72       -0.67 -0.80 -0.54       -0.95 -0.76 -1.09
+s3         -0.50 -0.55 -0.35       -0.62 -0.70 -0.55       -0.90 -0.65 -0.59       -1.32 -0.71 -1.22
+s4         -0.41 -0.45 -0.50       -0.56 -0.62 -0.55       -0.54 -0.51 -0.53       -1.14 -1.40 -0.99
+max DD per seed: FIX25 / FIX25+LINK / FIX25+LITE
+seed                    TUNE                    TEST                     NEW                2-6 Dec*
+s1         -0.45 -0.41 -0.41       -0.56 -0.58 -0.54       -0.58 -0.65 -0.52       -1.05 -0.88 -1.38
+s2         -0.43 -0.42 -0.40       -0.51 -0.43 -0.45       -0.77 -1.05 -0.73       -0.83 -1.01 -0.82
+s3         -0.38 -0.50 -0.41       -0.50 -0.61 -0.45       -0.74 -0.60 -0.59       -1.16 -0.66 -0.87
+s4         -0.42 -0.39 -0.43       -0.54 -0.48 -0.50       -0.74 -0.65 -0.57       -1.11 -0.86 -0.82
+buys/day | rug% (ret<-40%) | factory-family% (hindsight label, to 3 Dec)
+variant                 TUNE             TEST              NEW         2-6 Dec*
+V1F           315 12.8  28.5   310 18.6  35.8   305 24.8  54.5   287 24.2  44.4
+V1F+LINK      316 12.9  27.9   310 19.2  35.9   314 24.6  54.6   285 24.0  45.1
+V1F+LITE      312 12.7  28.0   306 18.3  34.5   301 24.5  54.5   291 25.1  45.7
+FIX25         256 13.9  29.9   222 20.1  38.6   391 24.0  53.8   197 29.0  45.7
+FIX25+LINK    260 13.6  29.1   234 21.0  39.2   394 24.1  53.7   195 29.0  45.8
+FIX25+LITE    259 13.6  29.3   227 20.1  37.8   389 23.6  53.6   204 29.6  46.9
+SOL per day 2-6 Dec (mean of seeds):
+variant      12-02   12-03   12-04   12-05   12-06   total
+V1F          +0.55   +0.18   +0.24   +0.25   +0.16  +1.38
+V1F+LINK     +0.60   +0.37   +0.42   +0.27   +0.66  +2.32
+V1F+LITE     +0.67   +0.29   +0.12   +0.32   +0.42  +1.82
+FIX25        +0.54   +0.33   +0.28   +0.23   +0.27  +1.66
+FIX25+LINK   +0.77   +0.45   +0.46   +0.14   +0.47  +2.28
+FIX25+LITE   +0.93   +0.54   +0.25   +0.22   +0.30  +2.25
+link inputs gain share V1F+LINK (TUNE models, n=72): all link 3.0% | lk_ret 1.15% (#11), lk_bapp_max 0.35% (#50), lk_gsize 0.32% (#57), lk_capp 0.26% (#66), lk_b_glaunch 0.19% (#84)
+link inputs gain share V1F+LITE (TUNE models, n=72): all link 2.3% | lk_ret 1.18% (#11), lk_gsize 0.48% (#39), lk_bapp_max 0.36% (#51), lk_capp 0.27% (#65)
+

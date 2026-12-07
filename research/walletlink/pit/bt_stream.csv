@@ -1,0 +1,9 @@
+variant,period,buys,pnl,drop,ratio
+a live rule,30 Nov-4 Dec,1798,3.091,0.681,4.54
+a live rule,5-6 Dec (OOS),323,-0.276,0.524,-0.53
+b linked (RPC index),30 Nov-4 Dec,896,2.246,0.498,4.51
+b linked (RPC index),5-6 Dec (OOS),161,0.115,0.201,0.57
+"b-stream linked (stream-only index, 2 hops)",30 Nov-4 Dec,621,0.921,0.668,1.38
+"b-stream linked (stream-only index, 2 hops)",5-6 Dec (OOS),123,0.2,0.222,0.9
+b-stream 1 hop (whale itself or co-user),30 Nov-4 Dec,66,0.045,0.128,0.35
+b-stream 1 hop (whale itself or co-user),5-6 Dec (OOS),0,0.0,0.0,

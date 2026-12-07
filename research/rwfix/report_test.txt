@@ -1,0 +1,17 @@
+seeds [1]
+RANK (TUNE+TEST worst-seed DD, then profit; pass = better DD TUNE and TEST at >= 90% TUNE+TEST profit)
+    var  ddTT_worst  prof_TT  pass_seeds  n_seeds  TUNE_day  TUNE_dd  TUNE_ddw  TEST_day  TEST_dd  TEST_ddw  NEW_day  NEW_dd  NEW_ddw  D2-4_day  D2-4_dd  D2-4_ddw
+BASE@25      -0.559   92.412           1        1     0.712   -0.455    -0.455     0.777   -0.559    -0.559    1.004  -0.584   -0.584     0.199   -0.893    -0.893
+   BASE      -0.567  100.000           0        1     0.753   -0.467    -0.467     0.876   -0.567    -0.567    0.689  -0.518   -0.518    -0.012   -1.151    -1.151
+
+PER PERIOD (mean of seeds)
+              sol_day     dd  buys_day     rug  fac_share      tp  good_gained  new_buys  gone_buys
+var     per                                                                                        
+BASE    D2-4   -0.012 -1.151   313.385  28.109     44.586  24.502          0.0       0.0        0.0
+        NEW     0.689 -0.518   311.000  24.223     53.805  32.905          0.0       0.0        0.0
+        TEST    0.876 -0.567   313.000  18.353     35.499  29.322          0.0       0.0        0.0
+        TUNE    0.753 -0.467   312.611  12.849     28.808  31.029          0.0       0.0        0.0
+BASE@25 D2-4    0.199 -0.893   267.391  30.175     46.918  24.344         18.0      66.0      184.0
+        NEW     1.004 -0.584   389.667  23.781     53.935  32.720        175.0     568.0       96.0
+        TEST    0.777 -0.559   219.444  20.152     38.937  32.608         30.0     109.0      951.0
+        TUNE    0.712 -0.455   258.667  13.638     29.532  32.710         74.0     242.0     1213.0
