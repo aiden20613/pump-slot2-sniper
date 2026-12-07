@@ -42,3 +42,9 @@ cache/
 data-live-fp/
 research/live/fplive/smoke/*/
 research/live/fplive/paper_1203.jsonl
+
+# --- per-bot data dirs (live state, sessions, notifier state) ---
+data-*/
+# --- big research outputs (regenerable) ---
+research/live/replay_*.jsonl
+research/walletlink/graph_edges.csv
