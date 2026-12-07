@@ -1,3 +1,46 @@
+# aiden-bot: pump.fun bots (paper + live)
+
+## Current state (updated 7 Dec 2026)
+
+| pm2 app | what | state |
+|---|---|---|
+| `aiden-paper` | paper bot, 6 models (base, template, shape, copy, ens, fp); described below | online |
+| `aiden-export` | nightly learner for aiden-paper (00:40 UTC, pm2 cron; "stopped" between runs) | cron |
+| `aiden-live-fp` | LIVE: the paper `fp` model alone, flat 0.05 SOL, top 2%, crash pause on, max 5 open; wallet `5yDibmKH…WBZE` | LIVE since 3 Dec 22:56 UTC |
+| `aiden-live-whale` | LIVE: whale-ride rule `dev N1 M60` + trusted whale (`WHALE_MIN_PRIOR_BUYS=3`), flat 0.03 SOL, max 5 open, +30%/-20%/120 s; wallet `66ESxhQP…uo4d` (the old V1F wallet) | LIVE (K=3 since 7 Dec 16:15 UTC) |
+| `aiden-whale-notify` | posts a 10-min summary of the whale bot's closed real trades to Discord (`tools/whale_notify.py`) | online |
+| `aiden-rugrec` | log-only launch recorder (free Helius keys 2+3), `rugrec/README.md` | online |
+| `aiden-viewer` | viewer (lives in /root/aiden-viewer2, :6789) | online |
+| `aiden-live` | V1F / F1 live bot | stopped since 5 Dec 08:19 UTC (its wallet now runs the whale bot) |
+| `aiden-whale-links` | c2 wallet-link sidecar (`tools/whale_links.py`) for `WHALE_LINK=1` | built, NOT started |
+| `aiden-f1`, `aiden-fac`, `aiden-f1fix`, `aiden-rug` | nightly learners for the stopped V1F bot | stopped |
+
+**Whale bot rule** (research/whale, research/whaleexit/trusted.py): at slot 2, buy a launch when an earlier launch with
+the same creator buy (dev_sol rounded to 4 decimals, non-zero) created in the last 60 min got a whale buy (>= 15 SOL,
+not the creator, after its slot-2 decision slot, <= 180 s after create) before this launch's create, AND at least one
+of those whale wallets has >= 3 whale buys in its history (persistent log `data-live-whale/whale_events.jsonl`, seeded
+by `research/live/whalek/seed.py`). Backtest 30 Nov-7 Dec at 0.03: 2274 buys, +3.45 SOL, worst drop 0.56.
+Optional, off: `WHALE_LINK=1` (c2: creator or slot 0-1 buyer must be in the trigger whale's wallet cluster; needs the
+`aiden-whale-links` sidecar, free Helius keys only).
+
+**Controls:** `./livectl.sh` (V1F bot), `./livectl-fp.sh` (fp bot), `./livectl-whale.sh` (whale bot): `status`, `stop`,
+`pause`, `resume`, `start` (+ the start phrase, typed by Aiden only). Config: `.env`, `.env.fp`, `.env.whale` (600 root,
+never committed). Deploy / rollback notes: `research/live/{FPLIVE,WHALE,WHALEC2,WHALEK,FIXCUT}_DEPLOY.md`.
+
+**Helius keys:** trading uses the main key in the `.env*` files; research, rugrec and the link sidecar use only the free
+keys (`secrets/helius_free2.key`, `secrets/helius_free3.key`, the viewer's key). Never pump-feed's key.
+
+**Source control:** commit after every built + tested + parity-checked change; tag every live deploy
+(`live-fp-20261203`, `live-whale-k3-20261207`). `.gitignore` keeps secrets, keys, wallets, backups, data and big
+outputs out. Remote: `git@github-aiden:aiden20613/pump-slot2-sniper.git` (deploy key) once set up.
+
+**Research map (newest):** `research/whale` (whale-ride), `research/whaleexit` (exits per whale group: no gain;
+trusted whale), `research/walletlink` (+ `pit/`: creator-whale links, c2), `research/fplink`, `research/link_all`,
+`research/link_f1fac` (link inputs in models: none pass), `research/nov18` (18 Nov drop fixes), `research/buyseq`,
+`research/facgate`, `research/facspec`, `research/rwfix`, `research/traps`, `research/paper1`.
+
+---
+
 # aiden-paper: paper-trading bot for pump.fun (PAPER ONLY)
 
 No keys, no wallet, no transactions. It reads pump-feed, scores every new normal SOL launch with six LightGBM models
@@ -186,6 +229,8 @@ pm2 restart aiden-paper                # restart (loads models/state.bin, re-run
 - Decision processing (replay of 11-18, line read -> decided): p50 0.7 µs, p99 56 µs with fp (29.6 µs before): when a
   same-group launch was decided on the same line just before, the group counts are patched and fp re-scored.
 
-## Live trading option (aiden-live)
-A separate binary (`src/live/`, pm2 `aiden-live`) trades these decisions with real transactions; it ships in DRY RUN
-(simulations only). aiden-paper is unchanged and never reads its `.env`. See `LIVE_README.md` and `livectl.sh`.
+## Live trading (aiden-live binary, three bots)
+One binary (`src/live/`) runs three pm2 apps with different env files: `aiden-live` (`.env`, F1/V1F, stopped),
+`aiden-live-fp` (`.env.fp`, `LIVE_MODEL=fp`) and `aiden-live-whale` (`.env.whale`, `LIVE_MODEL=whale`, binary in
+`target-whale/`). Each ships in DRY RUN until Aiden types its start phrase. aiden-paper is unchanged and never reads
+these files. See `LIVE_README.md` (V1F/F1 details, controls, deviations) and the deploy notes in `research/live/`.

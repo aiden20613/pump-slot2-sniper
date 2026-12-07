@@ -1,5 +1,12 @@
 # aiden-live: the LIVE trading option (ships in DRY RUN)
 
+> **State 7 Dec 2026:** this file describes the F1/V1F bot (`aiden-live`, `.env`), which is **stopped** since 5 Dec.
+> Its wallet `66ESxhQP…` now runs the **whale bot** (`aiden-live-whale`, `.env.whale`, `./livectl-whale.sh`,
+> rule + deploy notes in `research/live/WHALE_DEPLOY.md`, `WHALEK_DEPLOY.md`, `WHALEC2_DEPLOY.md`). The **fp bot**
+> (`aiden-live-fp`, wallet `5yDibmKH…`) is described in `research/live/FPLIVE_DEPLOY.md`. Overview: README.md
+> "Current state". Most of this file ("nothing has been sent", the dry-run notes) is historical: real trading started
+> 26 Nov.
+
 `aiden-live` trades the paper bot's decisions with real transactions, but **nothing has been sent**. It runs in
 **dry-run mode**: every buy and sale is built and signed exactly as it would be sent, then only simulated
 (`simulateTransaction`). Real sending needs every step in "Going live" below, plus Aiden's approvals.
