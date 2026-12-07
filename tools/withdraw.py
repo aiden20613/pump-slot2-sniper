@@ -8,7 +8,7 @@ The password is read with getpass (never echoed) and compared with the md5 in se
 Every real withdrawal is appended to data-live/transfers.jsonl as {kind: withdrawal, sol: -amount, ...}.
 Never prints the wallet key or the Helius key.
 """
-import base64, getpass, hashlib, json, sys, time, urllib.request
+import base64, getpass, hashlib, json, sys, time, urllib.request, urllib.error
 from solders.keypair import Keypair
 from solders.pubkey import Pubkey
 from solders.system_program import transfer, TransferParams
@@ -36,8 +36,28 @@ if not DEST.is_on_curve(): die('destination is not a normal wallet address (it i
 env = dict(l.split('=', 1) for l in open(f'{BOT}/.env').read().splitlines() if '=' in l and not l.lstrip().startswith('#'))
 key = env.get('HELIUS_API_KEY', '').strip().strip('"')
 RPC = 'https://mainnet.helius-rpc.com/?api-key=' + key if key else 'https://api.mainnet-beta.solana.com'
+# Several endpoints: the two free Helius keys first (the live bot keeps the main key busy -> 429s), the main key last.
+RPCS = []
+for f in (f'{BOT}/secrets/helius_free2.key', f'{BOT}/secrets/helius_free3.key'):
+    try:
+        k2 = open(f).read().strip()
+        if k2: RPCS.append('https://mainnet.helius-rpc.com/?api-key=' + k2)
+    except OSError: pass
+RPCS.append(RPC)
 def rpc(m, p):
-    r = json.load(urllib.request.urlopen(urllib.request.Request(RPC, json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': m, 'params': p}).encode(), {'content-type': 'application/json'}), timeout=20))
+    # rotate endpoints; retry rate limits / server errors (re-sending the same signed tx is idempotent: same signature)
+    for k in range(12):
+        url = RPCS[k % len(RPCS)]
+        try:
+            r = json.load(urllib.request.urlopen(urllib.request.Request(url, json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': m, 'params': p}).encode(), {'content-type': 'application/json'}), timeout=20))
+            break
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403, 429, 500, 502, 503, 504) and k < 11:
+                time.sleep(0.3 * (k // len(RPCS) + 1)); continue
+            die(f'rpc {m}: HTTP {e.code}')
+        except (urllib.error.URLError, TimeoutError) as e:
+            if k < 11: time.sleep(0.3 * (k // len(RPCS) + 1)); continue
+            die(f'rpc {m}: {e}')
     if 'error' in r: die(f"rpc {m}: {r['error']}")
     return r['result']
 kp = Keypair.from_bytes(bytes(json.load(open(env.get('WALLET_KEY_FILE', f'{BOT}/secrets/live-wallet.json').strip()))))
