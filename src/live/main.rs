@@ -37,6 +37,20 @@
 //!                              per decision the trader's buy rule (cfg::Settings::rule_pick: score >= cut, weather pause)
 //!                              beside the engine's own paper flags (buy / buy_raw / paused = aiden-paper's decisions.jsonl).
 //!                              The risk gate (max open, balance, too late) is not modelled. No wallet, no RPC.
+//!   aiden-live whale-replay --out FILE [--models DIR] FRAMES...
+//!                              LIVE_MODEL=whale over recorded frames as aiden-live runs it (no .env, wallet or RPC): a
+//!                              FRESH engine (no warm state, as the whale bot runs) from the first file, per line: creates
+//!                              -> the whale index, the engine, its decisions -> the whale rule (one "dec" JSON line each:
+//!                              mint, t0, trig_slot, dev_sol, dev4, buy + the triggering launch / whale), then the line's
+//!                              trades (a "whale" line per new first whale). The parity check vs research/whale/analyze.py
+//!                              --links FILE (WHALE_LINK, research/live/WHALEC2_DEPLOY.md): + the c2 verdict per rule signal
+//!                              from a link file, time-indexed (edges / unions used only before each launch's t0). Every
+//!                              "dec" line carries the participants (creator + slot 0-1 buyers), every buy its trigger
+//!                              whales; "whale" lines cover every decided launch (keyed: false = a 0-key launch). The
+//!                              sidecar tools/whale_links.py ingests this output.
+//!                              --min-prior-buys K (WHALE_MIN_PRIOR_BUYS, trusted whale) + --whale-history FILE (seed
+//!                              history, read-only): "buy" = the trusted signal; rule signals add rule_buy, trusted,
+//!                              w_count (best trigger whale's whale buys at t0), w_count_user. research/live/whalek.
 //!   aiden-live keygen --key-file F   a new wallet at F (+ F.pubkey) instead of secrets/live-wallet.json
 //!
 //! ALL configuration comes from /root/aiden-bot/.env (root-owned, mode 600; see .env.example): `--env FILE` names
@@ -72,12 +86,14 @@ mod fac_ties;
 mod facmodel;
 mod fold_table;
 mod jup;
+mod links;
 mod pump;
 mod rpc;
 mod rugmem;
 mod rugmodel;
 mod sol;
 mod trader;
+mod whale;
 
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
@@ -108,6 +124,12 @@ struct Args {
     fac_dir: Option<String>,
     f1fix_dir: Option<String>,
     f1fix_cut: f64,
+    /// whale-replay: WHALE_LINK verdicts from this link file (time-indexed: edges / unions used only before each t0)
+    links: Option<String>,
+    /// whale-replay: WHALE_MIN_PRIOR_BUYS (trusted whale; 1 = the plain rule)
+    min_prior_buys: u32,
+    /// whale-replay: seed whale history (whale_events.jsonl or replay outputs' "whale" rows; read-only)
+    whale_history: Option<String>,
     /// keygen: write the new wallet here (+ .pubkey) instead of secrets/live-wallet.json
     key_file: Option<String>,
     /// fp-replay: --env was given (its settings are replayed)
@@ -117,7 +139,7 @@ struct Args {
 
 fn args() -> Args {
     let mut a = Args { cmd: "run".into(), env: PathBuf::from(cfg::ENV_FILE), catchup: true, mint: None, amount: None, shadow: None,
-                      out: None, rug_min: 10, fast: false, state: None, models: None, f1_dir: None, rug_dir: None, fac_dir: None, f1fix_dir: None, f1fix_cut: 0.0, key_file: None, env_given: false, files: Vec::new() };
+                      out: None, rug_min: 10, fast: false, state: None, models: None, f1_dir: None, rug_dir: None, fac_dir: None, f1fix_dir: None, f1fix_cut: 0.0, links: None, min_prior_buys: 1, whale_history: None, key_file: None, env_given: false, files: Vec::new() };
     let v: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
     while i < v.len() {
@@ -144,8 +166,11 @@ fn args() -> Args {
             "--rug-dir" => a.rug_dir = Some(val()),
             "--fac-dir" => a.fac_dir = Some(val()),
             "--f1fix-dir" => a.f1fix_dir = Some(val()),
+            "--links" => a.links = Some(val()),
+            "--min-prior-buys" => a.min_prior_buys = val().parse().expect("--min-prior-buys: a whole number >= 1"),
+            "--whale-history" => a.whale_history = Some(val()),
             "--f1fix-cut" => a.f1fix_cut = val().parse().expect("--f1fix-cut: a number (0 = the model's q98 cutoff)"),
-            "rugmem-replay" | "f1-replay" | "fp-replay" => a.cmd = s.to_string(),
+            "rugmem-replay" | "f1-replay" | "fp-replay" | "whale-replay" => a.cmd = s.to_string(),
             "keygen" | "pubkey" | "fingerprint" | "config" | "run" => a.cmd = s.to_string(),
             "jup-sim" => {
                 a.cmd = s.to_string();
@@ -155,7 +180,7 @@ fn args() -> Args {
                 eprintln!("see src/live/main.rs header / LIVE_README.md");
                 std::process::exit(0);
             }
-            other if a.cmd == "rugmem-replay" || a.cmd == "f1-replay" || a.cmd == "fp-replay" => a.files.push(other.to_string()),
+            other if a.cmd == "rugmem-replay" || a.cmd == "f1-replay" || a.cmd == "fp-replay" || a.cmd == "whale-replay" => a.files.push(other.to_string()),
             other => panic!("unknown argument {other}"),
         }
         i += 1;
@@ -364,12 +389,85 @@ fn run(a: &Args) -> anyhow::Result<()> {
               ms.cut[settings.model_index().unwrap()], q99[settings.model_index().unwrap()]);
     let q98 = ms.cut;
     e.models = Some(Arc::new(ms));
-    let (end_ts, ver) = state::load_any(&format!("{models}/state.bin"), &mut e)?;
-    eprintln!("warm state v{ver} to {end_ts} ({:.1}s, RSS {} MB)", t.elapsed().as_secs_f64(), rss_kb("VmRSS:") / 1024);
+    // LIVE_MODEL=whale: no warm state (the rule needs only each launch's own decision slot and creator buy, which a fresh
+    // engine computes exactly for launches created after its start): the catch-up starts WHALE_MEMORY_MIN + the whale window
+    // + 5 min ago, so the whale index knows every launch / whale the rule can look back to
+    let whale_mode = settings.model == "whale";
+    let end_ts = if whale_mode {
+        let back = settings.whale_memory_min as i64 * 60 + settings.whale_window_s as i64 + 300;
+        let t = (engine::now_us() / 1_000_000) as i64 - back;
+        eprintln!("LIVE_MODEL=whale: fresh engine (no warm state), catch-up from {t} ({back} s ago)");
+        t
+    } else {
+        let (end_ts, ver) = state::load_any(&format!("{models}/state.bin"), &mut e)?;
+        eprintln!("warm state v{ver} to {end_ts} ({:.1}s, RSS {} MB)", t.elapsed().as_secs_f64(), rss_kb("VmRSS:") / 1024);
+        end_ts
+    };
     let (socket, frames, engine_status) = (paths.socket.clone(), paths.frames.clone(), paths.engine_status.clone());
     let f1_dir = paths.f1_models.clone();
+    let whale_rule = settings.whale_rule();
     let mut tr = Trader::new(settings, opts, key, paths, helius.is_some(), q99, day);
     tr.q98 = q98;
+    if whale_mode {
+        let mut wm = whale::WhaleMem::new(whale_rule);
+        // the trusted-whale history (WHALE_MIN_PRIOR_BUYS): loaded + deduped, then appended as whales are seen (also in
+        // the catch-up below, whose re-seen whales are duplicates); a file that can't be opened stops the start when the
+        // filter is on (K > 1), else it is an alert and the history stays in memory only
+        let f = tr.paths.whale_events.clone();
+        match whale::WhaleHist::open(&f) {
+            Ok((h, st)) => {
+                wm.hist = h;
+                let age = if st.newest_ets > 0 { format!("{:.0} min ago", (trader::now() - st.newest_ets as f64) / 60.0) } else { "none".into() };
+                tr.log(format!("whale history {}: {} events ({} duplicates, {} unreadable lines dropped), {} whale wallets, newest {age}; \
+                                WHALE_MIN_PRIOR_BUYS={}", f.display(), st.events, st.dupes, st.bad, st.wallets, whale_rule.min_prior_buys));
+                if whale_rule.min_prior_buys > 1 && (st.newest_ets == 0 || trader::now() - st.newest_ets as f64 > 3600.0) {
+                    tr.log(format!("ALERT: WHALE_MIN_PRIOR_BUYS={} but the whale history's newest event is {age}: the catch-up covers only \
+                                    the last ~68 min, so whale counts miss the gap (fewer trusted whales = fewer buys until it fills); \
+                                    rerun research/live/whalek/seed.py before a start", whale_rule.min_prior_buys));
+                }
+            }
+            Err(err) if whale_rule.min_prior_buys > 1 => {
+                anyhow::bail!("WHALE_MIN_PRIOR_BUYS={}: the whale history {} can't be opened: {err:#}", whale_rule.min_prior_buys, f.display())
+            }
+            Err(err) => tr.log(format!("ALERT: whale history {} can't be opened ({err:#}): kept in memory only", f.display())),
+        }
+        tr.whale = Some(wm);
+        tr.log(format!("LIVE_MODEL=whale: {:?}", whale_rule));
+    }
+    // WHALE_LINK=1: the sidecar's link file, loaded now and hot-reloaded on change (parsed + its unions applied to now
+    // in this thread, never on the hot path); no file = no buys (link_block) + alert
+    let (lktx, lkrx) = crossbeam_channel::bounded::<links::LinkIndex>(2);
+    if tr.settings.whale_link {
+        let f = tr.paths.whale_links.clone();
+        let build = |f: &Path| -> anyhow::Result<links::LinkIndex> {
+            let mut ix = links::LinkIndex::new(&links::load(f)?);
+            ix.advance(trader::now() as i64);
+            Ok(ix)
+        };
+        let mut seen = links::mtime(&f);
+        match build(&f) {
+            Ok(ix) => tr.set_links(ix),
+            Err(err) => tr.log(format!("WHALE_LINK=1: no usable link file {} ({err:#}): no buys until the sidecar writes one", f.display())),
+        }
+        std::thread::Builder::new().name("links-watch".into()).spawn(move || loop {
+            std::thread::sleep(Duration::from_secs(5));
+            let m = links::mtime(&f);
+            if m.is_some() && m != seen {
+                std::thread::sleep(Duration::from_millis(300));
+                match build(&f) {
+                    Ok(ix) => {
+                        seen = m;
+                        if lktx.send(ix).is_err() {
+                            return;
+                        }
+                    }
+                    Err(err) => eprintln!("whale link file reload failed (keeping the current one, retrying): {err:#}"),
+                }
+            }
+        })?;
+    } else {
+        drop(lktx);
+    }
     if tr.is_f1() {
         // LIVE_MODEL=f1: the rug tracker also keeps the fast inputs' 6 h history; the model from F1_MODELS_DIR
         tr.rug.fast = Some(Default::default());
@@ -536,12 +634,18 @@ fn run(a: &Args) -> anyhow::Result<()> {
     let mut feed = feed::Feed::new(&socket);
     feed.connect();
     let connected_at = Instant::now();
+    let dev_i = engine::FEATURES.iter().position(|x| *x == "dev_sol").unwrap();
     let mut evs: Vec<ev::Ev> = Vec::with_capacity(16);
     let mut dedupe: FxHashSet<(u64, bool)> = FxHashSet::default();
     let mut dedupe_until_us = 0u64;
     let wall_us = engine::now_us();
+    let mut wevs: Vec<ev::Ev> = Vec::with_capacity(16);
     if a.catchup {
-        e.catchup = true;
+        // whale: the catch-up's decisions feed the whale index (never the trader: no buys on old launches)
+        e.catchup = !whale_mode;
+        if whale_mode {
+            e.out = Some(etx.clone());
+        }
         let t = Instant::now();
         let mut progress: rustc_hash::FxHashMap<String, u64> = Default::default();
         let mut complete: FxHashSet<String> = FxHashSet::default();
@@ -623,7 +727,20 @@ fn run(a: &Args) -> anyhow::Result<()> {
                             }
                         }
                     }
-                    e.on_line(l, Instant::now());
+                    if whale_mode {
+                        wevs.clear();
+                        let _ = ev::read(l, &wallet, &mut wevs);
+                        tr.whale_creates(&wevs);
+                        e.on_line(l, Instant::now());
+                        while let Ok(m) = erx.try_recv() {
+                            if let (out::Out::Decision(d), Some(w)) = (m, tr.whale.as_mut()) {
+                                w.decide(&d.mint, d.t0, d.trig_slot, d.feats[dev_i]);
+                            }
+                        }
+                        tr.whale_trades(&wevs, false);
+                    } else {
+                        e.on_line(l, Instant::now());
+                    }
                     true
                 })?;
                 progress.insert(f.clone(), k);
@@ -637,6 +754,13 @@ fn run(a: &Args) -> anyhow::Result<()> {
         dedupe_until_us = last_recv + 10_000_000;
         eprintln!("catch-up from {end_ts}: {} lines in {:.1}s, {} decisions, up to recv {last_recv}; RSS {} MB",
                   e.stats.lines, t.elapsed().as_secs_f64(), e.stats.decisions, rss_kb("VmRSS:") / 1024);
+        if let Some(w) = tr.whale.as_ref() {
+            let (n, c) = w.sizes();
+            let msg = format!("whale index after the catch-up: {n} launches indexed, {} decided, {} whales, {} buy signals ({} trusted; not traded); \
+                               whale history {} events, {} duplicates skipped", w.decided, w.whales, w.hits, w.trusted_hits, w.hist.events, w.hist.dupes);
+            let _ = c;
+            tr.log(msg);
+        }
         e.catchup = false;
     }
     e.live = true;
@@ -669,6 +793,7 @@ fn run(a: &Args) -> anyhow::Result<()> {
                     tr.on_create(c);
                 }
             }
+            tr.whale_creates(&evs);
             e.on_line(l, read_at);
             tr.clock = e.clock;
             while let Ok(m) = erx.try_recv() {
@@ -679,6 +804,7 @@ fn run(a: &Args) -> anyhow::Result<()> {
             // the rug memory: after this line's decisions (its trades can't count for them: visible 2 s after the exit)
             tr.rug_line(&evs, Some(h.slot), true, h.kind == line::Kind::Logs);
             tr.fac_line(l, &h, &evs);
+            tr.whale_trades(&evs, true);
             for x in evs.drain(..) {
                 if !matches!(x, ev::Ev::Create(_)) {
                     tr.on_ev(x, &out);
@@ -688,6 +814,9 @@ fn run(a: &Args) -> anyhow::Result<()> {
         });
         if let Ok(m) = f1rx.try_recv() {
             tr.set_f1(m);
+        }
+        if let Ok(ix) = lkrx.try_recv() {
+            tr.set_links(ix);
         }
         if let Ok(m) = fxrx.try_recv() {
             tr.set_f1fix(m);
@@ -721,6 +850,7 @@ fn run(a: &Args) -> anyhow::Result<()> {
                 std::hint::black_box(m.touch());
             }
             next_touch = now + Duration::from_secs(1);
+            tr.link_watch(&out);
         }
         if now >= next_state {
             for v in [&mut e.stats.proc_us, &mut e.stats.lat_us, &mut e.stats.since_create_ms, &mut e.stats.spec_us] {
@@ -1162,6 +1292,105 @@ fn fp_replay(a: &Args) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// `aiden-live whale-replay`: LIVE_MODEL=whale over recorded frames in aiden-live's order (see the header).
+fn whale_replay(a: &Args) -> anyhow::Result<()> {
+    use serde_json::json;
+    let path = a.out.clone().ok_or_else(|| anyhow::anyhow!("--out FILE"))?;
+    let mut o = std::io::BufWriter::new(std::fs::File::create(&path)?);
+    let mut e = Engine::new();
+    if let Some(m) = &a.models {
+        e.models = Some(Arc::new(ModelSet::load(m)?));
+    }
+    let (etx, erx) = crossbeam_channel::unbounded::<out::Out>();
+    e.live = true;
+    e.out = Some(etx);
+    let mut w = whale::WhaleMem::new(whale::Rule { min_prior_buys: a.min_prior_buys.max(1), ..whale::Rule::default() });
+    if let Some(f) = &a.whale_history {
+        let (h, st) = whale::WhaleHist::load(Path::new(f))?;
+        eprintln!("whale history {f}: {st:?}");
+        w.hist = h;
+    }
+    let mut lix = match &a.links {
+        Some(f) => {
+            let lf = links::load(Path::new(f))?;
+            eprintln!("link file {f}: built_at {}, {} whales, {} edges", lf.built_at, lf.whales.len(), lf.edges.len());
+            Some(links::LinkIndex::new(&lf))
+        }
+        None => None,
+    };
+    let dev_i = engine::FEATURES.iter().position(|x| *x == "dev_sol").unwrap();
+    let mut evs: Vec<ev::Ev> = Vec::with_capacity(16);
+    let wallet = [0u8; 32];
+    let (mut lines, mut n, mut buys, mut c2n) = (0u64, 0u64, 0u64, 0u64);
+    for f in &a.files {
+        each_line(f, |l| {
+            let Some(_h) = line::parse(l) else { return true };
+            lines += 1;
+            evs.clear();
+            let _ = ev::read(l, &wallet, &mut evs);
+            for x in &evs {
+                match x {
+                    ev::Ev::Create(c) => w.on_create_at(&c.mint, &c.creator, c.ts, c.slot),
+                    ev::Ev::Trade(t) => w.on_early_trade(&t.mint, t.slot, t.is_buy, &t.user),
+                    _ => {}
+                }
+            }
+            e.on_line(l, Instant::now());
+            while let Ok(x) = erx.try_recv() {
+                if let out::Out::Decision(d) = x {
+                    n += 1;
+                    let dev = d.feats[dev_i];
+                    let dd = w.decide_full(&d.mint, d.t0, d.trig_slot, dev);
+                    // buy = the signal to trade (trusted-checked with --min-prior-buys > 1); by / w_* = the rule's trigger
+                    let (k, hit) = (dd.key, dd.rule_hit.clone());
+                    buys += dd.hit.is_some() as u64;
+                    let mut v = json!({"type": "dec", "mint": events::b58(&d.mint), "t0": d.t0, "c_slot": d.c_slot, "trig_slot": d.trig_slot,
+                        "dev_sol": if dev.is_finite() { json!(dev) } else { serde_json::Value::Null }, "dev4": k, "buy": dd.hit.is_some(),
+                        "by": hit.as_ref().map(|h| events::b58(&h.by)), "by_t0": hit.as_ref().map(|h| h.by_t0), "w_ets": hit.as_ref().map(|h| h.whale.ets),
+                        "w_sol": hit.as_ref().map(|h| h.whale.sol as f64 / 1e9), "w_user": hit.as_ref().map(|h| events::b58(&h.whale.user)),
+                        "prev": hit.as_ref().map(|h| h.prev)});
+                    // participants (creator first) for the link sidecar; trigger whales + the c2 verdict with --links
+                    v["parts"] = json!(dd.parts.iter().map(events::b58).collect::<Vec<_>>());
+                    if let Some(t) = &dd.trust {
+                        v["rule_buy"] = json!(true);
+                        v["trusted"] = json!(t.ok);
+                        v["w_count"] = json!(t.count);
+                        v["w_count_user"] = json!(events::b58(&t.user));
+                    }
+                    if let Some(h) = &hit {
+                        v["trig"] = json!(h.trig.iter().map(events::b58).collect::<Vec<_>>());
+                        if let Some(ix) = lix.as_mut() {
+                            let t = Instant::now();
+                            let r = ix.check(d.t0, &dd.parts, &h.trig);
+                            c2n += r.ok as u64;
+                            v["c2"] = json!(r.ok);
+                            v["linked"] = json!(r.linked);
+                            v["link"] = json!({"wallet": r.wallet.map(|x| events::b58(&x)), "via": r.via.map(|x| events::b58(&x)),
+                                               "trig": r.trig.map(|x| events::b58(&x)), "cluster": r.cluster.map(|x| events::b58(&x)),
+                                               "us": t.elapsed().as_secs_f64() * 1e6});
+                        }
+                    }
+                    let _ = writeln!(o, "{v}");
+                }
+            }
+            for x in &evs {
+                if let ev::Ev::Trade(t) = x {
+                    if let Some((wh, keyed)) = w.on_trade_any(&t.mint, t.slot, t.ts, t.is_buy, t.sol, &t.user) {
+                        let _ = writeln!(o, "{}", json!({"type": "whale", "mint": events::b58(&t.mint), "ets": wh.ets, "slot": wh.slot,
+                            "sol": wh.sol as f64 / 1e9, "user": events::b58(&wh.user), "keyed": keyed}));
+                    }
+                }
+            }
+            true
+        })?;
+        let (ix, cr) = w.sizes();
+        eprintln!("{f}: {lines} lines, {n} decisions, {} whales ({} on any launch), {buys} buy signals, {c2n} c2; index {ix} launches, {cr} creates waiting; RSS {} MB",
+                  w.whales, w.whales_all, rss_kb("VmRSS:") / 1024);
+    }
+    o.flush()?;
+    Ok(())
+}
+
 fn main() {
     let a = args();
     let r: anyhow::Result<()> = match a.cmd.as_str() {
@@ -1182,6 +1411,7 @@ fn main() {
         "rugmem-replay" => rug_replay(&a),
         "f1-replay" => f1_replay(&a),
         "fp-replay" => fp_replay(&a),
+        "whale-replay" => whale_replay(&a),
         _ => run(&a),
     };
     if let Err(err) = r {

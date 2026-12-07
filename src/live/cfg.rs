@@ -98,6 +98,55 @@ pub struct Settings {
     /// fingerprint of an .env without the key (or with 0) is unchanged.
     #[serde(skip_serializing_if = "is_zero")]
     pub f1fix_fixed_cut: f64,
+    /// LIVE_MODEL=whale (research/whale 'dev N1 M60', aiden-live-whale; see whale.rs): a WHALE is a buy >= WHALE_MIN_SOL
+    /// by a non-creator wallet after a launch's decision slot, <= WHALE_WINDOW_S after its create; buy a launch when >=
+    /// WHALE_MIN_COPIES earlier launches with the same creator buy (dev_sol rounded to 4 decimals) were created in the last
+    /// WHALE_MEMORY_MIN minutes and one of them had a whale by this launch's create time. Defaults = the backtest
+    /// (15 / 180 / 60 / 1); not serialized at their defaults (other bots' fingerprints unchanged).
+    #[serde(skip_serializing_if = "is_whale_sol")]
+    pub whale_min_sol: f64,
+    #[serde(skip_serializing_if = "is_whale_window")]
+    pub whale_window_s: u64,
+    #[serde(skip_serializing_if = "is_whale_memory")]
+    pub whale_memory_min: u64,
+    #[serde(skip_serializing_if = "is_whale_copies")]
+    pub whale_min_copies: u64,
+    /// LIVE_MODEL=whale + WHALE_LINK=1 (research/walletlink/pit 'c2'): buy a whale-rule signal only if the launch's
+    /// creator or a slot 0-1 buyer is in the wallet cluster of a triggering whale (links.rs; clusters from the sidecar
+    /// tools/whale_links.py, WHALE_LINK_FILE, hot-reloaded). A missing / unreadable link file or one built more than
+    /// WHALE_LINK_MAX_AGE_MIN ago = no buys (safety default) + alert. 0 (default) = the plain rule; neither key is
+    /// serialized at its default (fingerprints unchanged).
+    #[serde(skip_serializing_if = "is_false")]
+    pub whale_link: bool,
+    #[serde(skip_serializing_if = "is_link_age")]
+    pub whale_link_max_age_min: u64,
+    /// LIVE_MODEL=whale, trusted whale (research/whaleexit/trusted.py): buy a rule signal only if a triggering whale wallet
+    /// has >= WHALE_MIN_PRIOR_BUYS whale buys (any launch, event time <= the new launch's create, its trigger buy
+    /// included) in the persistent history (WHALE_EVENTS_FILE). 1 (default) = the plain rule, not serialized (fingerprint
+    /// unchanged).
+    #[serde(skip_serializing_if = "is_one_u64")]
+    pub whale_min_prior_buys: u64,
+}
+
+fn is_one_u64(x: &u64) -> bool {
+    *x == 1
+}
+
+fn is_link_age(x: &u64) -> bool {
+    *x == 90
+}
+
+fn is_whale_sol(x: &f64) -> bool {
+    *x == 15.0
+}
+fn is_whale_window(x: &u64) -> bool {
+    *x == 180
+}
+fn is_whale_memory(x: &u64) -> bool {
+    *x == 60
+}
+fn is_whale_copies(x: &u64) -> bool {
+    *x == 1
 }
 
 fn is_false(b: &bool) -> bool {
@@ -170,11 +219,24 @@ impl Default for Settings {
             stack_fp_size_sol: DEFAULT_STACK_SIZE,
             f1fix_model: false,
             f1fix_fixed_cut: 0.0,
+            whale_min_sol: 15.0,
+            whale_window_s: 180,
+            whale_memory_min: 60,
+            whale_min_copies: 1,
+            whale_link: false,
+            whale_link_max_age_min: 90,
+            whale_min_prior_buys: 1,
         }
     }
 }
 
 impl Settings {
+    /// The whale rule's parameters (LIVE_MODEL=whale).
+    pub fn whale_rule(&self) -> crate::whale::Rule {
+        crate::whale::Rule { min_sol: self.whale_min_sol, window_s: self.whale_window_s as i64, memory_s: self.whale_memory_min as i64 * 60,
+                             min_copies: self.whale_min_copies as usize, min_prior_buys: self.whale_min_prior_buys as u32 }
+    }
+
     /// WEATHER_THETA if set, else None (the models' meta.json theta).
     pub fn theta_override(&self) -> Option<f64> {
         self.weather_theta.trim().parse().ok()
@@ -189,7 +251,8 @@ impl Settings {
     /// The engine model whose decision record this trades on: the model itself, or fp for LIVE_MODEL=f1 (F1 is
     /// scored by aiden-live on fp's 81 engine inputs + the 16 fast inputs; see f1.rs).
     pub fn model_index(&self) -> Option<usize> {
-        let m = if self.model == "f1" { "fp" } else { self.model.as_str() };
+        // f1 and whale trade on the engine's decision records (fp's index: its scores are logged / shown only)
+        let m = if self.model == "f1" || self.model == "whale" { "fp" } else { self.model.as_str() };
         crate::engine::MODEL_NAMES.iter().position(|x| *x == m)
     }
 
@@ -337,7 +400,7 @@ impl Default for Options {
 }
 
 /// .env key -> (section, field). `s`: Settings, `o`: Options.
-const KEYS: [(&str, char, &str); 56] = [
+const KEYS: [(&str, char, &str); 63] = [
     ("LIVE_MODEL", 's', "model"),
     ("LIVE_RULE", 's', "rule"),
     ("SIZE_SOL", 's', "size_sol"),
@@ -376,6 +439,13 @@ const KEYS: [(&str, char, &str); 56] = [
     ("STACK_FP_SIZE_SOL", 's', "stack_fp_size_sol"),
     ("F1FIX_MODEL", 's', "f1fix_model"),
     ("F1FIX_FIXED_CUT", 's', "f1fix_fixed_cut"),
+    ("WHALE_MIN_SOL", 's', "whale_min_sol"),
+    ("WHALE_WINDOW_S", 's', "whale_window_s"),
+    ("WHALE_MEMORY_MIN", 's', "whale_memory_min"),
+    ("WHALE_MIN_COPIES", 's', "whale_min_copies"),
+    ("WHALE_LINK", 's', "whale_link"),
+    ("WHALE_LINK_MAX_AGE_MIN", 's', "whale_link_max_age_min"),
+    ("WHALE_MIN_PRIOR_BUYS", 's', "whale_min_prior_buys"),
     ("LIVE_SEND", 'o', "live_send"),
     ("RPC_URL", 'o', "rpc_url"),
     ("SENDER_URL", 'o', "sender_url"),
@@ -397,7 +467,7 @@ const KEYS: [(&str, char, &str); 56] = [
 ];
 
 /// File keys (paths and secrets), with their defaults.
-const FILE_KEYS: [(&str, &str); 21] = [
+const FILE_KEYS: [(&str, &str); 23] = [
     ("HELIUS_API_KEY", ""),
     ("WALLET_KEY_FILE", "/root/aiden-bot/secrets/live-wallet.json"),
     ("WALLET_PUBKEY_EXPECTED", ""),
@@ -419,6 +489,9 @@ const FILE_KEYS: [(&str, &str); 21] = [
     ("ENGINE_STATUS_FILE", "/root/aiden-bot/data-live/engine.json"),
     ("CONTROL_DIR", "/root/aiden-bot/data-live/control"),
     ("CONTROL_LOG", "/root/aiden-bot/data-live/control.jsonl"),
+    ("WHALE_LINK_FILE", "/root/aiden-bot/data-whale-links/links.bin"),
+    // empty = DATA_DIR/whale_events.jsonl
+    ("WHALE_EVENTS_FILE", ""),
 ];
 
 #[derive(Clone, Debug)]
@@ -446,6 +519,10 @@ pub struct Paths {
     /// livectl.sh's requests (sell / sell-all): one JSON file each, root-only directory (mode 700)
     pub control: PathBuf,
     pub control_log: PathBuf,
+    /// WHALE_LINK=1: the sidecar's cluster file (tools/whale_links.py)
+    pub whale_links: PathBuf,
+    /// LIVE_MODEL=whale: the append-only whale-event history (trusted whale), WHALE_EVENTS_FILE or DATA_DIR/whale_events.jsonl
+    pub whale_events: PathBuf,
 }
 
 pub struct Config {
@@ -523,6 +600,13 @@ pub fn load(env: &Path) -> anyhow::Result<Config> {
     s["stack_fp_size_sol"] = serde_json::json!(DEFAULT_STACK_SIZE);
     s["f1fix_model"] = serde_json::json!(false);
     s["f1fix_fixed_cut"] = serde_json::json!(0.0);
+    s["whale_min_sol"] = serde_json::json!(15.0);
+    s["whale_window_s"] = serde_json::json!(180u64);
+    s["whale_memory_min"] = serde_json::json!(60u64);
+    s["whale_min_copies"] = serde_json::json!(1u64);
+    s["whale_link"] = serde_json::json!(false);
+    s["whale_link_max_age_min"] = serde_json::json!(90u64);
+    s["whale_min_prior_buys"] = serde_json::json!(1u64);
     let mut o = serde_json::to_value(Options::default())?;
     let mut files: std::collections::HashMap<&str, String> = FILE_KEYS.iter().map(|(k, d)| (*k, d.to_string())).collect();
     for (k, v) in &pairs {
@@ -537,7 +621,25 @@ pub fn load(env: &Path) -> anyhow::Result<Config> {
     let settings: Settings = serde_json::from_value(s)?;
     let opts: Options = serde_json::from_value(o)?;
     if settings.model_index().is_none() {
-        anyhow::bail!("LIVE_MODEL={}: unknown model (base, template, shape, copy, ens, fp or f1)", settings.model);
+        anyhow::bail!("LIVE_MODEL={}: unknown model (base, template, shape, copy, ens, fp, f1 or whale)", settings.model);
+    }
+    if settings.model == "whale" && settings.weather_pause {
+        anyhow::bail!("LIVE_MODEL=whale needs WEATHER_PAUSE=0 (the whale backtest has no crash pause, and the whale engine runs without the warm state)");
+    }
+    if settings.whale_link && settings.model != "whale" {
+        anyhow::bail!("WHALE_LINK=1 needs LIVE_MODEL=whale");
+    }
+    if settings.whale_link_max_age_min == 0 || settings.whale_link_max_age_min > 24 * 60 {
+        anyhow::bail!("WHALE_LINK_MAX_AGE_MIN={}: minutes, 1 .. 1440", settings.whale_link_max_age_min);
+    }
+    if !(settings.whale_min_sol > 0.0 && settings.whale_window_s > 0 && settings.whale_memory_min > 0 && settings.whale_min_copies >= 1) {
+        anyhow::bail!("WHALE_MIN_SOL / WHALE_WINDOW_S / WHALE_MEMORY_MIN must be > 0, WHALE_MIN_COPIES >= 1");
+    }
+    if settings.whale_min_prior_buys == 0 || settings.whale_min_prior_buys > 1000 {
+        anyhow::bail!("WHALE_MIN_PRIOR_BUYS={}: 1 (off: the plain rule) .. 1000", settings.whale_min_prior_buys);
+    }
+    if settings.whale_min_prior_buys > 1 && settings.model != "whale" {
+        anyhow::bail!("WHALE_MIN_PRIOR_BUYS > 1 needs LIVE_MODEL=whale");
     }
     if settings.rule != "q99" && settings.rule != "q98" {
         anyhow::bail!("LIVE_RULE must be q99 or q98, not {}", settings.rule);
@@ -616,6 +718,8 @@ pub fn load(env: &Path) -> anyhow::Result<Config> {
         engine_status: p("ENGINE_STATUS_FILE"),
         control: p("CONTROL_DIR"),
         control_log: p("CONTROL_LOG"),
+        whale_links: p("WHALE_LINK_FILE"),
+        whale_events: if files["WHALE_EVENTS_FILE"].trim().is_empty() { p("DATA_DIR").join("whale_events.jsonl") } else { p("WHALE_EVENTS_FILE") },
     };
     if paths.pubkey_expected.is_empty() {
         anyhow::bail!("WALLET_PUBKEY_EXPECTED is empty: set it to the wallet's public key");
@@ -638,6 +742,13 @@ pub fn describe(c: &Config) -> String {
     s["stack_fp_size_sol"] = serde_json::json!(c.settings.stack_fp_size_sol);
     s["f1fix_model"] = serde_json::json!(c.settings.f1fix_model);
     s["f1fix_fixed_cut"] = serde_json::json!(c.settings.f1fix_fixed_cut);
+    s["whale_min_sol"] = serde_json::json!(c.settings.whale_min_sol);
+    s["whale_window_s"] = serde_json::json!(c.settings.whale_window_s);
+    s["whale_memory_min"] = serde_json::json!(c.settings.whale_memory_min);
+    s["whale_min_copies"] = serde_json::json!(c.settings.whale_min_copies);
+    s["whale_link"] = serde_json::json!(c.settings.whale_link);
+    s["whale_link_max_age_min"] = serde_json::json!(c.settings.whale_link_max_age_min);
+    s["whale_min_prior_buys"] = serde_json::json!(c.settings.whale_min_prior_buys);
     let o = serde_json::to_value(&c.opts).unwrap_or_default();
     let mut lines = Vec::new();
     for (k, sec, f) in KEYS.iter() {
@@ -659,7 +770,8 @@ pub fn describe(c: &Config) -> String {
                    ("POSITIONS_FILE", pth.positions.display().to_string()), ("TRADES_LOG", pth.trades.display().to_string()),
                    ("SIMS_LOG", pth.sims.display().to_string()), ("DECISIONS_LOG", pth.decisions.display().to_string()),
                    ("ALERTS_LOG", pth.alerts.display().to_string()), ("ENGINE_STATUS_FILE", pth.engine_status.display().to_string()),
-                   ("CONTROL_DIR", pth.control.display().to_string()), ("CONTROL_LOG", pth.control_log.display().to_string())] {
+                   ("CONTROL_DIR", pth.control.display().to_string()), ("CONTROL_LOG", pth.control_log.display().to_string()),
+                   ("WHALE_EVENTS_FILE", pth.whale_events.display().to_string())] {
         lines.push(format!("{k}={v}"));
     }
     lines.push(format!("(settings fingerprint {})", c.settings.fingerprint()));
@@ -1010,6 +1122,76 @@ mod tests {
         assert_eq!(live.rule_pick(0.038, 0.039, (0.2, 300, true)), (false, false));
     }
 
+    /// the trading keys of /root/aiden-bot/.env.whale (aiden-live-whale): FP_ENV's execution keys, the whale rule
+    pub(crate) const WHALE_ENV: &str = "WALLET_PUBKEY_EXPECTED=x\nLIVE_MODEL=whale\nLIVE_RULE=q98\nSIZE_SOL=0.03\nSIZE_MODE=flat\n\
+        TAKE_PROFIT=1.3\nSTOP_LOSS=0.8\nTIME_LIMIT_S=120\n\
+        BUY_SLIPPAGE_BPS=5000\nTP_SELL_SLIPPAGE_BPS=1500\nRETRY_SELL_SLIPPAGE_BPS=2000\nSL_SELL_ANY_PRICE=1\nCU_LIMIT=130000\n\
+        CU_PRICE_MICROLAMPORTS=100000\nTIP_LAMPORTS=10000\nSELL_TIP_LAMPORTS=10000\nHEDGE=1\nMAX_OPEN_POSITIONS=5\nMIN_BALANCE_SOL=0.1\n\
+        MAX_SESSION_LOSS_SOL=1000\nTOO_LATE_SLOTS=4\nSESSION_HOURS=0.0\nRESEND_S=8.0\nSELL_GIVE_UP=30\nRECOUNT_GIVE_UP=3\n\
+        VAULT_SWITCH_GIVE_UP=3\nWEATHER_PAUSE=0\nWEATHER_THETA=\nRUG_MEMORY_MIN=0\nRUG_MODEL=0\nFAC_MODEL=0\nSTACK_FP=0\nF1FIX_MODEL=0\n\
+        WHALE_MIN_SOL=15\nWHALE_WINDOW_S=180\nWHALE_MEMORY_MIN=60\nWHALE_MIN_COPIES=1\n";
+
+    #[test]
+    fn whale_settings() {
+        let s = load_text("whale", WHALE_ENV).unwrap().settings;
+        assert_eq!((s.model.as_str(), s.size_mode.as_str(), s.size_sol), ("whale", "flat", 0.03));
+        assert_eq!(s.model_index(), crate::engine::MODEL_NAMES.iter().position(|m| *m == "fp"));
+        assert!(!s.weather_pause && s.rug_memory_min == 0 && !s.rug_model && !s.fac_model && !s.stack_fp && !s.f1fix_model);
+        assert_eq!((s.max_open_positions, s.max_session_loss_sol), (5, 1000.0));
+        let r = s.whale_rule();
+        assert_eq!((r.min_sol, r.window_s, r.memory_s, r.min_copies), (15.0, 180, 3600, 1));
+        assert_eq!(s.size_for(1.0, 1.0), 0.03);
+        // the defaults are not serialized: other bots' fingerprints are unchanged (checked above), the whale keys at
+        // their defaults = the same fingerprint as without them
+        let v = serde_json::to_value(super::Settings::default()).unwrap();
+        assert!(v.get("whale_min_sol").is_none() && v.get("whale_memory_min").is_none());
+        let bare = load_text("whale2", &WHALE_ENV.replace("WHALE_MIN_SOL=15\nWHALE_WINDOW_S=180\nWHALE_MEMORY_MIN=60\nWHALE_MIN_COPIES=1\n", "")).unwrap();
+        assert_eq!(bare.settings.fingerprint(), s.fingerprint());
+        assert_ne!(load_text("whale3", &WHALE_ENV.replace("WHALE_MEMORY_MIN=60", "WHALE_MEMORY_MIN=30")).unwrap().settings.fingerprint(), s.fingerprint());
+        assert!(load_text("whale4", &WHALE_ENV.replace("WEATHER_PAUSE=0", "WEATHER_PAUSE=1")).is_err());
+        assert!(load_text("whale5", &WHALE_ENV.replace("WHALE_MIN_COPIES=1", "WHALE_MIN_COPIES=0")).is_err());
+    }
+
+    #[test]
+    fn whale_link_settings() {
+        let s = load_text("wl0", WHALE_ENV).unwrap().settings;
+        assert!(!s.whale_link && s.whale_link_max_age_min == 90);
+        // WHALE_LINK=0 / WHALE_LINK_MAX_AGE_MIN=90 written out = the same fingerprint as without them (the running
+        // aiden-live-whale's fingerprint is unchanged until WHALE_LINK=1 is appended)
+        let z = load_text("wl1", &format!("{WHALE_ENV}WHALE_LINK=0\nWHALE_LINK_MAX_AGE_MIN=90\n")).unwrap().settings;
+        assert_eq!(z.fingerprint(), s.fingerprint());
+        let on = load_text("wl2", &format!("{WHALE_ENV}WHALE_LINK=1\n")).unwrap();
+        assert!(on.settings.whale_link);
+        assert_ne!(on.settings.fingerprint(), s.fingerprint());
+        assert_eq!(on.paths.whale_links, std::path::PathBuf::from("/root/aiden-bot/data-whale-links/links.bin"));
+        let p = load_text("wl3", &format!("{WHALE_ENV}WHALE_LINK=1\nWHALE_LINK_FILE=/tmp/x.bin\n")).unwrap();
+        assert_eq!((p.paths.whale_links.to_str().unwrap(), p.settings.fingerprint()), ("/tmp/x.bin", on.settings.fingerprint()));
+        assert_ne!(load_text("wl4", &format!("{WHALE_ENV}WHALE_LINK=1\nWHALE_LINK_MAX_AGE_MIN=30\n")).unwrap().settings.fingerprint(),
+                   on.settings.fingerprint());
+        assert!(load_text("wl5", &format!("{WHALE_ENV}WHALE_LINK_MAX_AGE_MIN=0\n")).is_err());
+        assert!(load_text("wl6", &format!("{}WHALE_LINK=1\n", WHALE_ENV.replace("LIVE_MODEL=whale", "LIVE_MODEL=fp"))).is_err(),
+                "WHALE_LINK=1 needs LIVE_MODEL=whale");
+    }
+
+    #[test]
+    fn whale_min_prior_buys_settings() {
+        let s = load_text("wk0", WHALE_ENV).unwrap();
+        assert_eq!((s.settings.whale_min_prior_buys, s.settings.whale_rule().min_prior_buys), (1, 1));
+        assert!(s.paths.whale_events.ends_with("whale_events.jsonl"), "default: DATA_DIR/whale_events.jsonl");
+        assert_eq!(s.paths.whale_events, s.paths.data.join("whale_events.jsonl"));
+        // =1 written out (and an events file path) = the same fingerprint as without them (aiden-live-whale unchanged)
+        let z = load_text("wk1", &format!("{WHALE_ENV}WHALE_MIN_PRIOR_BUYS=1\nWHALE_EVENTS_FILE=/tmp/w.jsonl\n")).unwrap();
+        assert_eq!(z.settings.fingerprint(), s.settings.fingerprint());
+        assert_eq!(z.paths.whale_events, std::path::PathBuf::from("/tmp/w.jsonl"));
+        assert!(!serde_json::to_string(&s.settings).unwrap().contains("prior"));
+        let k = load_text("wk2", &format!("{WHALE_ENV}WHALE_MIN_PRIOR_BUYS=3\n")).unwrap();
+        assert_eq!((k.settings.whale_min_prior_buys, k.settings.whale_rule().min_prior_buys), (3, 3));
+        assert_ne!(k.settings.fingerprint(), s.settings.fingerprint());
+        assert!(super::describe(&k).contains("WHALE_MIN_PRIOR_BUYS=3"));
+        assert!(load_text("wk3", &format!("{WHALE_ENV}WHALE_MIN_PRIOR_BUYS=0\n")).is_err());
+        assert!(load_text("wk4", &format!("{}WHALE_MIN_PRIOR_BUYS=3\n", WHALE_ENV.replace("LIVE_MODEL=whale", "LIVE_MODEL=fp"))).is_err());
+    }
+
     #[test]
     fn env_example_has_every_key() {
         let ex = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/.env.example")).unwrap();
@@ -1060,7 +1242,9 @@ mod tests {
         let o = serde_json::to_value(super::Options::default()).unwrap();
         let mut s = s;
         for k in ["size_mode", "size_tier_edges", "size_tier_mult", "rug_model", "rug_model_threshold", "fac_model", "fac_model_threshold",
-                  "stack_fp", "stack_fp_size_sol", "f1fix_model", "f1fix_fixed_cut"] {
+                  "stack_fp", "stack_fp_size_sol", "f1fix_model", "f1fix_fixed_cut",
+                  "whale_min_sol", "whale_window_s", "whale_memory_min", "whale_min_copies", "whale_link", "whale_link_max_age_min",
+                  "whale_min_prior_buys"] {
             s[k] = serde_json::json!("");
         }
         for f in s.as_object().unwrap().keys() {

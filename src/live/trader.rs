@@ -279,7 +279,7 @@ pub struct Trader {
     pub wallet: Pubkey,
     pub wallet_b58: String,
     volume: Pubkey,
-    paths: Paths,
+    pub paths: Paths,
     helius: bool,
     pub positions: Vec<Position>,
     sent: FxHashMap<String, Sent>,
@@ -349,6 +349,15 @@ pub struct Trader {
     /// mints whose sale left the shared token account open (another leg still held): closed by a small transaction
     /// once the coin's last leg closes (the account's rent comes back)
     ata_open: rustc_hash::FxHashSet<String>,
+    /// LIVE_MODEL=whale: the whale-ride rule's launch index (whale.rs)
+    pub whale: Option<crate::whale::WhaleMem>,
+    /// WHALE_LINK=1: the sidecar's whale clusters (links.rs), hot-reloaded; (file mtime, loaded at) of the current one
+    pub links: Option<crate::links::LinkIndex>,
+    pub links_loaded_at: f64,
+    /// a stale / missing link file was alerted (reset when a fresh file loads)
+    link_alerted: bool,
+    /// WHALE_LINK counters: rule signals, link ok, link failed, blocked (file missing / stale)
+    pub link_n: [u64; 4],
 }
 
 fn pct(v: &[f32], q: f64) -> Option<f64> {
@@ -440,6 +449,87 @@ impl Trader {
             f1_missing_logged: false,
             stack_n: [0; 5],
             ata_open: Default::default(),
+            whale: None,
+            links: None,
+            links_loaded_at: 0.0,
+            link_alerted: false,
+            link_n: [0; 4],
+        }
+    }
+
+    /// WHALE_LINK=1: a (re)loaded link file (between feed lines).
+    pub fn set_links(&mut self, ix: crate::links::LinkIndex) {
+        let age = now() - ix.built_at as f64;
+        self.log(format!("whale links loaded: built {:.0} s ago, {} whales, {} cluster wallets, {} edges",
+                         age, ix.n_whales, ix.n_wallets, ix.n_edges));
+        self.links = Some(ix);
+        self.links_loaded_at = now();
+        if age <= self.settings.whale_link_max_age_min as f64 * 60.0 {
+            self.link_alerted = false;
+        }
+    }
+
+    /// WHALE_LINK=1: why buys are blocked now (no link file / too old), None = usable.
+    pub fn link_block(&self) -> Option<String> {
+        if !self.settings.whale_link {
+            return None;
+        }
+        match &self.links {
+            None => Some(format!("whale link: no cluster file loaded ({})", self.paths.whale_links.display())),
+            Some(ix) => {
+                let age = now() - ix.built_at as f64;
+                (age > self.settings.whale_link_max_age_min as f64 * 60.0)
+                    .then(|| format!("whale link: cluster file stale ({:.0} min old > WHALE_LINK_MAX_AGE_MIN {})", age / 60.0, self.settings.whale_link_max_age_min))
+            }
+        }
+    }
+
+    /// WHALE_LINK=1: alert once when the link file is missing / stale (called from the main loop).
+    pub fn link_watch(&mut self, out: &Out) {
+        if let Some(b) = self.link_block() {
+            if !self.link_alerted {
+                self.link_alerted = true;
+                self.alert(out, format!("{b}: NO BUYS until the sidecar (pm2 aiden-whale-links) writes a fresh file"));
+            }
+        }
+    }
+
+    /// LIVE_MODEL=whale
+    pub fn is_whale(&self) -> bool {
+        self.settings.model == "whale"
+    }
+
+    /// LIVE_MODEL=whale: a feed line's creates (before the engine reads the line: their creators).
+    pub fn whale_creates(&mut self, evs: &[Ev]) {
+        if let Some(w) = self.whale.as_mut() {
+            for x in evs {
+                match x {
+                    Ev::Create(c) => w.on_create_at(&c.mint, &c.creator, c.ts, c.slot),
+                    // slot 0-1 buyers (WHALE_LINK participants): read before the engine can decide on this line
+                    Ev::Trade(t) => w.on_early_trade(&t.mint, t.slot, t.is_buy, &t.user),
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    /// LIVE_MODEL=whale: a feed line's trades (after the line's decisions): whale buys on indexed launches.
+    pub fn whale_trades(&mut self, evs: &[Ev], log: bool) {
+        let Some(w) = self.whale.as_mut() else { return };
+        let mut found = Vec::new();
+        for x in evs {
+            if let Ev::Trade(t) = x {
+                if let Some(wh) = w.on_trade(&t.mint, t.slot, t.ts, t.is_buy, t.sol, &t.user) {
+                    found.push((t.mint, wh));
+                }
+            }
+        }
+        if log {
+            for (m, wh) in found {
+                let name = self.coins.get(&m).map(|c| c.name.clone()).unwrap_or_default();
+                self.log(format!("WHALE on {name} ({}…): {:.2} SOL by {}… at +{} s", &b58(&m)[..8], wh.sol as f64 / 1e9, &b58(&wh.user)[..6],
+                                 wh.ets - self.coins.get(&m).map_or(wh.ets, |c| c.t0)));
+            }
         }
     }
 
@@ -875,6 +965,66 @@ impl Trader {
                 }
             }
         }
+        // LIVE_MODEL=whale: the whale-ride rule decides (score 1 = buy, 0 = no; cut 1); the engine's scores are not used
+        let mut whale_j = Value::Null;
+        let mut whale_sig = false;
+        let mut link_block: Option<String> = None;
+        if self.is_whale() {
+            let dec = match self.whale.as_mut() {
+                Some(w) => w.decide_full(&d.mint, d.t0, d.trig_slot, d.feats[*DEV_I]),
+                None => Default::default(),
+            };
+            // hit = the signal to trade (trusted-whale checked when WHALE_MIN_PRIOR_BUYS > 1), rule_hit = the plain rule's
+            let (key, mut hit, rule_hit, trust) = (dec.key, dec.hit, dec.rule_hit, dec.trust);
+            whale_sig = rule_hit.is_some();
+            // WHALE_LINK=1 (c2): the rule's signal stands only if a participant is in a triggering whale's cluster
+            let mut link_j = Value::Null;
+            if self.settings.whale_link && hit.is_some() {
+                self.link_n[0] += 1;
+                let tl = Instant::now();
+                link_block = self.link_block();
+                let file_age = self.links.as_ref().map(|ix| now() - ix.built_at as f64);
+                match (&link_block, self.links.as_mut()) {
+                    (None, Some(ix)) => {
+                        let v = ix.check(d.t0, &dec.parts, &hit.as_ref().unwrap().trig);
+                        let us = tl.elapsed().as_secs_f64() * 1e6;
+                        self.link_n[if v.ok { 1 } else { 2 }] += 1;
+                        link_j = json!({"ok": v.ok, "linked": v.linked, "wallet": v.wallet.map(|k| b58(&k)), "via_whale": v.via.map(|k| b58(&k)),
+                                        "trig_whale": v.trig.map(|k| b58(&k)), "cluster": v.cluster.map(|k| b58(&k)), "parts": dec.parts.len(),
+                                        "trig": hit.as_ref().unwrap().trig.iter().map(b58).collect::<Vec<_>>(), "file_age_s": file_age.map(|a| a.round()),
+                                        "check_us": (us * 10.0).round() / 10.0});
+                        if !v.ok {
+                            hit = None;
+                        }
+                    }
+                    _ => {
+                        self.link_n[3] += 1;
+                        link_j = json!({"ok": null, "blocked": link_block, "parts": dec.parts.len(), "file_age_s": file_age.map(|a| a.round())});
+                    }
+                }
+            }
+            score = if hit.is_some() || (whale_sig && link_block.is_some()) { 1.0 } else { 0.0 };
+            cut = 1.0;
+            cut_q98 = 1.0;
+            model_day = "whale".into();
+            if let Some(h) = &rule_hit {
+                let by = b58(&h.by);
+                let by_name = self.coins.get(&h.by).map(|c| c.name.clone());
+                whale_j = json!({"dev4": key.map(|k| k as f64 / 1e4), "by": by, "by_name": by_name, "by_t0": h.by_t0, "prev": h.prev,
+                                 "w_ets": h.whale.ets, "w_slot": h.whale.slot, "w_sol": h.whale.sol as f64 / 1e9, "w_user": b58(&h.whale.user)});
+            }
+            if let Some(t) = &trust {
+                // trusted whale: yes / no, the best triggering whale's whale-buy count at t0 (its trigger buy included)
+                whale_j["trusted"] = json!(t.ok);
+                whale_j["trust"] = json!({"k": t.k, "count": t.count, "user": b58(&t.user), "trig": rule_hit.as_ref().map_or(0, |h| h.trig.len())});
+            }
+            if !link_j.is_null() {
+                // WHALE_LINK=1: the rule's signal (rule_signal) and the c2 result (c2 = link ok)
+                whale_j["rule_signal"] = json!(true);
+                whale_j["c2"] = json!(hit.is_some() && link_block.is_none());
+                whale_j["link"] = link_j;
+            }
+        }
         // F1FIX_MODEL=1: the f1fix score / cutoff decide instead of F1's (rug / factory models keep F1's score as trained)
         let (f1_score, f1_cut_q98) = (score, cut_q98);
         let mut fix_score: Option<f64> = None;
@@ -921,7 +1071,11 @@ impl Trader {
         let mut stack_note: Option<String> = None;
         if want {
             self.stats.wanted += 1;
-            let mut wn = self.why_not(&d.mint, &mint_s, d.c_slot, live, false);
+            // WHALE_LINK=1 with no usable link file: no buys (safety default)
+            let mut wn = match link_block.take() {
+                Some(b) => Some(b),
+                None => self.why_not(&d.mint, &mint_s, d.c_slot, live, false),
+            };
             if wn.is_none() && self.settings.rug_model {
                 wn = match rug_p {
                     Some(p) => crate::rugmodel::veto(p, self.settings.rug_model_threshold),
@@ -974,7 +1128,7 @@ impl Trader {
                 fix_score = self.f1fix_score(d, &fi);
             }
         }
-        if raw || q98 || action != "none" || want {
+        if raw || q98 || action != "none" || want || whale_sig {
             let mut v = json!({
                 "at": now(), "mint": mint_s, "t0": d.t0, "c_slot": d.c_slot, "trig_slot": d.trig_slot, "model": self.settings.model,
                 "rule": self.settings.rule, "score": score, "cut": cut, "cut_q98": cut_q98, "paused": paused, "crash30": d.wx.0,
@@ -1006,6 +1160,8 @@ impl Trader {
                     };
                     v["stack_fp"] = json!({"on": self.settings.stack_fp, "fp_pick": pick.is_ok(), "leg2": leg2});
                 }
+            } else if self.is_whale() {
+                v["whale"] = whale_j;
             } else {
                 // a paper model traded alone (e.g. LIVE_MODEL=fp): the engine's own paper flags on the same launch (aiden-paper's
                 // decisions.jsonl buy / buy_raw of this model) and the weather's launch count, for the live-vs-paper audit
@@ -2367,9 +2523,19 @@ impl Trader {
                 if c.paths.key != self.paths.key || c.paths.pubkey_expected != self.wallet_b58 {
                     restart.push("WALLET_KEY_FILE / WALLET_PUBKEY_EXPECTED");
                 }
-                if (c.settings.model == "f1") != self.is_f1() {
+                if (c.settings.model == "f1") != self.is_f1() || (c.settings.model == "whale") != self.is_whale() {
                     self.log(format!("RELOAD refused (settings kept): LIVE_MODEL {} -> {} needs a restart (pm2 restart aiden-live, nothing held): \
                                       the F1 fast inputs need 6 h of feed history read at start", self.settings.model, c.settings.model));
+                    return;
+                }
+                if c.settings.whale_min_prior_buys != self.settings.whale_min_prior_buys || c.paths.whale_events != self.paths.whale_events {
+                    self.log("RELOAD refused (settings kept): WHALE_MIN_PRIOR_BUYS / WHALE_EVENTS_FILE changes need a restart (pm2 restart \
+                              aiden-live-whale, nothing held): the whale rule and its history are set up at start");
+                    return;
+                }
+                if c.settings.whale_link != self.settings.whale_link || c.paths.whale_links != self.paths.whale_links {
+                    self.log("RELOAD refused (settings kept): WHALE_LINK / WHALE_LINK_FILE changes need a restart (pm2 restart aiden-live-whale, \
+                              nothing held): the link file watcher starts with the process");
                     return;
                 }
                 let mut opts = c.opts.clone();
@@ -2443,7 +2609,13 @@ impl Trader {
                                 "fixed": self.settings.f1fix_fixed(), "fixed_cut": self.settings.f1fix_fixed_cut,
                                 "line_text": self.settings.f1fix_line_text(self.f1fix.as_ref().map(|m| m.cutoff)),
                                 "sha256": self.f1fix.as_ref().map(|m| m.sha256.clone())});
-        json!({
+        let whale_v = self.whale.as_ref().map(|w| {
+            let (n, c) = w.sizes();
+            json!({"rule": format!("dev N{} M{}: buy when an earlier same-creator-buy launch (dev_sol to 4 decimals) in the last {} min got a >= {} SOL non-creator buy within {} s after its decision slot",
+                                   self.settings.whale_min_copies, self.settings.whale_memory_min, self.settings.whale_memory_min, self.settings.whale_min_sol, self.settings.whale_window_s),
+                   "launches_indexed": n, "creates_waiting": c, "decided": w.decided, "whales_seen": w.whales, "buy_signals": w.hits, "last_t0": w.last_t0})
+        });
+        let mut st = json!({
             "updated": now(), "mode": if armed.is_ok() { "LIVE" } else { "DRY RUN" }, "not_armed_because": armed.err(),
             "wallet": self.wallet_b58, "balance_sol": self.balance.map(|b| b as f64 / 1e9),
             "phrase": cfg::phrase(&self.wallet_b58), "fingerprint": self.fingerprint, "settings": self.settings, "options": {
@@ -2491,7 +2663,24 @@ impl Trader {
             "coins_followed": self.coins.len(), "max_slot": self.max_slot, "chain_clock": self.clock,
             "blockhash_known": self.chain.is_some(),
             "log": self.lines.iter().rev().take(60).rev().collect::<Vec<_>>(),
-        })
+        });
+        if let Some(w) = whale_v {
+            st["whale"] = w;
+            if let Some(m) = self.whale.as_ref() {
+                st["whale"]["trusted"] = json!({"min_prior_buys": self.settings.whale_min_prior_buys, "rule_signals": m.hits,
+                    "trusted_signals": m.trusted_hits, "history_file": self.paths.whale_events, "history_events": m.hist.events,
+                    "history_newest_ets": m.hist.max_ets, "history_write_errors": m.hist.write_errors});
+            }
+        }
+        if self.is_whale() {
+            let ix = self.links.as_ref();
+            st["whale_link"] = json!({"on": self.settings.whale_link, "file": self.paths.whale_links, "loaded": ix.is_some(),
+                "built_at": ix.map(|x| x.built_at), "age_s": ix.map(|x| (now() - x.built_at as f64).round()),
+                "data_until": ix.map(|x| x.data_until), "whales": ix.map(|x| x.n_whales), "wallets": ix.map(|x| x.n_wallets),
+                "edges": ix.map(|x| x.n_edges), "max_age_min": self.settings.whale_link_max_age_min, "blocked": self.link_block(),
+                "signals": self.link_n[0], "link_ok": self.link_n[1], "link_fail": self.link_n[2], "blocked_n": self.link_n[3]});
+        }
+        st
     }
 }
 
@@ -2685,7 +2874,7 @@ mod stack_tests {
                             socket: String::new(), frames: String::new(), data: dir.clone(), kill: p("KILL"), pause: p("PAUSED"),
                             session: p("SESSION"), reload: p("RELOAD"), state: p("state.json"), positions: p("positions.json"),
                             trades: p("trades.jsonl"), sims: p("sims.jsonl"), decisions: p("decisions.jsonl"), alerts: p("alerts.jsonl"),
-                            engine_status: p("engine.json"), control: p("control"), control_log: p("control.jsonl") };
+                            engine_status: p("engine.json"), control: p("control"), control_log: p("control.jsonl"), whale_links: p("links.bin"), whale_events: p("whale_events.jsonl") };
         let settings = Settings { model: "f1".into(), stack_fp: stack, max_open_positions: 5, ..Default::default() };
         let mut t = Trader::new(settings, Options::default(), SigningKey::from_bytes(&[7u8; 32]), paths, false, [0.0; NM], String::new());
         t.chain = Some(([1u8; 32], 1000));
@@ -2880,7 +3069,7 @@ mod fp_alone_tests {
                             socket: String::new(), frames: String::new(), data: dir.clone(), kill: p("KILL"), pause: p("PAUSED"),
                             session: p("SESSION"), reload: p("RELOAD"), state: p("state.json"), positions: p("positions.json"),
                             trades: p("trades.jsonl"), sims: p("sims.jsonl"), decisions: p("decisions.jsonl"), alerts: p("alerts.jsonl"),
-                            engine_status: p("engine.json"), control: p("control"), control_log: p("control.jsonl") };
+                            engine_status: p("engine.json"), control: p("control"), control_log: p("control.jsonl"), whale_links: p("links.bin"), whale_events: p("whale_events.jsonl") };
         let opts = Options { probes: false, ..Default::default() };
         let mut t = Trader::new(settings, opts, SigningKey::from_bytes(&[7u8; 32]), paths, false, [0.0; NM], String::new());
         t.chain = Some(([1u8; 32], 1000));
@@ -2993,5 +3182,221 @@ mod fp_alone_tests {
             assert_eq!(s.size_for(r.score, r.cut), 0.05);
         }
         assert!(n_edge > 0, "the fixture holds crash30 == theta exactly (paused: >=)");
+    }
+}
+
+#[cfg(test)]
+mod whale_link_tests {
+    //! LIVE_MODEL=whale + WHALE_LINK=1 (c2): the rule's signal buys only with a usable link file and a participant in a
+    //! triggering whale's cluster; missing / stale file = no buys + one alert; a reloaded file replaces the clusters.
+    use super::*;
+    use crate::links::{LinkFile, LinkIndex, NEVER};
+    use crossbeam_channel::{Receiver, unbounded};
+
+    const CR1: Key = [31u8; 32];
+    const WH: Key = [41u8; 32];
+    const BUN: Key = [51u8; 32];
+
+    fn curve() -> Curve {
+        Curve { vsr: 40_000_000_000, vtr: 800_000_000_000_000, rsr: 10_000_000_000, rtr: 500_000_000_000_000, fee_bps: 95, creator_fee_bps: 30 }
+    }
+
+    fn trader(link: bool) -> (Trader, Out, Receiver<ToWriter>, Receiver<ToRpc>) {
+        let dir = std::env::temp_dir().join(format!("whale-link-test-{}-{}", std::process::id(), new_id()));
+        let p = |n: &str| dir.join(n);
+        let paths = Paths { env: p("env"), key: p("key"), pubkey_expected: String::new(), models: String::new(), f1_models: String::new(),
+                            socket: String::new(), frames: String::new(), data: dir.clone(), kill: p("KILL"), pause: p("PAUSED"),
+                            session: p("SESSION"), reload: p("RELOAD"), state: p("state.json"), positions: p("positions.json"),
+                            trades: p("trades.jsonl"), sims: p("sims.jsonl"), decisions: p("decisions.jsonl"), alerts: p("alerts.jsonl"),
+                            engine_status: p("engine.json"), control: p("control"), control_log: p("control.jsonl"), whale_links: p("links.bin"), whale_events: p("whale_events.jsonl") };
+        let settings = Settings { model: "whale".into(), rule: "q98".into(), size_sol: 0.03, weather_pause: false, rug_memory_min: 0,
+                                  max_open_positions: 5, max_session_loss_sol: 1000.0, whale_link: link, ..Default::default() };
+        let opts = Options { probes: false, ..Default::default() };
+        let mut t = Trader::new(settings, opts, SigningKey::from_bytes(&[7u8; 32]), paths, false, [0.0; NM], String::new());
+        t.chain = Some(([1u8; 32], 1000));
+        t.whale = Some(crate::whale::WhaleMem::new(crate::whale::Rule::default()));
+        let (rpc, rr) = unbounded();
+        let (w, wr) = unbounded();
+        let (j, jr) = unbounded::<JupJob>();
+        std::mem::forget(jr);
+        (t, Out { rpc, send: None, writer: w, jup: j }, wr, rr)
+    }
+
+    fn mint(n: u8) -> Key {
+        [n; 32]
+    }
+
+    /// launch n created at t0 (slot 100 n) by `creator` with slot 0-1 buyers `early`, dev buy 1.2345 SOL; decided
+    fn launch(t: &mut Trader, out: &Out, n: u8, t0: i64, creator: Key, early: &[Key]) {
+        let m = mint(n);
+        t.coins.insert(m, Coin { creator, creator_now: creator, token_program: Some(P.token), c_slot: 100 * n as u64, t0, name: format!("C{n}"),
+                                 symbol: "C".into(), curve: curve(), slot2: curve(), complete: false, holders: FxHashMap::default() });
+        let w = t.whale.as_mut().unwrap();
+        w.on_create_at(&m, &creator, t0, 100 * n as u64);
+        for u in early {
+            w.on_early_trade(&m, 100 * n as u64 + 1, true, u);
+        }
+        let mut feats = [0.0; crate::engine::NF];
+        feats[*DEV_I] = 1.2345;
+        let d = DecisionRec { mint: m, t0, c_slot: 100 * n as u64, trig_slot: 100 * n as u64 + 2, create_recv_us: 0, trig_recv_us: 0, now_us: 0,
+                              proc_us: 0.0, immediate: false, feats, scores: [f64::NAN; NM], cut: [f64::NAN; NM], buy: [false; NM],
+                              buy_raw: [false; NM], wx: (f64::NAN, 0, false), model_day: String::new() };
+        t.on_decision(&d, Instant::now(), out);
+    }
+
+    /// launch 1 at now-100 gets whale WH at now-90; launch 2 (same dev) at now-10 is the rule's signal
+    fn scenario(t: &mut Trader, out: &Out, early2: &[Key]) {
+        let now = now() as i64;
+        launch(t, out, 1, now - 100, CR1, &[]);
+        t.whale.as_mut().unwrap().on_trade(&mint(1), 200, now - 90, true, 20_000_000_000, &WH);
+        launch(t, out, 2, now - 10, CR1, early2);
+    }
+
+    /// clusters: WH known at now-90; BUN linked to WH (tx 1 day ago); built `age` seconds ago
+    fn file(age: i64) -> LinkFile {
+        let now = now() as i64;
+        LinkFile { built_at: now - age, data_until: now - age, whales: vec![(WH, now - 90)], edges: vec![(BUN, 0, now - 86400, NEVER)] }
+    }
+
+    fn decisions(wr: &Receiver<ToWriter>) -> Vec<Value> {
+        wr.try_iter().filter_map(|m| if let ToWriter::Decision(v) = m { Some(v) } else { None }).collect()
+    }
+
+    fn alerts(wr: &Receiver<ToWriter>) -> usize {
+        wr.try_iter().filter(|m| matches!(m, ToWriter::Alert(_))).count()
+    }
+
+    fn buys(t: &Trader) -> usize {
+        t.positions.iter().filter(|p| !p.probe).count()
+    }
+
+    #[test]
+    fn trusted_whale_k3_blocks_new_whales_and_logs_counts() {
+        // WH has 1 whale buy (the trigger): K=3 -> no buy, logged trusted false / count 1; K=1 -> buys (trusted true)
+        let (mut t, out, wr, _rr) = trader(false);
+        t.settings.whale_min_prior_buys = 3;
+        t.whale.as_mut().unwrap().rule.min_prior_buys = 3;
+        scenario(&mut t, &out, &[]);
+        assert_eq!(buys(&t), 0);
+        let d = decisions(&wr);
+        let w = &d.last().unwrap()["whale"];
+        assert_eq!((w["trusted"].as_bool(), w["trust"]["count"].as_u64(), w["trust"]["k"].as_u64()), (Some(false), Some(1), Some(3)));
+        assert_eq!(w["w_user"], b58(&WH), "the rule's trigger is still logged");
+        assert_eq!(d.last().unwrap()["want"].as_bool(), Some(false));
+        // two earlier whale buys of WH on other launches (0-key: any launch counts) -> trusted, buys
+        let (mut t, out, wr, _rr) = trader(false);
+        t.settings.whale_min_prior_buys = 3;
+        t.whale.as_mut().unwrap().rule.min_prior_buys = 3;
+        let now = now() as i64;
+        for (n, t0) in [(7u8, now - 400), (8, now - 300)] {
+            let w = t.whale.as_mut().unwrap();
+            w.on_create_at(&mint(n), &CR1, t0, 100 * n as u64);
+            w.decide_full(&mint(n), t0, 100 * n as u64 + 2, 0.0);
+            w.on_trade_any(&mint(n), 100 * n as u64 + 5, t0 + 5, true, 20_000_000_000, &WH);
+        }
+        scenario(&mut t, &out, &[]);
+        assert_eq!(buys(&t), 1);
+        let d = decisions(&wr);
+        let w = &d.last().unwrap()["whale"];
+        assert_eq!((w["trusted"].as_bool(), w["trust"]["count"].as_u64()), (Some(true), Some(3)));
+        // K=1 (default): the plain rule buys with a count of 1
+        let (mut t, out, wr, _rr) = trader(false);
+        scenario(&mut t, &out, &[]);
+        assert_eq!(buys(&t), 1);
+        let d = decisions(&wr);
+        let w = &d.last().unwrap()["whale"];
+        assert_eq!((w["trusted"].as_bool(), w["trust"]["count"].as_u64(), w["trust"]["k"].as_u64()), (Some(true), Some(1), Some(1)));
+    }
+
+    #[test]
+    fn off_is_the_plain_rule() {
+        let (mut t, out, wr, _rr) = trader(false);
+        scenario(&mut t, &out, &[]);
+        assert_eq!(buys(&t), 1, "WHALE_LINK=0: the rule's signal buys, no link file needed");
+        let d = decisions(&wr);
+        assert_eq!(d.len(), 1);
+        assert!(d[0]["whale"].get("link").is_none() && d[0]["whale"].get("c2").is_none());
+        assert!(t.link_block().is_none());
+    }
+
+    #[test]
+    fn link_ok_buys_link_fail_does_not() {
+        let (mut t, out, wr, _rr) = trader(true);
+        t.set_links(LinkIndex::new(&file(30)));
+        scenario(&mut t, &out, &[BUN]);
+        assert_eq!(buys(&t), 1, "slot 0-1 buyer BUN is in WH's cluster");
+        let d = decisions(&wr);
+        let w = &d.last().unwrap()["whale"];
+        assert_eq!((w["c2"].as_bool(), w["link"]["ok"].as_bool()), (Some(true), Some(true)));
+        assert_eq!(w["link"]["wallet"], b58(&BUN));
+        assert_eq!(w["link"]["trig_whale"], b58(&WH));
+        assert!(w["link"]["check_us"].as_f64().unwrap() >= 0.0 && w["link"]["file_age_s"].as_f64().unwrap() >= 29.0);
+        // the same signal without a linked participant: no buy, logged as rule signal + c2 false
+        let (mut t, out, wr, _rr) = trader(true);
+        t.set_links(LinkIndex::new(&file(30)));
+        scenario(&mut t, &out, &[[77u8; 32]]);
+        assert_eq!(buys(&t), 0);
+        let d = decisions(&wr);
+        let v = d.last().unwrap();
+        assert_eq!((v["want"].as_bool(), v["whale"]["rule_signal"].as_bool(), v["whale"]["c2"].as_bool()), (Some(false), Some(true), Some(false)));
+        assert_eq!(v["whale"]["link"]["ok"].as_bool(), Some(false));
+        assert_eq!(v["whale"]["w_user"], b58(&WH), "the rule's trigger is still logged");
+        assert_eq!(t.link_n, [1, 0, 1, 0]);
+    }
+
+    #[test]
+    fn missing_or_stale_file_blocks_buys_and_alerts_once() {
+        // no file loaded
+        let (mut t, out, wr, _rr) = trader(true);
+        assert!(t.link_block().unwrap().contains("no cluster file"));
+        t.link_watch(&out);
+        t.link_watch(&out);
+        assert_eq!(alerts(&wr), 1, "one alert per episode");
+        scenario(&mut t, &out, &[BUN]);
+        assert_eq!(buys(&t), 0);
+        let d = decisions(&wr);
+        let v = d.last().unwrap();
+        assert_eq!(v["action"], "skipped");
+        assert!(v["why"].as_str().unwrap().starts_with("whale link: no cluster file"));
+        assert_eq!(t.link_n[3], 1);
+        // a stale file (built 91 min ago, max 90): blocked; 89 min: usable
+        let (mut t, out, wr, _rr) = trader(true);
+        t.set_links(LinkIndex::new(&file(91 * 60)));
+        assert!(t.link_block().unwrap().contains("stale"));
+        scenario(&mut t, &out, &[BUN]);
+        assert_eq!(buys(&t), 0);
+        assert!(decisions(&wr).last().unwrap()["why"].as_str().unwrap().contains("stale"));
+        t.link_watch(&out);
+        assert_eq!(alerts(&wr), 1);
+        // a fresh file arrives: usable again, the alert re-arms
+        t.set_links(LinkIndex::new(&file(89 * 60)));
+        assert!(t.link_block().is_none());
+        assert!(!t.link_alerted);
+    }
+
+    #[test]
+    fn reloaded_file_replaces_the_clusters() {
+        let dir = std::env::temp_dir().join(format!("whale-link-reload-{}-{}", std::process::id(), new_id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("links.bin");
+        // v1: BUN not linked to anyone
+        let mut v1 = file(10);
+        v1.edges.clear();
+        std::fs::write(&f, v1.to_bytes()).unwrap();
+        let (mut t, out, _wr, _rr) = trader(true);
+        t.set_links(LinkIndex::new(&crate::links::load(&f).unwrap()));
+        scenario(&mut t, &out, &[BUN]);
+        assert_eq!(buys(&t), 0);
+        // v2 (atomic replace, as the sidecar): BUN linked -> the next signal buys
+        std::fs::write(dir.join("links.bin.tmp"), file(5).to_bytes()).unwrap();
+        std::fs::rename(dir.join("links.bin.tmp"), &f).unwrap();
+        t.set_links(LinkIndex::new(&crate::links::load(&f).unwrap()));
+        assert_eq!(t.links.as_ref().unwrap().n_edges, 1);
+        launch(&mut t, &out, 3, now() as i64 - 5, CR1, &[BUN]);
+        assert_eq!(buys(&t), 1);
+        // a corrupt file is refused (the watcher keeps the current index)
+        std::fs::write(&f, b"WLNK0001 garbage").unwrap();
+        assert!(crate::links::load(&f).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
