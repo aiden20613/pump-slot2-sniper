@@ -176,7 +176,13 @@ Main keys (defaults):
 | Group | Keys |
 |---|---|
 | Sending | `LIVE_SEND=0` |
-| What to buy | `LIVE_MODEL=fp` (or `f1`), `LIVE_RULE=q99`, `SIZE_SOL=0.1` |
+| What to buy | `LIVE_MODEL=fp` (or `f1`, or `whale`), `LIVE_RULE=q99`, `SIZE_SOL=0.1` |
+| V1F (LIVE_MODEL=f1) | `F1FIX_MODEL=0` (1 = the V1F score decides instead of F1), `F1FIX_FIXED_CUT=0` (> 0 = fixed buy line, e.g. 0.025) |
+| Vetoes (f1) | `RUG_MODEL=0`, `RUG_MODEL_THRESHOLD=0.3`, `FAC_MODEL=0`, `FAC_MODEL_THRESHOLD=0.3` (0 = logged only) |
+| fp stack (f1) | `STACK_FP=0` (1 = a 2nd buy when fp also picks an F1 buy), `STACK_FP_SIZE_SOL=0.0425` |
+| Whale (LIVE_MODEL=whale) | `WHALE_MIN_SOL=15`, `WHALE_WINDOW_S=180`, `WHALE_MEMORY_MIN=60`, `WHALE_MIN_COPIES=1`, `WHALE_MIN_PRIOR_BUYS=1` (live: 3 = trusted whale), `WHALE_EVENTS_FILE` (default `<DATA_DIR>/whale_events.jsonl`), `WHALE_LINK=0` (1 = c2), `WHALE_LINK_MAX_AGE_MIN=90`, `WHALE_LINK_FILE` |
+| Sale retries | `RESEND_S=8`, `SELL_GIVE_UP=30`, `RECOUNT_GIVE_UP=3`, `VAULT_SWITCH_GIVE_UP=3` |
+| RPC pacing | `RPC_MAX_RPS=2`, `BLOCKHASH_EVERY_MS=1000`, `BALANCE_EVERY_MS=2000`, `STATUS_EVERY_MS=250` |
 | Bet size by score | `SIZE_MODE=flat` (or `tiers`), `SIZE_TIER_EDGES=0.0065,0.0155,0.0292,0.0549`, `SIZE_TIER_MULT=0.5,1,1,1,2` |
 | Exits | `TAKE_PROFIT=1.3`, `STOP_LOSS=0.8`, `TIME_LIMIT_S=120` |
 | Weather | `WEATHER_PAUSE=1`, `WEATHER_THETA=` (empty = meta.json's `weather_theta`, now 0.054) |
@@ -186,9 +192,30 @@ Main keys (defaults):
 | Risk gate | `MAX_OPEN_POSITIONS=5`, `MIN_BALANCE_SOL=0.1`, `MAX_SESSION_LOSS_SOL=1.5`, `TOO_LATE_SLOTS=4`, `SESSION_HOURS=0` |
 | Network | `RPC_URL=` (empty: Helius with the key, else the public RPC), `SENDER_URL`, `HELIUS_API_KEY=` |
 | Wallet | `WALLET_KEY_FILE`, `WALLET_PUBKEY_EXPECTED` |
-| Dry run | `DRY_RUN_MAX_SIM_PER_SEC=0.5`, `DRY_PROBES=1`, `DRY_PROBE_EVERY_N=20` |
+| Dry run | `DRY_RUN_MAX_SIM_PER_SEC=0.5`, `DRY_PROBES=1`, `DRY_PROBE_EVERY_N=20`, `DRY_MAX_PROBE_POSITIONS=3` |
 | F1 | `F1_MODELS_DIR=/root/aiden-bot/models-live` (LIVE_MODEL=f1 only) |
-| Files | `KILL_FILE`, `PAUSE_FILE`, `SESSION_FILE`, `RELOAD_FILE`, `CONTROL_DIR`, `CONTROL_LOG`, the `*_LOG` / `*_FILE` paths |
+| Inputs | `FEED_SOCKET`, `FRAMES_DIR`, `MODELS_DIR` |
+| Files | `DATA_DIR`, `STATE_FILE`, `POSITIONS_FILE`, `ENGINE_STATUS_FILE`, `TRADES_LOG`, `SIMS_LOG`, `DECISIONS_LOG`, `ALERTS_LOG`, `KILL_FILE`, `PAUSE_FILE`, `SESSION_FILE`, `RELOAD_FILE`, `CONTROL_DIR`, `CONTROL_LOG` |
+
+`.env.example` documents every key (63 settings + 23 file paths) with its default; the build test `keys_cover_every_field`
+fails if a key is missing there.
+
+### The three bots (same binary, one env file each)
+| pm2 app | env file | LIVE_MODEL | controls | data | notes |
+|---|---|---|---|---|---|
+| `aiden-live` (not in pm2) | `.env` | `f1` (+ `F1FIX_MODEL=1`) | `./livectl.sh` | `data-live/` | this file |
+| `aiden-live-fp` | `.env.fp` | `fp` | `./livectl-fp.sh` | `data-live-fp/` | `research/live/FPLIVE_DEPLOY.md` |
+| `aiden-live-whale` | `.env.whale` | `whale` (`WHALE_MIN_PRIOR_BUYS=3`) | `./livectl-whale.sh` | `data-live-whale/` | `research/live/WHALE_DEPLOY.md`, `WHALEK_DEPLOY.md`, `WHALEC2_DEPLOY.md` |
+
+Never run two of them on the same wallet (each sees the other's trades as foreign and pauses).
+
+### Commands (`aiden-live <command>`)
+- (none) run the bot with `--env FILE` (default `.env`).
+- `fingerprint` print the settings fingerprint of `--env FILE` (what a session phrase is bound to).
+- `keygen --key-file F` make a new wallet key file (mode 600). Never for tests.
+- `f1-replay`, `fp-replay`, `whale-replay`, `rugmem-replay` deterministic replays of recorded frames for parity checks
+  (`whale-replay [--links F] [--min-prior-buys K] [--whale-history F] --out F <relay files>`).
+- `jup-sim` simulate a Jupiter sale (stranded-coin handling).
 
 Edit it as root, keeping the mode:
 ```
@@ -208,6 +235,8 @@ stat -c '%a %U' /root/aiden-bot/.env    # must print: 600 root
 - Rollback: `SIZE_MODE=flat`, `SIZE_SOL=0.05` → reload → start + phrase.
 
 ## livectl.sh: hand controls
+`livectl-fp.sh` and `livectl-whale.sh` take the same commands for their bot: `status`, `config`, `logs`, `report`,
+`start`, `stop`, `pause`, `resume`, `reload`, `kill`, `unkill`, `sell <mint>`, `sell-all`.
 Root only. Commands reach the running engine through files only: the session / PAUSED / KILL / RELOAD files, and the
 root-only (mode 700) `CONTROL_DIR` for sale requests. There is no network port. Every manual action is appended with a
 timestamp to `data-live/control.jsonl`; the engine also logs each request's outcome there and in the log. Secrets are

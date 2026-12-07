@@ -11,9 +11,9 @@
 | `aiden-whale-notify` | posts a 10-min summary of the whale bot's closed real trades to Discord (`tools/whale_notify.py`) | online |
 | `aiden-rugrec` | log-only launch recorder (free Helius keys 2+3), `rugrec/README.md` | online |
 | `aiden-viewer` | viewer (lives in /root/aiden-viewer2, :6789) | online |
-| `aiden-live` | V1F / F1 live bot | stopped since 5 Dec 08:19 UTC (its wallet now runs the whale bot) |
+| `aiden-live` | V1F / F1 live bot | stopped 5 Dec 08:19 UTC, deleted from pm2 7 Dec (definition kept; its wallet runs the whale bot) |
 | `aiden-whale-links` | c2 wallet-link sidecar (`tools/whale_links.py`) for `WHALE_LINK=1` | built, NOT started |
-| `aiden-f1`, `aiden-fac`, `aiden-f1fix`, `aiden-rug` | nightly learners for the stopped V1F bot | stopped |
+| `aiden-f1`, `aiden-fac`, `aiden-f1fix`, `aiden-rug` | nightly learners for the stopped V1F bot | deleted from pm2 7 Dec (definitions kept) |
 
 **Whale bot rule** (research/whale, research/whaleexit/trusted.py): at slot 2, buy a launch when an earlier launch with
 the same creator buy (dev_sol rounded to 4 decimals, non-zero) created in the last 60 min got a whale buy (>= 15 SOL,
@@ -187,8 +187,14 @@ CPUQuota=400%, MemoryMax=8G, nice 19. LAST = yesterday (UTC). A full run (1 day 
 ## Engine flags (src/main.rs)
 `--replay FILES` (deterministic replay), `--models DIR`, `--state FILE` (default MODELS/state.bin), `--out DIR`,
 `--stop-after-us N`, `--cold` (empty history), `--no-models`, `--research` (write `launches.jsonl.gz`) /
-`--research-full` (+ all_creates, early_buyers, paths), `--save-state DAY=PATH`. Live (no `--replay`) behaves as
+`--research-full` (+ all_creates, early_buyers, paths), `--save-state DAY=PATH`, `--socket PATH` (feed socket),
+`--frames DIR` (recordings for the catch-up), `--no-catchup`, `--exclude-wallets JSON`. Live (no `--replay`) behaves as
 before, plus the copy model and the weather pause.
+
+**Other nightly learners (for the stopped V1F bot `aiden-live`; their pm2 apps were deleted on 7 Dec, definitions kept in
+`ecosystem.config.js`):** `learner/f1_daily.sh` (F1, `models-live/f1.*`), `learner/rug_daily.sh` (rug model),
+`learner/fac_daily.sh` (factory detector, `models-live/fac.*`), `learner/f1fix_daily.sh` (V1F, `models-live/f1fix.*`).
+Restart them (`pm2 start ecosystem.config.js --only aiden-f1,aiden-rug,aiden-fac,aiden-f1fix`) before restarting V1F.
 
 ## Files
 - `data/trades.jsonl`: every real paper trade (model, entry, exit, reason, net SOL). `data/paused.jsonl`: buys skipped
